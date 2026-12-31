@@ -86128,3 +86128,98 @@ The push is VERIFY-398's, whose close says what it started and gave.
 Five of six. The contracts go into the header with their pins next.
 
 **Closed.**
+
+---
+
+## VERIFY-402: Pre-registration — Thirty-Nine Condition Outcomes That Were Said to Be Out of Reach, Reached; and the One That No Test Had Asked of the Arena
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-402 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-398 to VERIFY-401 and with VERIFY-403; none has run in CI. |
+| **Baseline**   | 04540fa2 (VERIFY-401's change): `2`, `10` and `13` red, the other eighteen workflows green, as VERIFY-398's close names them. |
+| **Scope**      | The tests of `memory.h`, `arena.h`, `pool.h`, `region.h`, `contract.h`, `bitset.h`, `range.h`, `log.h` and `option`'s cover TU; the coverage job of `3`, which runs `contract_test` too; its pins; MCDC-001, MCDC-003 to MCDC-006, MCDC-012 and MCDC-015, each with a note; `docs/traceability.md`, `verification.md`, `vmacros.md` and `decision-families.md`. No header changes. |
+| **Category**   | VERIFY-400's next step: MCDC-002 had called four outcomes unreachable, and a view of nothing took them. |
+
+### What was read again
+
+After VERIFY-400 the library had 2814 of its 2884 condition outcomes covered,
+and the 70 that were left, in 22 files, each had a record that said why. I read
+the 70 against the code and the contracts, with two questions. Can a program's
+own calls take the outcome, with every contract kept? And where they cannot, is
+the check there for just that, to refuse what the contract excludes? VERIFY-031
+had made the second a reason to test, for `stringbuf.h`. Either way a test can.
+
+For 39 of the 70 the answer is yes:
+
+| file | outcomes | what takes them |
+|------|---:|-------|
+| `core/memory.h` | 15 | a size of 0 with a good pointer; a view of nothing on either side |
+| `core/pool.h` | 10 | a `Pool` that nobody made; the read-only views of one in use |
+| `core/arena.h` | 5 | a size near `usize`'s greatest; an allocation after a rollback; an arena with no byte left |
+| `data/bitset.h` | 4 | a set whose words were filled through `bitset_as_bytes`, with a bit past the end |
+| `core/primitives/contract.h` | 2 | the default handler, called |
+| `core/region.h` | 1 | a hook that takes another off the list |
+| `data/range.h` | 1 | a step of 0, set by hand |
+| `option_cover.c` | 1 | `expect` of None, with a handler that leaves by `longjmp` |
+
+### The one that matters
+
+`arena_alloc` asks whether the size passes what is left of `usize` before it
+adds it to the offset. MCDC-003 called that outcome mathematically impossible
+to show on its own. It is not, and more: with the question taken out, every
+test of the arena passed. A request for nearly all of `usize` wrapped the sum,
+and the arena gave a pointer for a size that it did not have. WP and CBMC would
+have said so; the tests do now too.
+
+### A test that tested nothing
+
+`test_pool_cbytes_accessors` compares the pool's read-only views with the
+writable ones. It ran on a pool that had not been made, where each gives
+nothing, and so agreed with itself. It makes a pool now, empty and in use.
+
+### `contract_test` in the coverage run
+
+It was left out, for it failed where `CANON_NO_REQUIRE` compiles the checks
+out. It asks now what the header's enforcement matrix says of the build it is
+in, in each of its seven rows, so it holds in all. And it calls what ends a
+program: the default handler, with a message and with none, and a handler that
+returns, each of which must reach `abort()`. It comes back by `abort()`'s
+signal, where there is a system below, and not on Windows, whose debug library
+shows a dialog there.
+
+### Beside them
+
+A log level that is none of the three, which no test had passed; and a helper
+of `option_cover.c` that nothing called.
+
+### What is left
+
+31 outcomes in 15 files, and each is of the kind that these were taken for: a
+sum that no object is large enough to pass; an allocation of what was just seen
+to be free; a loop whose end comes before its bound; a print that fails for a
+reason that no argument gives; a branch that an assertion proves dead on the
+spot. Their records stand.
+
+### Measured here
+
+- **The coverage job's steps**: MC/DC 2855 of 2886, 98.9 %, two of the 2886 the
+  cover TU's own; lines 4024 of 4032, functions 1034 of 1035, branches 2341 of
+  2365.
+- **The tests**: in the checks that VERIFY-403 names, each as pinned.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **`3`, coverage**: the eight files as pinned. The totals are those of VERIFY-403, whose tests are pushed with these. | another figure | H: the job's own steps, run here |
+| W2 | **`2`, the tests** on every target pass, or fail as pinned, `contract_test` among them. | another outcome | H for what runs here, M–H for the rest |
+| W3 | **`2`, Visual C++ and the BSDs**: `contract_test` passes, on Windows without the part that ends in `abort()`. | a failure, or a run that waits | M–H: neither can be run here |
+| W4 | **All else** that the push starts as at the baseline. | another outcome | H: no header changes |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+VERIFY-403 asks the arena's question of every header: would the tests notice?
