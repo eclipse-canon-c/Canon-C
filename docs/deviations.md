@@ -86991,3 +86991,72 @@ the new clauses, each prover also alone, and the callers with both.
 What holds goes into the headers, with its pins. What does not is given a step
 to go by, or stays with CBMC. The hash map's order is a proof of its own,
 VERIFY-410.
+
+---
+
+## VERIFY-409: Pre-registration — What a Program of v1.3.0 Has to Change, All of It: The Page Compared With the Headers, Name by Name
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-409 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-408; none has run in CI. |
+| **Baseline**   | VERIFY-408's change, pushed with it. |
+| **Scope**      | `RELEASES.md`, "Since v1.3.0"; `tools/since/`, new, and its step in `records.yml`; `CONTRIBUTING.md` and the workflows' README. No header changes. |
+| **Category**   | The release plan's box of 2026-12-22: "Since v1.3.0" is complete. It said that the changes made before VERIFY-173 were not all there yet. |
+
+### What was missing, and how it was found
+
+v1.3.0 is of 2026-04-02, and VERIFY-173 of 2026-12-03: eight months of changes
+whose entries nobody had written. Each function of `core/` to `util/` was
+compared between the two, with the comments taken away, and then with today's.
+What a program can notice was tried: a small program built with v1.3.0's
+headers and with today's, and the two answers side by side.
+
+- **23 entries** stand under "Behaviour" for those months, where there was one.
+  Some were known from their records: the ranges (VERIFY-028), the smallvec
+  that pointed into a frame long gone (VERIFY-053), the random numbers that
+  were `INT32_MIN` each time (VERIFY-072). Others are older than the records
+  and stood nowhere: a pool made after an allocation of one byte gave out its
+  slots at odd addresses until 2026-05-28.
+- **One is not there, though its record suggests it.** VERIFY-049 found that
+  `DECLARE_VEC` and `DECLARE_DEQUE` had never compiled. In v1.3.0 they do: the
+  fault came in July and went in October, and no release had it.
+- **Five rows** are new in the table of names: the hashmap's buffer, smallvec's
+  `data`, the function that `vec_T_to_stringbuf_cb` is given, two settings that
+  no header asks for any more, and eleven helpers that a program should not
+  have called, and could. Two rows more name what they had passed over.
+
+v1.3.0's own 51 test programs, their names changed as the tables say, were run
+again on today's headers: 38 pass, and twelve fail, each where the page says
+that something is different. On 2026-12-23 it was eleven; the twelfth is
+`diag_push` on a full chain (VERIFY-385).
+
+### What holds it
+
+`tools/since/since.py` reads the public names out of the headers: functions
+with their types, macros with the number of their arguments, types and fields,
+the values of the enums, the settings, the headers. `v1.3.0.tsv` holds those of
+the release, 1436. On every push `8` compares: 175 are gone today and 28 take
+or give something else, and the check asks for the row of each.
+
+It was tried on ten changes, a function with another name, another type for
+what one returns, a value put between two others and the like: it names each.
+On the page as it was it named what those rows bring.
+
+What it cannot see is behaviour. That list is written by hand, by the record
+that changes something, as before.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **`8`**: the new step prints `v1.3.0 has 1436 public names: 175 are gone and 28 have another shape; RELEASES.md has a row for each`. | a name without a row, or another figure | H: run here |
+| D2 | **`8`**: its other checks pass, the links and the documents' tables among them. | one fails | H: run here |
+
+**Not predicted**: nothing: the change is text and one check.
+
+### What follows
+
+The plan's next boxes: the licence notice in every file, which waits for the
+Foundation's review, and a release candidate.
