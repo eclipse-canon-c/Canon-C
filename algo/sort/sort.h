@@ -95,8 +95,9 @@
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
  * An element may have any size. Two are swapped by core/memory.h's mem_swap,
- * which has a buffer of CANON_MEM_SWAP_MAX bytes on the stack (default 256):
- * a larger element is swapped in pieces of that size (VERIFY-339).
+ * through a buffer of CANON_MEM_SWAP_MAX bytes on the stack, 64 by default. A
+ * larger element is swapped byte by byte, which is slower: define more, or sort
+ * an array of pointers or indices to the elements.
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * EMPTY AND SINGLE-ELEMENT BEHAVIOR

@@ -59,6 +59,13 @@ int main(void)
     CHECK(mem_alloc_array_checked(SIZE_MAX, 2u) == NULL);
     mem_free(NULL);
 
+    u8 c[CANON_MEM_SWAP_MAX + 1u];    /* more than mem_swap's buffer holds */
+    u8 d[CANON_MEM_SWAP_MAX + 1u];
+    mem_set(c, 0x33, sizeof c);
+    mem_zero(d, sizeof d);
+    mem_swap(c, d, sizeof c);
+    CHECK(mem_is_zero(c, sizeof c) && mem_is_all(d, 0x33, sizeof d));
+
     END(fails);
     return fails != 0;
 }

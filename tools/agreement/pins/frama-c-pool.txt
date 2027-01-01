@@ -9,6 +9,8 @@
 # VERIFY-390: one goal of mem_move's contract, predicted from mem_copy's.
 # VERIFY-399: checked_mul_isize's in its new form, and checked_mul_i64's, as VERIFY-397's probe found them.
 # VERIFY-413: what a call that works leaves, as VERIFY-408's cases found it, each prover alone.
+# VERIFY-428: mem_swap, for regions of any size, as VERIFY-426 found its goals, each prover
+# alone.
 one Alt-Ergo typed_cast_pool_init_ensures_part4
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part04
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part06
@@ -32,6 +34,10 @@ two Alt-Ergo+CVC5 typed_cast_mem_set_bytes_set_ensures_filled_part3
 two Alt-Ergo+CVC5 typed_cast_mem_set_set_ensures_filled_part3
 two Alt-Ergo+CVC5 typed_cast_mem_swap_buf_swap_ensures_a_was_b_part5
 two Alt-Ergo+CVC5 typed_cast_mem_swap_buf_swap_ensures_b_was_a_part5
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_went_x_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_went_y_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_x_rest_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_y_rest_preserved
 two Alt-Ergo+CVC5 typed_cast_mem_swap_swap_ensures_a_was_b_part4
 two Alt-Ergo+CVC5 typed_cast_mem_swap_swap_ensures_b_was_a_part4
 two Alt-Ergo+CVC5 typed_cast_mem_zero_bytes_zero_ensures_zeroed_part3

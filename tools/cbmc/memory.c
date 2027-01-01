@@ -9,14 +9,14 @@
  * OBJ_SWAP_BUF bytes, 8. MiniSat did not decide a memcpy or a memmove
  * within one object whose size it keeps symbolic in two minutes, even
  * below 16 bytes, and decides it in a second at a constant 16; and CBMC's
- * memcmp is a loop (VERIFY-219 measured). A size memory.h refuses before
- * it reads, mem_swap's above CANON_MEM_SWAP_MAX, is any. An allocation's
- * size is any, malloc failing as it may, and above CBMC's largest
- * allocation, 2^55 bytes (--malloc-may-fail --malloc-fail-null, cbmc.py's
- * flags for this unit). A byte is checked at any index, a nondeterministic
- * one, inside the range the function writes and outside it, against the
- * bytes before the call; an address comes from any 64-bit integer where
- * the function only computes with it.
+ * memcmp is a loop (VERIFY-219 measured). mem_swap's buffer has 8 bytes
+ * here, so that it swaps some ranges through it and the others byte by
+ * byte (VERIFY-428). An allocation's size is any, malloc failing as it
+ * may, and above CBMC's largest allocation, 2^55 bytes (--malloc-may-fail
+ * --malloc-fail-null, cbmc.py's flags for this unit). A byte is checked at
+ * any index, a nondeterministic one, inside the range the function writes
+ * and outside it, against the bytes before the call; an address comes from
+ * any 64-bit integer where the function only computes with it.
  *
  * What each computes is stated here, from memory.h's words, not its code:
  * a copy's bytes those of its source before it, a move's too where the two
@@ -27,19 +27,20 @@
  * checks of free and its record of the objects that may leak, none left.
  *
  * A precondition memory.h checks at run time, by require_msg: two regions
- * that overlap where it copies or swaps, mem_swap's size above
- * CANON_MEM_SWAP_MAX, a scratch buffer too small, a destination slice
- * shorter than its source, an alignment not a power of two. Each harness
- * gives those inputs too, and the contract handler here checks that a
- * contract fails exactly where one is broken, and ends the path; a call
- * that returns must have broken none. The preconditions memory.h cannot
- * check, that the memory is there, CBMC's own checks hold to.
+ * that overlap where it copies or swaps, a scratch buffer too small, a
+ * destination slice shorter than its source, an alignment not a power of
+ * two. Each harness gives those inputs too, and the contract handler here
+ * checks that a contract fails exactly where one is broken, and ends the
+ * path; a call that returns must have broken none. The preconditions
+ * memory.h cannot check, that the memory is there, CBMC's own checks hold
+ * to.
  *
  * One path, "hosted": a freestanding build leaves the heap's three out and
  * changes no other function. control_false_claim states something false of
  * mem_copy, and must fail.
  */
 #define CANON_CONTRACT_IMPL
+#define CANON_MEM_SWAP_MAX ((usize)8)
 #include "core/memory.h"
 
 #include <stdlib.h>
@@ -466,13 +467,9 @@ void harness_mem_swap(void)
     any_two(&t);
     u8 *a = nondet_bool() ? NULL : t.a;
     u8 *b = nondet_bool() ? NULL : t.b;
-    /* The ranges' length, or any size above CANON_MEM_SWAP_MAX, which
-     * mem_swap refuses before it reads. */
-    const usize size = nondet_usize();
-    __CPROVER_assume(size == t.n || size > CANON_MEM_SWAP_MAX);
-    const _Bool swaps = a != NULL && b != NULL && size > 0u;
-    expect(swaps && (size > CANON_MEM_SWAP_MAX || overlap(a, b, size)));
-    mem_swap(a, b, size);
+    const _Bool swaps = a != NULL && b != NULL && t.n > 0u;
+    expect(swaps && overlap(a, b, t.n));
+    mem_swap(a, b, t.n);
     returned();
     __CPROVER_assert(!swaps || (t.a[t.i] == t.b_i && t.b[t.i] == t.a_i), "each byte the other's");
     __CPROVER_assert(swaps || t.n == 0u || (t.a[t.i] == t.a_i && t.b[t.i] == t.b_i), "nothing written for NULL or 0");

@@ -11,6 +11,8 @@
 # them, each prover alone; every earlier line of a pq_ goal went with the contracts it was of.
 # VERIFY-427: and the unit's other goals beside the queue's lemmas, as VERIFY-426 found them, each
 # prover alone.
+# VERIFY-428: mem_swap, for regions of any size, and the queue's swap, which is one call of it,
+# as VERIFY-426 found their goals, each prover alone.
 one Alt-Ergo typed_cast_lemma_algo_count_held
 one Alt-Ergo typed_cast_lemma_algo_kept_more
 one Alt-Ergo typed_cast_lemma_algo_kept_next
@@ -35,8 +37,7 @@ one Alt-Ergo typed_cast_pq_push_result_assert_same
 one Alt-Ergo typed_cast_pq_remove_at_result_assert_same
 one Alt-Ergo typed_cast_pq_sift_down__call_pq_cmp__2_pq_cmp_requires_3_part2
 one Alt-Ergo typed_cast_pq_sift_up__call_pq_cmp__pq_cmp_requires_4
-one Alt-Ergo typed_cast_pq_swap_assert_rest_part1
-one Alt-Ergo typed_cast_pq_swap_assert_rest_part2
+one Alt-Ergo typed_cast_pq_swap_assert_rest
 one CVC5 typed_cast_lemma_algo_unchanged_then
 one CVC5 typed_cast_pq_remove_at_result_assert_but
 one CVC5 typed_cast_pq_sift_down_ensures_heap_part5
@@ -46,7 +47,6 @@ one CVC5 typed_cast_pq_sift_down_loop_invariant_but_preserved_part1
 one CVC5 typed_cast_pq_sift_down_loop_invariant_but_preserved_part2
 one CVC5 typed_cast_pq_sift_down_loop_invariant_but_preserved_part3
 one CVC5 typed_cast_pq_sift_down_loop_invariant_but_preserved_part4
-one CVC5 typed_cast_pq_swap_assert_a_got_part1
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part04
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part12
 one Z3 typed_cast_checked_mul_i64_fits_ensures_part04
@@ -94,6 +94,12 @@ two Alt-Ergo+CVC5 typed_cast_mem_set_bytes_set_ensures_filled_part3
 two Alt-Ergo+CVC5 typed_cast_mem_set_set_ensures_filled_part3
 two Alt-Ergo+CVC5 typed_cast_mem_swap_buf_swap_ensures_a_was_b_part5
 two Alt-Ergo+CVC5 typed_cast_mem_swap_buf_swap_ensures_b_was_a_part5
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_went_x_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_went_y_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_x_rest_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_y_rest_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_variant_decrease
 two Alt-Ergo+CVC5 typed_cast_mem_swap_swap_ensures_a_was_b_part4
 two Alt-Ergo+CVC5 typed_cast_mem_swap_swap_ensures_b_was_a_part4
 two Alt-Ergo+CVC5 typed_cast_mem_zero_bytes_zero_ensures_zeroed_part3
@@ -188,25 +194,13 @@ two Alt-Ergo+CVC5 typed_cast_pq_sift_up_ensures_led_part1
 two Alt-Ergo+CVC5 typed_cast_pq_sift_up_ensures_led_part2
 two Alt-Ergo+CVC5 typed_cast_pq_sift_up_loop_invariant_but_preserved
 two Alt-Ergo+CVC5 typed_cast_pq_sift_up_loop_invariant_over_preserved
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_a_got_part2
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_a_new_part1
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_a_new_part2
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_b_got_part1
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_b_got_part2
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_b_new_part1
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_b_new_part2
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_both_part1
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_both_part2
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_held_part1
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_held_part2
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_rte_mem_access_4
-two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_rte_mem_access_6
+two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_a_got
+two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_a_new
+two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_b_got
+two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_b_new
+two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_both
+two Alt-Ergo+CVC5 typed_cast_pq_swap_assert_held
 two Alt-Ergo+CVC5 typed_cast_pq_swap_ensures_kept_part2
-two Alt-Ergo+CVC5 typed_cast_pq_swap_ensures_kept_part3
-two Alt-Ergo+CVC5 typed_cast_pq_swap_loop_invariant_a_rest_preserved
-two Alt-Ergo+CVC5 typed_cast_pq_swap_loop_invariant_b_rest_preserved
-two Alt-Ergo+CVC5 typed_cast_pq_swap_loop_invariant_went_a_preserved
-two Alt-Ergo+CVC5 typed_cast_pq_swap_loop_invariant_went_b_preserved
 two Alt-Ergo+CVC5 typed_cast_str_ends_with_call_memcmp_requires_initialization_s1
 two Alt-Ergo+Z3 typed_cast_checked_mul_i64_fits_ensures_2_part06
 two Alt-Ergo+Z3 typed_cast_checked_mul_i64_fits_ensures_part06
@@ -219,8 +213,7 @@ two Alt-Ergo+Z3 typed_cast_pq_remove_at_result_assert_apart
 two Alt-Ergo+Z3 typed_cast_pq_remove_at_result_assert_slots_apart
 two Alt-Ergo+Z3 typed_cast_pq_sift_down__call_pq_cmp__2_pq_cmp_requires_3_part1
 two Alt-Ergo+Z3 typed_cast_pq_sift_down__call_pq_cmp__pq_cmp_requires_3
-two Alt-Ergo+Z3 typed_cast_pq_swap_assert_apart_part1
-two Alt-Ergo+Z3 typed_cast_pq_swap_assert_apart_part2
+two Alt-Ergo+Z3 typed_cast_pq_swap_assert_apart
 two Alt-Ergo+Z3 typed_cast_pq_swap_assert_slots_apart_ab
 two Alt-Ergo+Z3 typed_cast_pq_swap_assert_within
 two CVC5+Z3 typed_cast_checked_mul_i64_assert_rte_signed_overflow_3_part2

@@ -140,7 +140,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 49
+   "features": 50
   },
   {
    "job": "frama-c-arena",
@@ -157,7 +157,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 49
+   "features": 50
   },
   {
    "job": "frama-c-pool",
@@ -174,7 +174,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 49
+   "features": 50
   },
   {
    "job": "frama-c-region",
@@ -208,7 +208,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 49
+   "features": 50
   },
   {
    "job": "frama-c-lifetime",
@@ -341,7 +341,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 59
+   "features": 60
   },
   {
    "job": "frama-c-deque",
@@ -510,7 +510,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 59
+   "features": 60
   },
   {
    "job": "frama-c-array",
@@ -626,14 +626,20 @@
  ],
  "A": {
   "acsl-builtin:\\at": [
+   "frama-c-arena",
+   "frama-c-arena-32",
    "frama-c-bitset",
    "frama-c-compare",
    "frama-c-compare-order",
    "frama-c-diag",
    "frama-c-hashmap",
+   "frama-c-memory",
+   "frama-c-pool",
    "frama-c-priority-queue",
    "frama-c-region",
+   "frama-c-stack",
    "frama-c-stringbuf",
+   "frama-c-vec",
    "frama-c-vec-fmt",
    "frama-c-vec-range"
   ],

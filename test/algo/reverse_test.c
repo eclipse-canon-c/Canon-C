@@ -436,9 +436,9 @@ static void test_point_struct(void)
 }
 
 /* ── test_large_elements ─────────────────────────────────────────────────── */
-/* An element larger than mem_swap's buffer is swapped in pieces, where it was
- * a failed contract (VERIFY-339). 512 bytes are two whole pieces, 300 one and
- * a rest, 256 the buffer itself. */
+/* An element larger than mem_swap's buffer, where it was a failed contract
+ * until VERIFY-339. 512, 300 and 256 bytes are each more than it holds, and go
+ * byte by byte (core/memory.h). */
 #define LARGE_MAX 512u
 #define LARGE_LEN 3u
 static u8 g_large[LARGE_LEN * LARGE_MAX];

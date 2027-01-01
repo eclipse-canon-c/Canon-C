@@ -57,7 +57,7 @@ ptr @ rv64_lp64: end reached, fails {0; 1; 2}; alarms 2; program calls: 0 invali
 
 slice @ rv64_lp64: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 22,26,52,53,55; preconditions 89/0/0; functions 28/30
 
-memory @ rv64_lp64: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 20,23,26,27,35,41,46; preconditions 134/0/0; functions 37/113
+memory @ rv64_lp64: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7; 8}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 20,23,26,27,35,41,46,67; preconditions 140/0/0; functions 37/113
 
 arena @ rv64_lp64: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7; 8}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 2 unknown; checks not confirmed at lines 27,29,35,40,42,43,45,46; preconditions 80/3/0; functions 29/135
   call: Unknown: tools/eva/programs/arena.c:39 main: precondition of arena_reset_to: arena ≢ \null ⇒ mark ≤ arena->offset

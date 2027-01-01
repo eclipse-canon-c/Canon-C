@@ -82,8 +82,8 @@
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
  * An element may have any size. Two are swapped by core/memory.h's mem_swap,
- * which has a buffer of CANON_MEM_SWAP_MAX bytes on the stack (default 256):
- * a larger element is swapped in pieces of that size (VERIFY-339).
+ * through a buffer of CANON_MEM_SWAP_MAX bytes on the stack, 64 by default. A
+ * larger element is swapped byte by byte, which is slower.
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * API SUMMARY
@@ -112,7 +112,7 @@
  *   Space:      O(1) — mem_swap's CANON_MEM_SWAP_MAX bytes on the stack
  *   Swap cost:  3 × elem_size bytes copied per swap: one element into
  *               mem_swap's buffer, the other into its place, the buffer
- *               into the other's.
+ *               into the other's. One that it does not hold: byte by byte.
  *
  * algo_is_palindrome / ALGO_IS_PALINDROME_TYPED / algo_is_palindrome_slice_##type:
  *   Best case:  O(1) — len < 2 (immediate true), or first pair mismatches

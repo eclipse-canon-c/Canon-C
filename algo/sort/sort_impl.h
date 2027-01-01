@@ -174,8 +174,8 @@
 /**
  * @brief Swaps two elements of elem_size bytes
  *
- * With core/memory.h's mem_swap, which takes CANON_MEM_SWAP_MAX bytes at
- * most: a larger element is swapped in pieces of that size.
+ * core/memory.h's mem_swap. What it leaves is said here in the words of the
+ * sorts' proofs: each element is a copy of what the other was.
  *
  * @param a         Pointer to first element (borrowed, modified in place)
  * @param b         Pointer to second element (borrowed, modified in place)
@@ -190,43 +190,7 @@
     ensures to_b: algo_copied{Pre, Post}((char*)a, (char*)b, elem_size);
  */
 static inline void algo_sort_swap_(void* a, void* b, usize elem_size) {
-    u8*   x    = (u8*)a;
-    u8*   y    = (u8*)b;
-    usize done = 0;
-
-    /*@ loop invariant 0 <= done <= elem_size;
-        loop invariant went_x: algo_copied{Pre, Here}((char*)b, (char*)a, done);
-        loop invariant went_y: algo_copied{Pre, Here}((char*)a, (char*)b, done);
-        loop invariant x_rest: algo_unchanged{Pre, Here}((char*)a, done, elem_size);
-        loop invariant y_rest: algo_unchanged{Pre, Here}((char*)b, done, elem_size);
-        loop assigns done, ((char*)a)[0 .. elem_size - 1], ((char*)b)[0 .. elem_size - 1];
-        loop variant elem_size - done;
-     */
-    while (done < elem_size) {
-        usize rest  = elem_size - done;
-        usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
-        /*@ assert real: x + done != \null && y + done != \null; */
-        /*@ assert places: CANON_WP_SAYS_(algo_place((char*)(x + done), (char*)a, done) && algo_place((char*)(y + done), (char*)b, done)); */
-        /*@ assert x_was: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(x + done), (char*)(x + done), piece)); */
-        /*@ assert y_was: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(y + done), (char*)(y + done), piece)); */
-        /*@ ghost Piece: ; */
-        mem_swap(&x[done], &y[done], piece);
-        /*@ assert x_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)a + at, (char*)a + at, n)); */
-        /*@ assert x_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)a, done + piece, elem_size)); */
-        /*@ assert y_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)b + at, (char*)b + at, n)); */
-        /*@ assert y_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)b, done + piece, elem_size)); */
-        /*@ assert x_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(y + done), (char*)(x + done), piece)); */
-        /*@ assert y_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(x + done), (char*)(y + done), piece)); */
-        /*@ assert x_new: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(y + done), (char*)(x + done), piece)); */
-        /*@ assert y_new: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(x + done), (char*)(y + done), piece)); */
-        /*@ assert x_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)a, (char*)a, done)); */
-        /*@ assert y_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)b, (char*)b, done)); */
-        /*@ assert x_done: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)b, (char*)a, done)); */
-        /*@ assert y_done: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)a, (char*)b, done)); */
-        /*@ assert x_now: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)b, (char*)a, done + piece)); */
-        /*@ assert y_now: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)a, (char*)b, done + piece)); */
-        done += piece;
-    }
+    mem_swap(a, b, elem_size);
 }
 
 /**

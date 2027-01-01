@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out three, so runs 60: the two integration guards and `hashmap_multi_test`; 14 cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, since VERIFY-374 `fold_cover` and `algo_typed_cover`, and since VERIFY-382 `dynvec_cover`, `smallvec_cover`, `typed_cover` and `callsite_cover` |
-| **Results**        | MC/DC 2852 / 2882 (99.0%), lines 4027 / 4034, functions 1056 / 1057, branches 2339 / 2363: the table under "Results", below |
+| **Results**        | MC/DC 2848 / 2878 (99.0%), lines 4023 / 4030, functions 1057 / 1058, branches 2335 / 2359: the table under "Results", below |
 
 > **Note (2026-12-29, VERIFY-382): what had no measure has one.** Until now the
 > table by file said nothing of the conditions of seven macros that make
@@ -286,10 +286,16 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 99.8%      | 4027       | 4034       |
-| Functions  | 99.9%      | 1056       | 1057       |
-| Branches   | 99.0%      | 2339       | 2363       |
-| MC/DC      | 99.0%      | 2852       | 2882       |
+| Lines      | 99.8%      | 4023       | 4030       |
+| Functions  | 99.9%      | 1057       | 1058       |
+| Branches   | 99.0%      | 2335       | 2359       |
+| MC/DC      | 99.0%      | 2848       | 2878       |
+
+> **Brought up to VERIFY-428's change, 2027-01-01.** Four rows move.
+> `memory.h` 126 / 126 → 130 / 130: `mem_swap` has two ways, and a loop. The three
+> that had a loop of their own beside it have none: `sort_impl.h` 40 / 40 → 38 / 38,
+> `reverse_impl.h` 12 / 12 → 10 / 10 and `priority_queue.h` 81 / 82 → 77 / 78. Measured
+> with the job's steps; its next run confirms it.
 
 > **Brought up to VERIFY-414's change, 2026-12-31.** One row moves,
 > `hashmap_impl.h` 94 / 96 → 75 / 76: the search for a key is one function where it
@@ -708,13 +714,13 @@ cover TU of `vmacros/coverage/` or, for result, its driver.
 | `data/hashmap/hashmap_impl.h` | 75 | 76 | 1 |
 | `vmacros/coverage/vec_cover.c` | 157 | 160 | 3 |
 | `data/stringbuf.h` | 136 | 138 | 2 |
-| `data/priority_queue.h` | 81 | 82 | 1 |
+| `data/priority_queue.h` | 77 | 78 | 1 |
 
 Covered whole: `algo/any_all/any_all_impl.h` (8), `algo/filter/filter_impl.h`
 (12), `algo/find/find_impl.h` (10), `algo/map/map_impl.h` (4),
-`algo/reverse/reverse_impl.h` (12), `algo/search/search_impl.h` (22),
-`algo/sort/sort_impl.h` (40), `algo/unique/unique_impl.h` (8), `core/memory.h`
-(126), `core/pool.h` (76), `core/primitives/bits.h` (52),
+`algo/reverse/reverse_impl.h` (10), `algo/search/search_impl.h` (22),
+`algo/sort/sort_impl.h` (38), `algo/unique/unique_impl.h` (8), `core/memory.h`
+(130), `core/pool.h` (76), `core/primitives/bits.h` (52),
 `core/primitives/checked.h` (92), `core/primitives/compare.h` (8),
 `core/primitives/contract.h` (4), `core/primitives/ptr.h` (42),
 `core/primitives/saturating.h` (190), `core/region.h` (24), `core/slice.h`
@@ -884,7 +890,7 @@ by methodology):
   on any. A justification row, not a backlog item; it is what made VERIFY-021
   the first entry to move the aggregate downward.
 
-- **priority_queue.h: 98.8% (81/82)** — the ceiling under MCDC-014. The
+- **priority_queue.h: 98.7% (77/78)** — the ceiling under MCDC-014. The
   single uncovered outcome is J1, `pq_swap_`'s `a == b` guard, dead by
   construction since PQ-A made the heap helpers internal: no internal caller
   passes equal indices. Reaching it would mean calling an internal symbol
@@ -1153,28 +1159,33 @@ and after the paragraphs below say where a reading here no longer holds.
 | compare.h's order | — |            3156 | 3156 (100.00%) | 0       | VERIFY-084   |
 | ptr.h      | 21        |              985 | 981 (99.59%) | 4        | VERIFY-006/23/58/59/399 |
 | slice.h    | 27        |               539 | 531 (98.52%) | 8        | VERIFY-007/12/396/400 |
-| memory.h   | 27        |              2110 | 2081 (98.63%) | 29       | VERIFY-008/12/23/58/59/376/390/396/399/400/413 |
-| arena.h    | 22        |              2869 | 2838 (98.92%) | 31       | VERIFY-009/12/23/33/58/59/376/390/396/399/400/413 |
-| pool.h     | 21        |              3391 | 3360 (99.09%) | 31       | VERIFY-010/12/23/33/58/59/363/376/385/386/390/396/399/400/407/413 |
-| region.h   | 12        |              3055 | 3021 (98.89%) | 34       | VERIFY-011/12/23/33/58/59/376/385/386/390/394/396/399/400/413 |
+| memory.h   | 27        |              2134 | 2105 (98.64%) | 29       | VERIFY-008/12/23/58/59/376/390/396/399/400/413/428 |
+| arena.h    | 22        |              2893 | 2862 (98.93%) | 31       | VERIFY-009/12/23/33/58/59/376/390/396/399/400/413/428 |
+| pool.h     | 21        |              3415 | 3384 (99.09%) | 31       | VERIFY-010/12/23/33/58/59/363/376/385/386/390/396/399/400/407/413/428 |
+| region.h   | 12        |              3079 | 3045 (98.90%) | 34       | VERIFY-011/12/23/33/58/59/376/385/386/390/394/396/399/400/413/428 |
 | error.h    | 4         |                67 | 67 (100.00%) | 0        | VERIFY-013/173 |
 | option     | 16        |               228 | 222 (97.37%) | 6        | VERIFY-014   |
 | result     | 17        |               213 | 207 (97.18%) | 6        | VERIFY-015   |
 | borrow.h   | 24        |              1621 | 1609 (99.26%) | 12       | VERIFY-016/396/399/400/413 |
 | diag.h     | 13        |              3090 | 3090 (100.00%) | 0        | VERIFY-017/73/87/173/195/196/385/386 |
-| vec        | 37        |              5109 | 5018 (98.22%) | 91       | VERIFY-018/23/33/40/58/59/62/173/376/390/396/399/400/407/413 |
+| vec        | 37        |              5133 | 5042 (98.23%) | 91       | VERIFY-018/23/33/40/58/59/62/173/376/390/396/399/400/407/413/428 |
 | deque      | 24        |              1850 | 1838 (99.35%) | 12       | VERIFY-019/40/62/173/407/413 |
-| bitset     | 32        |              4363 | 4290 (98.33%) | 73       | VERIFY-020/23/40/58/59/376/385/386/390/396/399/400/413/422 |
+| bitset     | 32        |              4387 | 4314 (98.34%) | 73       | VERIFY-020/23/40/58/59/376/385/386/390/396/399/400/413/422/428 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
-| priority_queue.h | 24  |              4255 | 4219 (99.15%) | 36       | VERIFY-022/40/58/59/173/362/365/376/390/396/399/400/407/413/427 |
+| priority_queue.h | 24  |              4246 | 4210 (99.15%) | 36       | VERIFY-022/40/58/59/173/362/365/376/390/396/399/400/407/413/427/428 |
 | range.h    | 15        |              1677 | 1671 (99.64%) | 6        | VERIFY-028/29/30/399/407 |
-| stringbuf.h | 29       |              4237 | 4202 (99.17%) | 35       | VERIFY-031..35, 58, 59, 376, 390, 396, 399, 400, 407, 413 |
-| vec_range.h | 1        |              4619 | 4576 (99.07%) | 43       | VERIFY-041/58/59/62/79/173/376/390/396/399/400/407/413 |
-| vec_fmt.h  | 2         |              4699 | 4654 (99.04%) | 45       | VERIFY-042/58/59/62/173/376/390/396/399/400/407/413 |
-| stack.h    | 14        |              5335 | 5268 (98.74%) | 67       | VERIFY-049/58/59/62/173/376/390/396/399/400/407/413 |
+| stringbuf.h | 29       |              4261 | 4226 (99.18%) | 35       | VERIFY-031..35, 58, 59, 376, 390, 396, 399, 400, 407, 413, 428 |
+| vec_range.h | 1        |              4643 | 4600 (99.07%) | 43       | VERIFY-041/58/59/62/79/173/376/390/396/399/400/407/413/428 |
+| vec_fmt.h  | 2         |              4723 | 4678 (99.05%) | 45       | VERIFY-042/58/59/62/173/376/390/396/399/400/407/413/428 |
+| stack.h    | 14        |              5359 | 5292 (98.75%) | 67       | VERIFY-049/58/59/62/173/376/390/396/399/400/407/413/428 |
 | array.h    | 20        |              2038 | 2018 (99.02%) | 20       | VERIFY-052/87/396/399/400/421 |
 | hashmap    | 24        |              3535 | 3495 (98.87%) | 40       | VERIFY-054/55/56/173/175/176/187/356/396/399/400/414/421 |
-| **Total**  | **534**   | **65801**         | **65160 (99.03%)**| **641**  |              |
+| **Total**  | **534**   | **66032**         | **65391 (99.03%)**| **641**  |              |
+
+*Brought to the pins again 2027-01-01 (VERIFY-428, as VERIFY-426's probe
+measured).* The rows of memory.h and of the units that include it: mem_swap
+takes two regions of any size. The total is 66032 obligations, 65391
+proved and 641 unproved, from 65801, 65160 and 641.
 
 *Brought to the pins again 2027-01-01 (VERIFY-427, as VERIFY-424's probe
 measured).* One row moves, priority_queue.h: the order of its elements,
@@ -1256,9 +1267,9 @@ takes what they call by its contract. They are not in the total above:
 | -CC, find | 3 | 159 | 152 (95.60%) | 7 | VERIFY-370/374 |
 | -CC, fold | 2 | 51 | 49 (96.08%) | 2 | VERIFY-374/383 |
 | -CC, map | 4 | 117 | 113 (96.58%) | 4 | VERIFY-370/374/383 |
-| -CC, reverse | 4 | 178 | 177 (99.44%) | 1 | VERIFY-370/374/380/381 |
+| -CC, reverse | 4 | 109 | 108 (99.08%) | 1 | VERIFY-370/374/380/381/428 |
 | -CC, search | 11 | 281 | 278 (98.93%) | 3 | VERIFY-370/374/385/386 |
-| -CC, sort | 8 | 848 | 845 (99.65%) | 3 | VERIFY-370/374/388/394 |
+| -CC, sort | 8 | 779 | 776 (99.61%) | 3 | VERIFY-370/374/388/394/428 |
 | -CC, unique | 2 | 107 | 106 (99.07%) | 1 | VERIFY-370/374/379 |
 | -CC, counted | 1 | 16 | 16 (100.00%) | 0 | VERIFY-388/394 |
 | -CC, str_view | 5 | 245 | 241 (98.37%) | 4 | VERIFY-390/394 |

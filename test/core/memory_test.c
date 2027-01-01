@@ -794,15 +794,27 @@ static void test_swap_zero_size(void)
     EXPECT(a[0] == 1 && b[0] == 9);
 }
 
-/* The most that mem_swap() takes, on its own stack. */
-static void test_swap_the_most(void)
+/* As many bytes as mem_swap()'s buffer holds, one fewer, one more, and twice as
+ * many and three: each byte goes, in its place, and the one after them stays.
+ * Until VERIFY-428 a size above the buffer's was a failed contract. */
+static void test_swap_any_size(void)
 {
-    static u8 a[CANON_MEM_SWAP_MAX];
-    static u8 b[CANON_MEM_SWAP_MAX];
-    mem_set(a, 1, sizeof a);
-    mem_set(b, 2, sizeof b);
-    mem_swap(a, b, sizeof a);
-    EXPECT(mem_is_all(a, 2, sizeof a) && mem_is_all(b, 1, sizeof b));
+    static u8   a[2u * CANON_MEM_SWAP_MAX + 4u];
+    static u8   b[2u * CANON_MEM_SWAP_MAX + 4u];
+    const usize sizes[4] = { CANON_MEM_SWAP_MAX - 1u, CANON_MEM_SWAP_MAX,
+                             CANON_MEM_SWAP_MAX + 1u, 2u * CANON_MEM_SWAP_MAX + 3u };
+    for (usize s = 0; s < 4u; s++) {
+        const usize n = sizes[s];
+        for (usize i = 0; i < sizeof a; i++) { a[i] = (u8)(i % 251u); b[i] = (u8)(255u - (i % 241u)); }
+        mem_swap(a, b, n);
+        bool each = true;
+        for (usize i = 0; i < sizeof a; i++) {
+            const u8 was_a = (u8)(i % 251u);
+            const u8 was_b = (u8)(255u - (i % 241u));
+            if ((a[i] != ((i < n) ? was_b : was_a)) || (b[i] != ((i < n) ? was_a : was_b))) { each = false; }
+        }
+        EXPECT(each);
+    }
 }
 
 static void test_swap_single_byte(void)
@@ -1267,8 +1279,6 @@ static void test_contracts_fire(void)
     EXPECT_FIRES((void)mem_is_aligned(a, FIRES_ZERO),       "mem_is_aligned: alignment must be > 0");
     EXPECT_FIRES((void)mem_is_aligned(a, FIRES_ZERO + 6u),  "mem_is_aligned: alignment must be a power of 2");
     EXPECT_FIRES(mem_copy(inside, a, 4u),                   "mem_copy: regions overlap — use mem_move");
-    EXPECT_FIRES(mem_swap(a, b, FIRES_ZERO + CANON_MEM_SWAP_MAX + 1u),
-                 "mem_swap: size exceeds CANON_MEM_SWAP_MAX — use mem_swap_buf");
     EXPECT_FIRES(mem_swap(a, inside, 4u),                   "mem_swap: regions overlap");
     EXPECT_FIRES(mem_swap_buf(a, b, 4u, scratch, 3u),       "mem_swap_buf: scratch buffer too small");
     EXPECT_FIRES(mem_swap_buf(a, inside, 4u, scratch, 4u),  "mem_swap_buf: a and b overlap");
@@ -1406,7 +1416,7 @@ int main(void)
     test_swap_null_safe();
     test_swap_zero_size();
     test_swap_single_byte();
-    test_swap_the_most();
+    test_swap_any_size();
 
     /* mem_swap_buf */
     test_swap_buf_large();

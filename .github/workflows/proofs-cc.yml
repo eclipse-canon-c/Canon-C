@@ -187,6 +187,8 @@ jobs:
           # what the deque's init asks since then; queue 179 / 179 before.
           # VERIFY-422: callers +31, the eighteenth that VERIFY-408 wrote: a program
           # that joins two bitsets and asks for a bit of each; callers 307 / 307 before.
+          # vec and vec_struct: +24 each since VERIFY-428, the swap of any size, as
+          # VERIFY-426 measured. Before: 5067 / 5134 and 5065 / 5132.
           # VERIFY-396 predicted pins: slice and borrow +20 each, vec and
           # vec_struct +38 each, what slice.h's and memory.h's comparisons say
           # of the bytes, all proved. Before: slice 583 / 591, borrow
@@ -197,7 +199,7 @@ jobs:
           # VERIFY-376 predicted pins: vec and vec_struct +12 each, what
           # mem_copy's and mem_swap's contracts say of the bytes, all proved.
           # Before: vec 5554 / 5623, vec_struct 5552 / 5621.
-          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "5067 / 5134", unproved: 67  }
+          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "5091 / 5158", unproved: 67  }
           - { family: deque, driver: deque_cc_experiment.h,  model: "Typed",      budget: 300, driver_job: frama-c-deque,  proved: "1838 / 1850", unproved: 12  }
           # vec_struct: VERIFY-037/038 — vec and option at a struct type (Rec).
           # First pinned as a prediction (38404b9); measured at CC #27; ratcheted
@@ -210,7 +212,7 @@ jobs:
           # 5488 / 5581 and 93.
           # VERIFY-062: as cc-vec's, run 2's line (5542 / 5611 before).
           # VERIFY-173: as cc-vec's, +2 (5550 / 5619 before).
-          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "5065 / 5132", unproved: 67  }
+          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "5089 / 5156", unproved: 67  }
           # vec_slice and pq: VERIFY-369 ('72, '73), predicted from VERIFY-360's
           # probe: DEFINE_VEC_SLICE's three views and DEFINE_PRIORITY_QUEUE's 17
           # typed functions, at int. WP runs on those functions alone (fct,
@@ -268,11 +270,14 @@ jobs:
           - { family: filter, driver: filter_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "144 / 146", unproved: 2, fct: "algo_filter,algo_filter_slice_int" }
           - { family: find, driver: find_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "152 / 159", unproved: 7, fct: "algo_find,algo_find_slice_int,algo_find_index_slice_int" }
           - { family: map, driver: map_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "113 / 117", unproved: 4, fct: "algo_map,algo_map_inplace,algo_map_slice_int_int,algo_map_inplace_slice_int" }
-          - { family: reverse, driver: reverse_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "177 / 178", unproved: 1, fct: "algo_reverse,algo_is_palindrome,algo_reverse_slice_int,algo_is_palindrome_slice_int" }
+          # reverse and sort since VERIFY-428, which swap with mem_swap alone, for
+          # it takes an element of any size: as VERIFY-426 measured. Before, with
+          # a loop over pieces of 256 bytes: 177 / 178 and 845 / 848.
+          - { family: reverse, driver: reverse_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "108 / 109", unproved: 1, fct: "algo_reverse,algo_is_palindrome,algo_reverse_slice_int,algo_is_palindrome_slice_int" }
           # search: as VERIFY-385's push measured, algo_equal_range keeping both
           # answers before it stores either (276 / 279 before).
           - { family: search, driver: search_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "278 / 281", unproved: 3, fct: "algo_lower_bound_,algo_lower_bound,algo_upper_bound,algo_find_sorted,algo_binary_search,algo_equal_range,algo_lower_bound_slice_int,algo_upper_bound_slice_int,algo_find_sorted_slice_int,algo_binary_search_slice_int,algo_equal_range_slice_int" }
-          - { family: sort, driver: sort_verify.h, model: "Typed+Cast", budget: 180, timeout: 300, driver_job: "", proved: "845 / 848", unproved: 3, fct: "algo_sort_swap_,algo_insertion_sort_range_,algo_merge_,algo_merge_sort_range_,algo_sort,algo_is_sorted,algo_sort_slice_int,algo_is_sorted_slice_int" }
+          - { family: sort, driver: sort_verify.h, model: "Typed+Cast", budget: 180, timeout: 300, driver_job: "", proved: "776 / 779", unproved: 3, fct: "algo_sort_swap_,algo_insertion_sort_range_,algo_merge_,algo_merge_sort_range_,algo_sort,algo_is_sorted,algo_sort_slice_int,algo_is_sorted_slice_int" }
           - { family: unique, driver: unique_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "106 / 107", unproved: 1, fct: "algo_unique,algo_unique_slice_int" }
           - { family: fold, driver: fold_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "49 / 51", unproved: 2, fct: "algo_fold_slice_int,algo_fold_result_slice_int" }
           - { family: counted, driver: algo_counted_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "16 / 16", unproved: 0, fct: "algo_counted_alike" }

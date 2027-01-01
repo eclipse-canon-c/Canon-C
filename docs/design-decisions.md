@@ -1381,7 +1381,9 @@ promise. Three answers of the author's came of it:
   compiler refuses.
 - **An element may have any size.** `algo_sort` and `algo_reverse` refused
   one over 256 bytes, the first only where two had to be swapped. They swap
-  with `core/memory.h`'s `mem_swap`, a larger element in pieces.
+  with `core/memory.h`'s `mem_swap`, which takes two regions of any size since
+  VERIFY-428: through a buffer of 64 bytes on the stack, and byte by byte where
+  they are larger. Until then the buffer had 256, whatever was swapped.
 - **A sequence can be filtered in place**, at each level: the generic
   function's contract failed at the first element that stays where it is.
 

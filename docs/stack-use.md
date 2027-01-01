@@ -12,13 +12,15 @@ library (VERIFY-425).
   others, and no frame holds an array of variable length. A push that breaks
   either fails.
 - **Most are small.** On a Cortex-M4, `-Os`, as shipped, half of the 940
-  functions need at most 16 bytes, nine of ten at most 72, and 31 more than 128.
-- **Two elements exchanged cost 256 bytes.** `mem_swap` keeps a buffer of
+  functions need at most 16 bytes, nine of ten at most 72, and 28 more than 128.
+- **Two elements are exchanged through 64 bytes.** `mem_swap` keeps a buffer of
   `CANON_MEM_SWAP_MAX` bytes on the stack, whatever the size of the elements,
   and with it `algo_sort`, `algo_reverse` and the priority queue's pushes and
-  pops. A program with small stacks defines it, for the whole build, as the
-  size of its largest element: `-D"CANON_MEM_SWAP_MAX=((usize)16)"` takes a push
-  on the queue from 416 bytes to 176, and a sort from 448 to 208.
+  pops: there a push on the queue needs 224 bytes, and a sort 232. Until
+  VERIFY-428 the buffer had 256, and they needed 416 and 448. A program with
+  small stacks defines less, for the whole build, and loses nothing where its
+  elements are no larger: with `-D"CANON_MEM_SWAP_MAX=((usize)16)"` the push needs
+  176 and the sort 192. One that exchanges larger elements often defines more.
 - **`file_write_all_atomic` needs 600**: it keeps the name of its temporary
   file, 512 bytes, on the stack. It needs an operating system's files.
 
@@ -51,12 +53,12 @@ Cortex-M4 at `-Os` as shipped. A header that is not here has no functions.
 | `algo/find/find.h` | `algo_find` | 96 | 96 | 96 | 52 | 64 |
 | `algo/fold/fold.h` | `algo_fold_result_slice_u32` | 80 | 64 | 80 | 32 | 72 |
 | `algo/map/map.h` | `algo_map` | 80 | 80 | 80 | 40 | 72 |
-| `algo/reverse/reverse.h` | `algo_reverse_slice_u32` | 368 | 352 | 352 | 304 | 336 |
+| `algo/reverse/reverse.h` | `algo_reverse_slice_u32` | 160 | 152 | 144 | 104 | 136 |
 | `algo/search/search.h` | `algo_binary_search_slice_u32` | 184 | 168 | 208 | 136 | 104 |
-| `algo/sort/sort.h` | `algo_sort_slice_u32` | 496 | 480 | 480 | 448 | 432 |
+| `algo/sort/sort.h` | `algo_sort_slice_u32` | 272 | 264 | 256 | 232 | 232 |
 | `algo/unique/unique.h` | `algo_unique_slice_u32` | 120 | 112 | 112 | 68 | 104 |
 | `core/arena.h` | `arena_alloc_aligned_zero` | 128 | 96 | 128 | 32 | 56 |
-| `core/memory.h` | `mem_swap` | 304 | 296 | 288 | 272 | 296 |
+| `core/memory.h` | `mem_swap` | 112 | 104 | 96 | 80 | 104 |
 | `core/pool.h` | `pool_init` | 144 | 112 | 144 | 36 | 56 |
 | `core/primitives/bits.h` | `bits_insert` | 32 | 24 | 32 | 24 | 24 |
 | `core/primitives/checked.h` | `checked_mul_i64` | 56 | 36 | 16 | 36 | 48 |
@@ -75,7 +77,7 @@ Cortex-M4 at `-Os` as shipped. A header that is not here has no functions.
 | `data/hashmap/hashmap.h` | `hashmap_insert` | 216 | 212 | 240 | 212 | 248 |
 | `data/hashmap/hashmap_fmt.h` | `hashmap_to_stringbuf` | 112 | 104 | 160 | 100 | 92 |
 | `data/hashmap/hashmap_range.h` | `hashmap_collect_keys` | 104 | 96 | 80 | 64 | 48 |
-| `data/priority_queue.h` | `pq_remove_at` | 448 | 432 | 480 | 348 | 368 |
+| `data/priority_queue.h` | `pq_remove_at` | 256 | 240 | 288 | 156 | 160 |
 | `data/queue.h` | `queue_u32_peek_option` | 64 | 56 | 80 | 40 | 48 |
 | `data/range.h` | `option_isize_expect` | 48 | 40 | 48 | 40 | 40 |
 | `data/stack.h` | `stack_u32_init` | 80 | 72 | 80 | 32 | 48 |

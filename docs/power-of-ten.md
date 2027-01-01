@@ -137,8 +137,8 @@ per declaration", and sets about 60 lines.
 - **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
   the code as shipped (`NDEBUG`), for the 939 functions of the 52 headers that
   define any, those of the four types several headers share counted once (first
-  for VERIFY-248; these are the pins'): 625 have up to 10 statements, 191 from
-  11 to 20, 103 from 21 to 40, 17 from 41 to 60, and 3 more than 60.
+  for VERIFY-248; these are the pins'): 626 have up to 10 statements, 191 from
+  11 to 20, 102 from 21 to 40, 17 from 41 to 60, and 3 more than 60.
 - **The three over 60 are within it in their source.** Frama-C counts the
   code as it normalizes it: a function with several `return`s gets one, at
   a label, and each `return` becomes an assignment and, unless the label
@@ -160,9 +160,10 @@ fails the `metrics` job until a record pins it again.
 The rule asks for two assertions a function on average, free of side
 effects, each with a recovery when it fails.
 
-- **Contracts**: `core/`, `semantics/` and `data/` carry 596 ACSL contracts,
-  with 855 `requires` and 1597 `ensures` clauses, about four a contract, and 97
-  loop invariants; `algo/`, since VERIFY-370, 43, with 139, 92 and 108. WP
+- **Contracts**: `core/`, `semantics/` and `data/` carry 616 ACSL contracts,
+  with 882 `requires` and 1920 `ensures` clauses, between four and five a
+  contract, and 116 loop invariants (VERIFY-428); `algo/`, since VERIFY-370,
+  43, with 139, 92 and 98. WP
   proves them, `core/`'s to `data/`'s in its 28 units and `algo/`'s in the
   families of `7`, but for the goals their pins name; CBMC and CPAchecker check
   `core/`'s and `algo/`'s functions against their harnesses' claims as well.

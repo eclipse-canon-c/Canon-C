@@ -91,8 +91,8 @@
  * element len-1. Each iteration swaps the two elements, then advances the
  * pointers toward the center. The loop ends when left meets or passes right.
  *
- * An element may have any size: mem_swap takes CANON_MEM_SWAP_MAX bytes at
- * most, and a larger element is swapped in pieces of that size.
+ * An element may have any size. One larger than CANON_MEM_SWAP_MAX is swapped
+ * byte by byte, which is slower (core/memory.h).
  *
  * Empty input (len == 0) and single-element input (len == 1) are no-ops —
  * the function returns immediately after the contract checks.
@@ -146,7 +146,6 @@ ALGO_REVERSE_LINKAGE void algo_reverse(
         loop variant hi;
      */
     while (left < right) {
-        usize done = 0;
         /*@ assert order: lo * elem_size < hi * elem_size; */
         /*@ assert apart: lo < hi; */
         /*@ assert first: 0 <= lo * elem_size; */
@@ -155,39 +154,7 @@ ALGO_REVERSE_LINKAGE void algo_reverse(
         /*@ assert ahead: (lo + 1) * elem_size == lo * elem_size + elem_size && (hi + 1) * elem_size == hi * elem_size + elem_size; */
         /*@ assert unread: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)array + hi * elem_size, (char*)array + hi * elem_size, elem_size)); */
         /*@ ghost Swap: ; */
-        /*@ loop invariant 0 <= done <= elem_size;
-            loop invariant went_left: algo_copied{Swap, Here}((char*)right, (char*)left, done);
-            loop invariant went_right: algo_copied{Swap, Here}((char*)left, (char*)right, done);
-            loop invariant left_rest: algo_unchanged{Swap, Here}((char*)left, done, elem_size);
-            loop invariant right_rest: algo_unchanged{Swap, Here}((char*)right, done, elem_size);
-            loop assigns done, ((char*)left)[0 .. elem_size - 1], ((char*)right)[0 .. elem_size - 1];
-            loop variant elem_size - done;
-         */
-        while (done < elem_size) {
-            usize rest  = elem_size - done;
-            usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
-            /*@ assert real: left + done != \null && right + done != \null; */
-            /*@ assert places: CANON_WP_SAYS_(algo_place((char*)(left + done), (char*)left, done) && algo_place((char*)(right + done), (char*)right, done)); */
-            /*@ assert left_was: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)(left + done), (char*)(left + done), piece)); */
-            /*@ assert right_was: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)(right + done), (char*)(right + done), piece)); */
-            /*@ ghost Piece: ; */
-            mem_swap(&left[done], &right[done], piece);
-            /*@ assert left_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)left + at, (char*)left + at, n)); */
-            /*@ assert left_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)left, done + piece, elem_size)); */
-            /*@ assert right_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)right + at, (char*)right + at, n)); */
-            /*@ assert right_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)right, done + piece, elem_size)); */
-            /*@ assert left_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(right + done), (char*)(left + done), piece)); */
-            /*@ assert right_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(left + done), (char*)(right + done), piece)); */
-            /*@ assert left_new: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)(right + done), (char*)(left + done), piece)); */
-            /*@ assert right_new: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)(left + done), (char*)(right + done), piece)); */
-            /*@ assert left_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)left, (char*)left, done)); */
-            /*@ assert right_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)right, (char*)right, done)); */
-            /*@ assert left_done: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)right, (char*)left, done)); */
-            /*@ assert right_done: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)left, (char*)right, done)); */
-            /*@ assert left_now: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)right, (char*)left, done + piece)); */
-            /*@ assert right_now: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)left, (char*)right, done + piece)); */
-            done += piece;
-        }
+        mem_swap(left, right, elem_size);
         /*@ assert to_left: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)right, (char*)left, elem_size)); */
         /*@ assert to_right: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)left, (char*)right, elem_size)); */
         /*@ assert below: CANON_WP_SAYS_(algo_unchanged{Swap, Here}((char*)array, 0 * elem_size, lo * elem_size)); */

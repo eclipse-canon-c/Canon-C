@@ -26,7 +26,7 @@
  * (VERIFY-259 measured).
  *
  * One path, "default": the contract handler checks that no contract fails.
- * CANON_MEM_SWAP_MAX is 4 here, so that a swap in pieces is reached. The
+ * CANON_MEM_SWAP_MAX is 4 here, so that a swap byte by byte is reached. The
  * control: a false claim, which CBMC must refute.
  */
 #define CANON_CONTRACT_IMPL

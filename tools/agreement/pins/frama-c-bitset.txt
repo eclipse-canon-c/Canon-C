@@ -12,6 +12,8 @@
 # VERIFY-421: as VERIFY-412's push gave it, Z3 alone no longer proves it in this unit.
 # VERIFY-422: which bits and, or and xor leave, as VERIFY-417's case found it, each prover alone.
 # VERIFY-423: Z3 alone no longer finds the first of bitset_not_live's three, as its other two, since those clauses.
+# VERIFY-428: mem_swap, for regions of any size, as VERIFY-426 found its goals, each prover
+# alone.
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part04
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part06
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part12
@@ -60,6 +62,10 @@ two Alt-Ergo+CVC5 typed_cast_mem_zero_bytes_zero_ensures_zeroed_part3
 two Alt-Ergo+CVC5 typed_cast_mem_zero_zero_ensures_zeroed_part3
 two Alt-Ergo+CVC5 typed_cast_str_ends_with_call_memcmp_requires_initialization_s1
 two Alt-Ergo+CVC5 typed_cast_mem_is_zero_bytes_ensures_content
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_went_x_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_went_y_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_x_rest_preserved
+two Alt-Ergo+CVC5 typed_cast_mem_swap_loop_invariant_y_rest_preserved
 two CVC5+Z3 typed_cast_checked_mul_i64_assert_rte_signed_overflow_3_part2
 two CVC5+Z3 typed_cast_checked_mul_i64_assert_rte_signed_overflow_4_part1
 two CVC5+Z3 typed_cast_checked_mul_i64_assert_rte_signed_overflow_4_part5

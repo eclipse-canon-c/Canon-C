@@ -156,18 +156,19 @@
 */
 
 /* ════════════════════════════════════════════════════════════════════════════
-   mem_swap stack-buffer limit
+   mem_swap's stack buffer
    ════════════════════════════════════════════════════════════════════════════ */
 
 /**
- * @brief Maximum size (bytes) supported by mem_swap
+ * @brief Bytes that mem_swap keeps on the stack
  *
- * mem_swap uses a fixed-size stack buffer (no VLAs).
- * For larger swaps use mem_swap_buf() with a caller-provided scratch buffer.
- * Override before including this header if needed. Default: 256.
+ * Two regions of up to this size are exchanged through it, by memcpy; larger
+ * ones byte by byte, which is slower. A program whose elements are larger may
+ * define more before it includes this header, and one with small stacks less;
+ * the sorts, algo_reverse and the priority queue swap with it. Default: 64.
  */
 #ifndef CANON_MEM_SWAP_MAX
-    #define CANON_MEM_SWAP_MAX ((usize)256)
+    #define CANON_MEM_SWAP_MAX ((usize)64)
 #endif
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -832,18 +833,17 @@ static inline bool mem_is_zero(const void* ptr, usize size) {
 }
 
 /**
- * @brief Swaps the contents of two non-overlapping regions (stack buffer)
+ * @brief Swaps the contents of two non-overlapping regions of any size
  *
  * No-op if a or b is NULL, or size == 0.
- * For size > CANON_MEM_SWAP_MAX, use mem_swap_buf().
+ * Up to CANON_MEM_SWAP_MAX bytes through a buffer on the stack, more byte by
+ * byte; mem_swap_buf() swaps large regions faster, with a buffer of yours.
  *
- * @pre size <= CANON_MEM_SWAP_MAX
  * @pre a and b must not overlap
  */
 /*@
   requires a == \null || b == \null || size == 0 ||
-           (size <= CANON_MEM_SWAP_MAX &&
-            mem_valid_write(a, (integer)size) &&
+           (mem_valid_write(a, (integer)size) &&
             mem_valid_write(b, (integer)size));
   requires a == \null || b == \null || size == 0 ||
            !regions_overlap((char *)a, (char *)b, (integer)size);
@@ -866,19 +866,37 @@ static inline bool mem_is_zero(const void* ptr, usize size) {
 static inline void mem_swap(void* a, void* b, usize size) {
     u8 tmp[CANON_MEM_SWAP_MAX];
     if (!a || !b || (size == 0u)) { return; }
-    require_msg(size <= CANON_MEM_SWAP_MAX,
-                "mem_swap: size exceeds CANON_MEM_SWAP_MAX — use mem_swap_buf");
     require_msg(!mem_regions_overlap(a, b, size),
                 "mem_swap: regions overlap");
-    (void)memcpy(tmp, a,   size);
-    (void)memcpy(a,   b,   size);
-    (void)memcpy(b,   tmp, size);
+    if (size <= CANON_MEM_SWAP_MAX) {
+        (void)memcpy(tmp, a,   size);
+        (void)memcpy(a,   b,   size);
+        (void)memcpy(b,   tmp, size);
+    } else {
+        /* by char, in which the contract speaks of the bytes */
+        char* x = (char*)a;
+        char* y = (char*)b;
+        /*@
+          loop invariant 0 <= k <= size;
+          loop invariant went_x: \forall integer m; 0 <= m < k ==> x[m] == \at(y[m], LoopEntry);
+          loop invariant went_y: \forall integer m; 0 <= m < k ==> y[m] == \at(x[m], LoopEntry);
+          loop invariant x_rest: \forall integer m; k <= m < size ==> x[m] == \at(x[m], LoopEntry);
+          loop invariant y_rest: \forall integer m; k <= m < size ==> y[m] == \at(y[m], LoopEntry);
+          loop assigns k, x[0 .. size - 1], y[0 .. size - 1];
+          loop variant size - k;
+        */
+        for (usize k = 0u; k < size; k++) {
+            const char t = x[k];
+            x[k] = y[k];
+            y[k] = t;
+        }
+    }
 }
 
 /**
  * @brief Swaps two non-overlapping regions using a caller-provided scratch buffer
  *
- * Handles sizes larger than CANON_MEM_SWAP_MAX.
+ * Faster than mem_swap() where size is larger than CANON_MEM_SWAP_MAX.
  * No-op if a, b, or scratch is NULL, or size == 0.
  *
  * @pre scratch_len >= size

@@ -100,6 +100,7 @@ not changed.
 | a function given to one of `algo/`'s `_TYPED` macros with the element's own type, `int cmp(const int*, const int*, void*)` | one of the type the generic function takes, `int cmp(const void*, const void*, void*)`: the macros cast it, and calling it so was undefined (API-004) |
 | an array given to one of `algo/`'s `_TYPED` macros with the name of another type, `ALGO_SORT_TYPED(longs, n, int, cmp, NULL)` | the name of the array's own type: the compiler compares the two, and warns of the call or refuses it. It compiled, and read and wrote by the size of the type named (VERIFY-339) |
 | `ALGO_SORT_SWAP_BUF_SIZE`, `ALGO_REVERSE_SWAP_BUF_SIZE`, defined by the program | nothing: an element may have any size (VERIFY-339) |
+| `CANON_MEM_SWAP_MAX`, 256 where the program does not define it, and the most that `mem_swap` takes | 64, the bytes of its buffer: `mem_swap` takes any size, and what is larger goes byte by byte (VERIFY-428) |
 | `CANON_NO_DEFER_ALIAS`, `CANON_RESULT_MANGLE_CHECK`, defined by the program | nothing: no header asks for them |
 | `pq_parent`, `pq_left_child`, `pq_right_child`, `pq_swap`, `pq_sift_up`, `pq_sift_down`, `algo_sort_swap`, `algo_insertion_sort_range`, `algo_merge`, `algo_merge_sort_range`, `algo_lower_bound_impl` | nothing: they were the library's own helpers |
 
@@ -310,6 +311,13 @@ Each with its record, or with its date if it is older than the records.
   bytes was a failed contract, in `algo_sort` only where two elements had to
   be swapped, so that an array already in order hid it. `ALGO_REVERSE_TYPED`
   is a statement now, as `ALGO_SORT_TYPED` was (VERIFY-339).
+- **`core/memory.h`'s `mem_swap`** takes two regions of any size; more than
+  `CANON_MEM_SWAP_MAX` bytes was a failed contract. That is the size of the
+  buffer that it keeps on the stack, 64 by default where it was 256, for the
+  sorts, `algo_reverse` and the priority queue too: on a Cortex-M4 a push needs
+  224 bytes of stack where it needed 416. A larger element is swapped byte by
+  byte, which takes longer: a program that swaps elements of 65 to 256 bytes may
+  define 256 again (VERIFY-428).
 - **`algo_filter`** can filter an array in place, as `algo_filter_slice_T`
   could: its contract failed at the first element that stays where it is
   (VERIFY-339).

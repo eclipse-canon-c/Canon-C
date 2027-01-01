@@ -704,26 +704,7 @@ static inline void pq_swap_(borrowed(PriorityQueue*) pq, usize a, usize b) {
     /*@ assert slots_apart_ba: b < a ==> b * es + es <= a * es; */
     /*@ assert within: a * es + es <= pq->capacity * es && b * es + es <= pq->capacity * es; */
     /*@ assert named: (char*)pa == algo_at(pq->data, a, es) && (char*)pb == algo_at(pq->data, b, es); */
-    if (es <= CANON_MEM_SWAP_MAX) {
-        mem_swap(pa, pb, es);
-    } else {
-        /* Fallback for elements larger than mem_swap's stack buffer; by char,
-         * in which the contracts speak of an element's bytes. */
-        char* ba = (char*)pa;
-        char* bb = (char*)pb;
-        /*@
-          loop invariant 0 <= k <= es;
-          loop invariant went_a: \forall integer m; 0 <= m < k ==> ba[m] == \at(bb[m], LoopEntry);
-          loop invariant went_b: \forall integer m; 0 <= m < k ==> bb[m] == \at(ba[m], LoopEntry);
-          loop invariant a_rest: \forall integer m; k <= m < es ==> ba[m] == \at(ba[m], LoopEntry);
-          loop invariant b_rest: \forall integer m; k <= m < es ==> bb[m] == \at(bb[m], LoopEntry);
-          loop assigns k, ba[0 .. es - 1], bb[0 .. es - 1];
-          loop variant es - k;
-        */
-        for (usize k = 0; k < es; k++) {
-            char t = ba[k]; ba[k] = bb[k]; bb[k] = t;
-        }
-    }
+    mem_swap(pa, pb, es);
     /*@ assert a_got: CANON_WP_SAYS_(algo_copied{Pre, Here}(algo_at(pq->data, b, es), algo_at(pq->data, a, es), es)); */
     /*@ assert b_got: CANON_WP_SAYS_(algo_copied{Pre, Here}(algo_at(pq->data, a, es), algo_at(pq->data, b, es), es)); */
     /*@ assert apart: CANON_WP_SAYS_(\forall integer j; 0 <= j && j != a && j != b ==>

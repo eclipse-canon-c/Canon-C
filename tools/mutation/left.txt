@@ -196,7 +196,8 @@
 == core/memory.h
 # Two regions at the same place overlap by either half of the question. The
 # product of a size and 0 is 0, for which mem_alloc gives NULL. 0 bytes moved
-# up to a multiple are 0, and NULL's lowest bit is 0. The rest are copies,
+# up to a multiple are 0, and NULL's lowest bit is 0. Two regions swapped
+# through the buffer or byte by byte are the same. The rest are copies,
 # comparisons and fillings of no bytes, and a text compared with itself.
 1	<= -> <	return (ua <= ub) ? ((ub - ua) < size) : ((ua - ub) < size);
 1	if never	if ((element_size == 0u) || (count == 0u)) { return NULL; }
@@ -206,6 +207,8 @@
 1	if never	if (size == 0u) { return true; }
 1	if never	if (a.ptr == b.ptr) { return true; }
 1	if never	if (a.len == 0u) { return true; }
+1	<= -> <	if (size <= CANON_MEM_SWAP_MAX) {
+1	if never	if (size <= CANON_MEM_SWAP_MAX) {
 
 == core/pool.h
 # Two macros do nothing. A size that wrapped, or that the arena has no room
@@ -422,14 +425,11 @@
 1	if never	if (capacity == 0u) { return result__Bool_Error_err(ERR_INVALID_ARG); }
 
 == data/priority_queue.h
-# An item exchanged with itself, or whole or in pieces, is the same. Which of
-# two equal items comes first is open (five). A queue of no items is one
-# without the return. As many as there is room for, by either half. The way
-# back starts at places without children, where nothing is done. mem_copy does
-# nothing at NULL.
+# An item exchanged with itself is the same. Which of two equal items comes
+# first is open (five). A queue of no items is one without the return. As many
+# as there is room for, by either half. The way back starts at places without
+# children, where nothing is done. mem_copy does nothing at NULL.
 1	if never	if (a == b) { return; }
-1	<= -> <	if (es <= CANON_MEM_SWAP_MAX) {
-1	if never	if (es <= CANON_MEM_SWAP_MAX) {
 1	<= -> <	if (c <= 0) { break; }
 1	0 -> 1	if (pq_cmp_(pq, le, sl) < 0) { smallest = left; }
 1	< -> <=	if (pq_cmp_(pq, le, sl) < 0) { smallest = left; }
@@ -537,10 +537,9 @@
 1	if always	if (out_elem != NULL) {
 
 == algo/reverse/reverse_impl.h
-# One element is its own reverse. A piece as large as the rest, by either half;
-# and an element in the middle exchanged with itself.
+# One element is its own reverse; and an element in the middle is exchanged with
+# itself.
 1	2u -> 1u	if (len < 2u) { return; }
-1	< -> <=	usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
 1	2u -> 1u	if (len < 2u) { return true; }
 1	< -> <=	while (left_idx < right_idx) {
 
@@ -553,13 +552,11 @@
 1	if never	if (len == 0u) {
 
 == algo/sort/sort_impl.h
-# A piece as large as the rest, by either half. The first element is put where
-# it is. The sort starts at 0, so that adding it is as taking it away. A run of
-# 8 more or less, a pass over what is one run, or a last merge of no elements
-# changes nothing in the result; how often it compares is tested at every
-# length from 16 to 70, and these stay under it. One element, or none, is
-# sorted.
-1	< -> <=	usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
+# The first element is put where it is. The sort starts at 0, so that adding it
+# is as taking it away. A run of 8 more or less, a pass over what is one run, or
+# a last merge of no elements changes nothing in the result; how often it
+# compares is tested at every length from 16 to 70, and these stay under it. One
+# element, or none, is sorted.
 1	1u -> 0u	for (usize i = left + 1u; i < right; i++) {
 1	- -> +	usize n = right - left;
 1	> -> >=	while ((right - start) > 8u) {

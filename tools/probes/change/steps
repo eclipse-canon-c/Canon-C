@@ -31,6 +31,5 @@
 # swap, faster.
 # VERIFY-426: one swap for elements of any size, and with it the queue's unit
 # whole, for WP gives each lemma of a file to every goal of it: twelve cases.
-alone one-swap one-swap-m4 one-swap-smoke one-swap-queue one-swap-queue-m4
-one-swap-reverse one-swap-sort one-swap-sort-direct one-swap-count
-beside-memory beside-rest beside-m4
+# VERIFY-427 makes the queue's order, VERIFY-428 the swap.
+none

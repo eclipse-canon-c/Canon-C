@@ -15,7 +15,8 @@
 # VERIFY-421: as many goals, 43 left where 42 were (4577 / 4619 before).
 # VERIFY-423: part 4 of that invariant is slow: Z3 alone finds it, in 75 to more
 # than 120 seconds, in one run and not in the next (tools/machdeps/gate.py).
-proved 4576 / 4619
+# VERIFY-428 predicts 24 goals more, 43 left where 43 were (4576 / 4619 before).
+proved 4600 / 4643
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures
