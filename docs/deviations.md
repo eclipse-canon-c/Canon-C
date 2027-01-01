@@ -90519,6 +90519,7 @@ readers of the contracts that I had not asked: E-ACSL, and an old probe.
 | **ID**         | VERIFY-441 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-435 to VERIFY-438 and with VERIFY-439, VERIFY-440, VERIFY-442; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: D1 MATCH; D2 MISS. CLOSED: one of two ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-438's push, 7fd422f0, and VERIFY-440. |
 | **Scope**      | `docs/traceability-notes.md` and `docs/verification-notes.md`, deleted; `docs/verification.md`, `docs/traceability.md`, `docs/history.md`, `docs/vmacros.md`, `README.md`, a comment of `proofs-core.yml`. |
 | **Category**   | Documents. The author's decision of 2027-01-01. |
@@ -90565,6 +90566,24 @@ came to be what it is stands in the records and in git.
 ### What follows
 
 A table that was true on one day goes into a record, and not onto a page.
+
+### Scored (2027-01-02)
+
+The push is twelve commits, a405785f the last. It started every workflow but
+`23`, by the last commit alone: twenty-two, 850 jobs. Three were red: E-ACSL's
+in `14` and `evaerror-probe` in `9`, which VERIFY-443 explains and repairs, and
+in `11` the pool's at `tricore_tc39xx`, whose runner GitHub shut down 27
+minutes after WP had begun. That job has no result.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** Green: the tables and the figures as the pins have them, and no link to the pages that are gone. |
+| D2 | **MISS.** With VERIFY-440's C3, C5, C6 and C8. |
+
+One of two. `docs/` has one page less to keep true, and one that is a list of
+records.
+
+**Closed.**
 
 ---
 
