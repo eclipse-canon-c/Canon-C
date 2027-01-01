@@ -38,6 +38,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | AArch64, bare metal | Cortex-A78AE, Cortex-R82 | GCC, picolibc | run, exceptions pinned | `core/`, at bare-metal RISC-V 64's, the same (VERIFY-366) |
 | 32-bit Arm | Linux (Armv7-A; and Armv8-A's 32-bit state, under QEMU, since VERIFY-202) | GCC | run, all pass | `core/` |
 | 32-bit Arm, ARM9 and ARM11 | Linux (armel; the ARM926EJ-S, Armv5TEJ, and the ARM1136JF-S, Armv6, under QEMU, since VERIFY-304) | GCC 13.3, glibc 2.39 (Ubuntu's armel packages) | run, all pass | — |
+| 32-bit Arm, ARM7TDMI, bare metal | Armv4T in ARM and in Thumb state, on QEMU's ARM925T (since VERIFY-447) | GCC 13.2, picolibc | run, exceptions pinned | — |
 | 32-bit Arm, big-endian | Linux (Armv7-A, BE8) | GCC 13.3, glibc 2.39, built from Ubuntu's source packages | run, all pass | `core/` |
 | Arm Cortex-R, bare metal | Cortex-R5F, Cortex-R52 | GCC, picolibc | run, exceptions pinned | R52: `core/`, at Cortex-M4's, the same (VERIFY-366) |
 | Arm Cortex-M, bare metal | Cortex-M0+, Cortex-M4, Cortex-M7 (since VERIFY-206) | GCC 13.2 and 15.3, newlib, picolibc | run, exceptions pinned | every unit (Cortex-M4; `semantics/` and `data/` on their pins since VERIFY-212) |
@@ -47,9 +48,13 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | Xtensa, bare metal | ESP8266's LX106 (since VERIFY-210) | Ubuntu's GCC 13.2 and picolibc | run, exceptions pinned | — |
 | MicroBlaze, big- and little-endian | Linux, on GCC's smallest MicroBlaze (since VERIFY-269) | GCC 13.3, glibc 2.39, built from Ubuntu's source packages | run, all pass | — |
 | PowerPC 32, big-endian | Linux, on the PowerPC 750, the RAD750's core (since VERIFY-267) | GCC | run, all pass | `core/` |
+| PowerPC 440, big-endian | Linux, on QEMU's 440EP (since VERIFY-447) | GCC 13.3, glibc 2.39 | run, all pass | — |
 | PowerPC 64, big- and little-endian | Linux (since VERIFY-264); big-endian also on the e5500, the RAD5545's core (since VERIFY-268) | GCC; for the e5500, GCC 13.3 and glibc 2.39 built for it from Ubuntu's sources | run, all pass | — |
 | PowerPC 32, big-endian, bare metal | with its FPU and without | GCC 13.3, newlib | run, exceptions pinned | — |
 | LoongArch64 | Linux, on QEMU's `la464` (since VERIFY-282) | GCC 13.3 | run, all pass | — |
+| SuperH SH-4, little-endian | Linux, on QEMU's SH7751R (since VERIFY-447) | GCC 13.3, glibc 2.39 | run, all pass | — |
+| SuperH SH-2 and SH-2A, big-endian | bare metal, under GDB's simulator (since VERIFY-447) | GCC 13.2, newlib 3.3 | run, exceptions pinned | — |
+| Motorola 68000 family, 68020 and later, big-endian | Linux, on QEMU's 68020 (since VERIFY-447) | GCC 13.3, glibc 2.39 | run, all pass | — |
 | Qualcomm Hexagon | Linux, musl, under the toolchain's `qemu-hexagon` (since VERIFY-293) | Qualcomm's Clang 23.1.6 | run, enforced since VERIFY-296: the 63 tests at the four legs; VERIFY-293's to VERIFY-295's runs reported only | — |
 | s390x, big-endian | Linux | GCC | run, all pass | — |
 | RISC-V 32 and 64, bare metal | RV32IMAC and RV64IMAC (run since VERIFY-211) | GCC, picolibc; Gaisler's NCC 1.0.11 for NOEL-V too, GCC 10.2.0 and newlib (since VERIFY-277) | run, exceptions pinned | `core/` |

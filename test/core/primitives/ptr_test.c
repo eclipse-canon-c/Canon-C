@@ -326,22 +326,24 @@ static CANON_MAYBE_UNUSED void test_align_padding(void) {
                  "ptr_align_padding: align must be a nonzero power of two");
     EXPECT_FIRES((void)ptr_align_padding(FIRES_NULL(void*), FIRES_ZERO),
                  "ptr_align_padding: align must be a nonzero power of two");
+}
 
-    /* Property: align_up(n, a) == n + align_padding(n, a) */
-    {
-        usize values[6];
-        int idx;
-        values[0] = 0;
-        values[1] = 1;
-        values[2] = 7;
-        values[3] = 13;
-        values[4] = 64;
-        values[5] = 1023;
-        for (idx = 0; idx < 6; idx++) {
-            usize val = values[idx];
-            EXPECT_EQ(align_up(val, 8),  val + align_padding(val, 8));
-            EXPECT_EQ(align_up(val, 16), val + align_padding(val, 16));
-        }
+/* Property: align_up(n, a) == n + align_padding(n, a). In a function without
+ * EXPECT_FIRES, whose setjmp makes GCC warn on the 68000 family of what a
+ * longjmp might clobber here (VERIFY-447). */
+static CANON_MAYBE_UNUSED void test_align_padding_property(void) {
+    usize values[6];
+    int idx;
+    values[0] = 0;
+    values[1] = 1;
+    values[2] = 7;
+    values[3] = 13;
+    values[4] = 64;
+    values[5] = 1023;
+    for (idx = 0; idx < 6; idx++) {
+        usize val = values[idx];
+        EXPECT_EQ(align_up(val, 8),  val + align_padding(val, 8));
+        EXPECT_EQ(align_up(val, 16), val + align_padding(val, 16));
     }
 }
 
@@ -1079,6 +1081,7 @@ int main(void) {
     test_align_up();
     test_align_down();
     test_align_padding();
+    test_align_padding_property();
     test_pointer_alignment();
     test_ptr_arithmetic();
     test_ptr_diff_span();

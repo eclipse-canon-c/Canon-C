@@ -1016,7 +1016,8 @@ For what Canon-C intentionally omits, established C libraries exist:
 > and Cortex-R52 they are built with Ubuntu's GCC 13.2 and picolibc, and
 > run on QEMU's models of the two cores at the four build types (job
 > `cortex-r`, VERIFY-113); `tools/cortexr/pins.txt` names those that do
-> not pass. On Renesas
+> not pass, and those on the ARM7TDMI's architecture, where they run in ARM
+> and in Thumb state (job `armv4t`, VERIFY-447). On Renesas
 > RH850 and RX they are built with GCC 13.3 and newlib 4.4, themselves
 > built from Ubuntu's source packages, and run under GDB's V850 and RX
 > simulators: RH850 with its FPU and without, the RX600 with its FPU,
@@ -1025,7 +1026,9 @@ For what Canon-C intentionally omits, established C libraries exist:
 > not pass. On bare-metal 32-bit PowerPC, big-endian, they are built with
 > the same GCC and newlib, built for it, and run under GDB's PowerPC
 > simulator, with the FPU and without (job `powerpc`, VERIFY-119); the
-> same file names those that do not pass. On SPARC LEON3, big-endian, with
+> same file names those that do not pass. On SuperH's SH-2 and SH-2A they are
+> built with Ubuntu's own GCC 13.2 and newlib and run under GDB's simulator
+> (job `superh`, VERIFY-447), held to that file too. On SPARC LEON3, big-endian, with
 > register windows, they are built with the same GCC and newlib, built
 > for `sparc-elf`, and run on QEMU's `leon3_generic` at the four build
 > types, and on ERC32, SPARC V7, under GDB's simulator of it (job `leon`,

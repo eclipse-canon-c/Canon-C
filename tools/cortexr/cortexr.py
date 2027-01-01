@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 cortexr.py -- the test suite on bare-metal Cortex-R5F and Cortex-R52, Arm's
-32-bit real-time cores, on QEMU's models of them (VERIFY-113).
+32-bit real-time cores, on QEMU's models of them (VERIFY-113); and on the
+ARM7TDMI's architecture, Armv4T (VERIFY-447), whose job is armv4t.
 
 `2 · Platforms`' armhf runs the tests on 32-bit Arm Linux, an A-profile
 core; this runs them on the R-profile, with no operating system. Each test
@@ -15,11 +16,18 @@ exit status to the host:
     r52   -mcpu=cortex-r52 -mfpu=neon-fp-armv8: Armv8-R AArch32, with its
           FPU and Advanced SIMD; on QEMU's cortex-r52.
 
-Both are compiled to Thumb-2 with the hard-float ABI (-mthumb
--mfloat-abi=hard), and built at the four build types of CMake: Debug
+    arm7tdmi        -mcpu=arm7tdmi -marm: Armv4T, with no FPU, in ARM state;
+                    on QEMU's ti925t, TI's ARM925T, the one Armv4T core
+                    that QEMU models.
+    arm7tdmi-thumb  the same with -mthumb: the tests in Thumb state.
+
+The first two are compiled to Thumb-2 with the hard-float ABI (-mthumb
+-mfloat-abi=hard). Each is built at the four build types of CMake: Debug
 (-O0), Release (-O3), RelWithDebInfo (-O2) and MinSizeRel (-Os). Nothing
-is defined for lifetime.h: both cores have LDREXD and STREXD, to which its
-token counter's 64-bit atomic compiles, and nothing links libatomic. A
+is defined for lifetime.h at the first two: both cores have LDREXD and
+STREXD, to which its token counter's 64-bit atomic compiles, and nothing
+links libatomic. At the ARM7TDMI, which has no atomic instruction but SWP,
+CANON_LIFETIME_NO_ATOMICS is defined. A
 test passes when it exits with status 0, within TIMEOUT seconds. Before
 the tests, a probe checks that QEMU carries a program's output and its
 exit status, and prints the core's macros as the compiler has them
@@ -36,7 +44,8 @@ with ENFORCE, a difference fails the run, unless the run is --report-only.
 A run that cannot configure, whose probe fails, that finds no test, builds
 none, or builds a binary that is not 32-bit Arm for the core's
 architecture and profile, with the hard-float ABI and the core's flags,
-always fails.
+always fails; at the ARM7TDMI, a binary that is not Armv4T's, or passes
+floating-point arguments in registers of an FPU.
 
     python3 tools/cortexr/cortexr.py run CORE [BUILD...] [--report-only]
     python3 tools/cortexr/cortexr.py check
@@ -74,13 +83,20 @@ SHOWN = 6             # differences named in a notice
 
 GCC = 'arm-none-eabi-gcc'
 QEMU_SYSTEM = 'qemu-system-arm'
+# Each core: its flags and defines, QEMU's name of it, what its notices begin
+# with (family), and what its binaries say: the architecture, as readelf and as
+# __ARM_ARCH have it, the profile, and where floating-point arguments pass.
+REALTIME = {'family': 'cortex-r', 'defines': '', 'profile': 'R', 'vfp_args': 'VFP registers'}
+ARMV4T = {'family': 'armv4t', 'defines': '-DCANON_LIFETIME_NO_ATOMICS', 'profile': None,
+          'vfp_args': None, 'cpu': 'ti925t', 'arch': 'v4T', 'arch_macro': '4'}
 CORES = {
-    'r5': {'flags': '-mcpu=cortex-r5 -mthumb -mfpu=vfpv3-d16 -mfloat-abi=hard',
+    'r5': {**REALTIME, 'flags': '-mcpu=cortex-r5 -mthumb -mfpu=vfpv3-d16 -mfloat-abi=hard',
            'cpu': 'cortex-r5f', 'arch': 'v7', 'arch_macro': '7'},
-    'r52': {'flags': '-mcpu=cortex-r52 -mthumb -mfpu=neon-fp-armv8 -mfloat-abi=hard',
+    'r52': {**REALTIME, 'flags': '-mcpu=cortex-r52 -mthumb -mfpu=neon-fp-armv8 -mfloat-abi=hard',
             'cpu': 'cortex-r52', 'arch': 'v8-R', 'arch_macro': '8'},
+    'arm7tdmi': {**ARMV4T, 'flags': '-mcpu=arm7tdmi -marm'},
+    'arm7tdmi-thumb': {**ARMV4T, 'flags': '-mcpu=arm7tdmi -mthumb'},
 }
-DEFINES = ''
 SPECS = ['--specs=picolibc.specs']
 # The probe's link: toolchain.cmake's CMAKE_EXE_LINKER_FLAGS_INIT, which
 # links the tests; the two must stay the same.
@@ -89,37 +105,59 @@ LINK = ['--oslib=semihost', '--crt0=semihost', '-Wl,--defsym=__flash=0x0',
         '-Wl,--defsym=__ram_size=0x1000000', '-Wl,--defsym=__stack_size=0x40000']
 BUILDS = cortexm.BUILDS
 SUPPORT = ('toolchain.cmake', 'qemu.sh', 'pins.txt', 'README.md')
-PIN = re.compile(r'^(\w+)\s+(all|r5|r52)\s+(\S+)\s+(not-built|fails|times-out)'
+PIN = re.compile(r'^(\w+)\s+(all|r5|r52|arm7tdmi|arm7tdmi-thumb)\s+(\S+)\s+(not-built|fails|times-out)'
                  r'(?:\s+(\d+(?:-\d+)?))?$')
 PROBE = r'''#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
+/* In ARM state, Thumb-1 having no MRS. */
+__attribute__((target("arm"), noinline)) static uint32_t status_word(void)
+{
+    uint32_t cpsr;
+
+    __asm__ volatile ("mrs %0, cpsr" : "=r"(cpsr));
+    return cpsr;
+}
+
+#if defined(__ARM_ARCH_PROFILE)
+#define PROFILE __ARM_ARCH_PROFILE
+#else
+#define PROFILE '-'
+#endif
+#if defined(__ARM_FP)
+#define FLOATS __ARM_FP
+#else
+#define FLOATS 0
+#endif
+
 int main(void)
 {
     static unsigned char bytes[16];
-    uint32_t word, cpsr, mode, sctlr = 0;
+    uint32_t word, mode, sctlr = 0;
     volatile uint32_t *at;
 
     /* The mode, and its system control register: M is the MPU, A the
-       alignment check. Hyp mode (0x1a, EL2) has its own, HSCTLR. */
-    __asm__ volatile ("mrs %0, cpsr" : "=r"(cpsr));
-    mode = cpsr & 0x1fu;
+       alignment check. Hyp mode (0x1a, EL2) has its own, HSCTLR. An
+       ARM7TDMI has none. */
+    mode = status_word() & 0x1fu;
 #if __ARM_ARCH >= 8
     if (mode == 0x1au) {
         __asm__ volatile ("mrc p15, 4, %0, c1, c0, 0" : "=r"(sctlr));
     } else
 #endif
+#if __ARM_ARCH >= 7
     {
         __asm__ volatile ("mrc p15, 0, %0, c1, c0, 0" : "=r"(sctlr));
     }
+#endif
     memcpy(bytes + 1, "\x01\x02\x03\x04", 4);
     at = (volatile uint32_t *)(void *)(bytes + 1);   /* an unaligned load */
     word = *at;
     printf("cortex-r probe: __ARM_ARCH %d, profile %c, __ARM_FP 0x%x, Advanced SIMD %s, "
            "LDREXD %s, long %u, pointer %u, long double %u, char %s, mode 0x%02lx (%s), "
            "%s M %lu A %lu, an unaligned load 0x%08lx\n",
-           (int)__ARM_ARCH, (char)__ARM_ARCH_PROFILE, (unsigned)__ARM_FP,
+           (int)__ARM_ARCH, (char)PROFILE, (unsigned)FLOATS,
 #if defined(__ARM_NEON)
            "yes",
 #else
@@ -224,20 +262,20 @@ def probe(core, out):
     os.makedirs(d, exist_ok=True)
     src, elf = os.path.join(d, 'probe.c'), os.path.join(d, 'probe')
     with open(src, 'w', encoding='utf-8') as f:
-        f.write(PROBE)
+        f.write(PROBE.replace('cortex-r probe:', CORES[core]['family'] + ' probe:'))
     r = sh([GCC, *CORES[core]['flags'].split(), *SPECS, '-std=c99', '-O1', src, *LINK,
             '-o', elf])
     if r.returncode != 0:
         shown(r.stdout + r.stderr)
         raise RuntimeError(f'{core}: the probe does not build')
     got = run_test({'command': qemu(core) + [elf], 'cwd': d}, 60)
-    lines = [line for line in got['tail'] if line.startswith('cortex-r probe:')]
+    lines = [line for line in got['tail'] if line.startswith(CORES[core]['family'] + ' probe:')]
     if got['outcome'] == 'times-out' or got['rc'] != PROBE_STATUS or not lines:
         shown('\n'.join(got['tail']))
         raise RuntimeError(f'{core}: under QEMU the probe exits with {got["rc"]}, not '
                            f'{PROBE_STATUS}, or prints no line: QEMU does not carry a '
                            f'program\'s output and exit status')
-    want = f'__ARM_ARCH {CORES[core]["arch_macro"]}, profile R'
+    want = f'__ARM_ARCH {CORES[core]["arch_macro"]}, profile {CORES[core]["profile"] or "-"}'
     if want not in lines[0]:
         raise RuntimeError(f'{core}: the probe was not compiled for the core\'s '
                            f'architecture and profile ({want}): {lines[0]}')
@@ -246,7 +284,7 @@ def probe(core, out):
 
 def environment(core):
     env = dict(os.environ)
-    env['CANON_CR_FLAGS'] = (CORES[core]['flags'] + ' ' + DEFINES).strip()
+    env['CANON_CR_FLAGS'] = (CORES[core]['flags'] + ' ' + CORES[core]['defines']).strip()
     env['CANON_CR_QEMU'] = ';'.join(qemu(core))
     return env
 
@@ -280,8 +318,9 @@ def attributes(b, name, binary, core):
     if head.get('Class') != 'ELF32' or 'little endian' not in head.get('Data', '') \
             or head.get('Machine') != 'ARM':
         problems.append(f'it is {head.get("Class")}, {head.get("Data")}, {head.get("Machine")}')
-    want = {'Tag_CPU_arch': CORES[core]['arch'], 'Tag_CPU_arch_profile': 'Realtime',
-            'Tag_ABI_VFP_args': 'VFP registers'}
+    want = {'Tag_CPU_arch': CORES[core]['arch'],
+            'Tag_CPU_arch_profile': 'Realtime' if CORES[core]['profile'] == 'R' else None,
+            'Tag_ABI_VFP_args': CORES[core]['vfp_args']}
     for k, v in want.items():
         if tags.get(k) != v:
             problems.append(f'its {k} is {tags.get(k)}, not {v}')
@@ -290,8 +329,8 @@ def attributes(b, name, binary, core):
     if CORES[core]['flags'] not in text:
         problems.append(f'its flags.make has no {CORES[core]["flags"]}')
     return (f'{head.get("Class")}, {head.get("Data")}, {head.get("Machine")}; '
-            f'{tags.get("Tag_CPU_arch")}, {tags.get("Tag_CPU_arch_profile")}, '
-            f'floating-point arguments in {tags.get("Tag_ABI_VFP_args")}; '
+            f'{tags.get("Tag_CPU_arch")}, {tags.get("Tag_CPU_arch_profile") or "no profile"}, '
+            f'floating-point arguments in {tags.get("Tag_ABI_VFP_args") or "the core registers"}; '
             f'compiled with {CORES[core]["flags"]}'), problems
 
 
@@ -331,7 +370,7 @@ def leg(core, build, out, env, pins):
     failed = [r for r in rows if r['got']['outcome'] in ('fails', 'times-out')]
     unbuilt = [r for r in rows if r['got']['outcome'] == 'not-built']
     minutes = (time.time() - t0) / 60
-    line = (f'cortex-r {core} {build}: {len(rows)} tests, {len(passed)} passed, '
+    line = (f'{CORES[core]["family"]} {core} {build}: {len(rows)} tests, {len(passed)} passed, '
             f'{len(failed)} failed')
     if failed:
         line += ' (' + ', '.join(f'{r["name"]} {described(r["got"]["outcome"], r["got"]["fails"])}'
@@ -413,7 +452,7 @@ def main(argv):
     for v in versions():
         print(v)
     print(f'C library and core: {facts(core)}')
-    print(f'Core: {core}; flags: {CORES[core]["flags"]} {DEFINES}'.rstrip())
+    print(f'Core: {core}; flags: {CORES[core]["flags"]} {CORES[core]["defines"]}'.rstrip())
     print('QEMU: ' + ' '.join(qemu(core)))
     pins, problems = read_pins()
     os.makedirs(OUT, exist_ok=True)
@@ -424,17 +463,17 @@ def main(argv):
                 raise RuntimeError(f'{name} must be on the PATH')
         line = probe(core, OUT)
         print(line)
-        print(f'::notice title=cortex-r {core} probe::{line}')
+        print(f'::notice title={CORES[core]["family"]} {core} probe::{line}')
         env = environment(core)
         for build in builds:
             line, diffs, _ = leg(core, build, OUT, env, pins)
-            print(f'::notice title=cortex-r {core} {build}::{line}')
+            print(f'::notice title={CORES[core]["family"]} {core} {build}::{line}')
             all_diffs += diffs
     except RuntimeError as e:
-        print(f'::error title=cortex-r {core}::{e}')
+        print(f'::error title={CORES[core]["family"]} {core}::{e}')
         return 1
     if all_diffs and ENFORCE and not report_only:
-        print(f'::error title=cortex-r {core}::{len(all_diffs)} difference(s) from '
+        print(f'::error title={CORES[core]["family"]} {core}::{len(all_diffs)} difference(s) from '
               f'tools/cortexr/pins.txt')
         return 1
     if all_diffs:

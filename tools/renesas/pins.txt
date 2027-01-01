@@ -1,17 +1,20 @@
 # tools/renesas/pins.txt -- the tests that do not pass on the variants of
 # tools/renesas/renesas.py under GDB's simulators: Renesas' (VERIFY-101,
-# VERIFY-102) and 32-bit PowerPC's (VERIFY-119). Each line: the test, the
-# variants (all, or a list of rh850, rh850-soft, rx, rx-nofpu, rx-be, ppc
-# and ppc-soft), the build types (all, or a
+# VERIFY-102), 32-bit PowerPC's (VERIFY-119) and SuperH's (VERIFY-447).
+# Each line: the test, the
+# variants (all, or a list of rh850, rh850-soft, rx, rx-nofpu, rx-be, ppc,
+# ppc-soft, sh2 and sh2a), the build types (all, or a
 # list of Debug, Release, RelWithDebInfo and MinSizeRel), and what the
 # test does there: "not-built"; "fails N", N the lines of its output that
-# begin with FAIL; or "times-out". A test no line names must pass. The
+# begin with FAIL, or N-M, from N, where 0 is a pass, to M; or "times-out".
+# A test no line names must pass. The
 # lines are measures, taken with the toolchains build.sh builds, at each
 # variant and build type, with the support each variant links: the RH850
 # lines before VERIFY-101's run 1, the RX lines before VERIFY-102's; and
 # rx-nofpu's and rx-be's again before VERIFY-111's, with the libraries
 # built without the FPU, which they link since, and the same; and the
-# PowerPC lines before VERIFY-119's run 1.
+# PowerPC lines before VERIFY-119's run 1; and the SuperH lines before
+# VERIFY-447's, with Ubuntu's own packages.
 #
 # TEST              VARIANTS  BUILDS  OUTCOME
 
@@ -89,7 +92,22 @@ str_join_test       rh850,rh850-soft   RelWithDebInfo          fails 0
 file_test           ppc,ppc-soft       all  not-built
 impl_defined_test   ppc,ppc-soft       all  not-built
 
-# rx-be, ppc and ppc-soft: newlib built without multibyte support
+# sh2 and sh2a: newlib's system calls for SuperH (libc/sys/sh/syscalls.c)
+# give -1 for link and for unlink, whatever the simulator could do: remove()
+# and rename() fail. So file_test's remove (its line 116), and its first
+# file_write_all_atomic (278), where it stops on a result unwrapped; and
+# impl_defined_test's two renames, three lines each.
+file_test           sh2,sh2a           all  fails 2
+impl_defined_test   sh2,sh2a           all  fails 6
+
+# sh2 and sh2a: GCC 13.2, Ubuntu's for sh-elf, folds
+# option_Point_combine_with(some({3,4}), some({3,4}), point_add) to
+# Some({3,4}), where it is Some({6,8}): the wrong code that VERIFY-089 found
+# with Arm's GCC 13.2 on Cortex-M, and which GCC 13.3 no longer has. It may
+# show, or not, as there.
+option_test         sh2,sh2a           Release,RelWithDebInfo,MinSizeRel  fails 0-1
+
+# rx-be, ppc, ppc-soft, sh2 and sh2a: newlib built without multibyte support
 # (_MB_CAPABLE undefined, its default) reads the wide string of %ls as a
 # string of char. With big-endian data the first byte of a wide character
 # below 2^24 is 0, so stringbuf_append_fmt's "%ls" of a one-character wide
@@ -97,4 +115,4 @@ impl_defined_test   ppc,ppc-soft       all  not-built
 # have appended a byte at least (stringbuf_test.c:545). With little-endian
 # data the first byte is the character's low byte, one byte appended, and
 # the test passes.
-stringbuf_test      rx-be,ppc,ppc-soft  all  fails 1
+stringbuf_test      rx-be,ppc,ppc-soft,sh2,sh2a  all  fails 1

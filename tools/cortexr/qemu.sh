@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# qemu.sh CPU ELF -- run ELF on QEMU's model of CPU, cortex-r5f or
-# cortex-r52, on QEMU's empty machine, through semihosting (VERIFY-113).
+# qemu.sh CPU ELF -- run ELF on QEMU's model of CPU, cortex-r5f,
+# cortex-r52 or ti925t, on QEMU's empty machine, through semihosting
+# (VERIFY-113, VERIFY-447).
 # That machine has no board around the CPU, and takes no -kernel: the
 # generic loader puts the ELF into its RAM, 64 MB from address 0, and the
 # CPU at the ELF's entry. toolchain.cmake sets picolibc's memory inside

@@ -1,4 +1,4 @@
-# The tests on bare-metal Cortex-R5F and Cortex-R52 on QEMU: `cortex-r`
+# The tests on bare-metal Cortex-R5F and Cortex-R52 on QEMU: `cortex-r`; and on the ARM7TDMI's architecture: `armv4t`
 
 `2 · Platforms`' job `armhf` runs the tests on 32-bit Arm Linux, an
 A-profile core. The job `cortex-r` runs them on Arm's 32-bit real-time
@@ -86,3 +86,22 @@ the tests and their `FAIL` lines) are those scripts'.
 **Runs.** Enforced from VERIFY-113's run 1: its pins were measured before
 it, at both cores and each build type, with the packages the job installs.
 The predictions and their scores are in `docs/deviations.md`.
+
+**The ARM7TDMI: `armv4t`.** The same script runs the tests on Armv4T, the
+architecture of the ARM7TDMI and the ARM9TDMI (VERIFY-447), in both states:
+
+| core | flags | QEMU's CPU | what it is |
+|------|-------|------------|------------|
+| `arm7tdmi` | `-mcpu=arm7tdmi -marm` | `ti925t` | ARM state |
+| `arm7tdmi-thumb` | `-mcpu=arm7tdmi -mthumb` | `ti925t` | Thumb state, Thumb-1 |
+
+QEMU has no ARM7TDMI. Its `ti925t`, TI's ARM925T, is its one core of that
+architecture, and refuses what Armv5 added. So what the job holds is GCC's
+code for the ARM7TDMI, run on a core of the same instructions: not its bus,
+nor its three-stage pipeline, and an unaligned load reads its four bytes in
+QEMU where the processor turns the aligned word. GCC links picolibc's default
+multilib in ARM state and `thumb/nofp` in Thumb state. Neither has an FPU;
+floating point is libgcc's software. The one atomic instruction of Armv4T is
+SWP, so `CANON_LIFETIME_NO_ATOMICS` is defined. The script checks that the
+binaries are Armv4T's (`Tag_CPU_arch` v4T), and the pins are those of the
+Cortex-R cores, for the same reasons.

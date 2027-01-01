@@ -1,4 +1,4 @@
-# The tests under GDB's simulators: Renesas RH850 and RX (`renesas`), 32-bit PowerPC (`powerpc`)
+# The tests under GDB's simulators: Renesas RH850 and RX (`renesas`), 32-bit PowerPC (`powerpc`), SuperH (`superh`)
 
 No Ubuntu package ships a compiler for Renesas' cores, but Ubuntu ships
 the sources of one. The job `renesas` of `2 · Platforms` builds a
@@ -288,3 +288,28 @@ big-endian, of the variant's floating-point ABI by their GNU attribute
 At both variants and each build type, 59 of the 63 tests pass:
 `stringbuf_test`'s `%ls` fails as at `rx-be`, the data being big-endian,
 and `stopwatch_test` is not built, as everywhere here.
+
+**SuperH: `superh`.** Ubuntu has a compiler of its own for SuperH on bare
+metal, with GDB's simulator in the same package (`gcc-sh-elf`: GCC 13.2,
+`sh-elf-run`), and newlib 3.3.0 for it (`libnewlib-sh-elf-dev`). So the job
+`superh` builds nothing but the tests, and `renesas.py` runs them as it does
+the others (VERIFY-447). The variants are `sh2` (`-m2`), the SH-2 of the
+SH7045 and the SH7144, with no FPU, and `sh2a` (`-m2a`), the SH-2A of the
+SH7216 and the SH7269, with its FPU of double precision. Both are big-endian;
+`int`, `long`, pointers and `size_t` have 32 bits, `double` and `long double`
+64, plain `char` is signed, and an 8-byte object is aligned to 4. The script
+checks that the binaries are SuperH's, big-endian, of the variant's
+instruction set by their ELF flags (`sh2`, `sh2a`). Three things are the
+packages':
+
+- **`errno`, twice.** That newlib defines `errno` in two files, `reent.c` and
+  SuperH's `syscalls.c`, which GCC merged until its version 10: a program
+  does not link ("multiple definition of `_errno'"). The tests are linked with
+  `-z muldefs`, by which the linker takes the first.
+- **Files.** newlib's own `link` and `unlink` for SuperH give -1, so
+  `remove()` and `rename()` fail: `file_test` and `impl_defined_test` are
+  pinned. A `tmpfile()` rewinds there, so `tmpfile.c` is not linked.
+- **`option_test`.** GCC 13.2 has the wrong code that VERIFY-089 found with
+  Arm's GCC 13.2, and which 13.3 no longer has: pinned, by its name.
+
+The SH-4, little-endian, runs under Linux in another job, `older-linux`.

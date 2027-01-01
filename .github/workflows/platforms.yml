@@ -6,7 +6,8 @@ name: "2 · Platforms"
 # also on the e5500, the RAD5545's core, since VERIFY-268, its toolchain
 # built from Ubuntu's source packages, 32-bit Arm on GitHub's Arm
 # processor too, 32-bit Arm on ARM9 and ARM11 cores, Armv5TEJ and
-# Armv6, under qemu since VERIFY-304, 32-bit Arm with big-endian data,
+# Armv6, under qemu since VERIFY-304, the SuperH SH-4, the PowerPC 440 and
+# the 68020 under qemu since VERIFY-447, 32-bit Arm with big-endian data,
 # its toolchain built from Ubuntu's source packages too, MicroBlaze at
 # both byte orders, its
 # toolchains built so, since VERIFY-269, LoongArch64 under qemu, since
@@ -16,9 +17,11 @@ name: "2 · Platforms"
 # checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4,
 # Cortex-M7, Cortex-M33 and Cortex-M55 (Armv8-M, since VERIFY-303) under
 # QEMU, on MSP430X under the GDB simulator, on bare-metal
-# AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
-# bare-metal RISC-V 32 and 64 under QEMU, on Renesas RH850 and RX and
-# bare-metal 32-bit PowerPC under GDB's simulators, on SPARC LEON3 under
+# AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52, on the
+# ARM7TDMI's Armv4T since VERIFY-447, and on
+# bare-metal RISC-V 32 and 64 under QEMU, on Renesas RH850 and RX,
+# bare-metal 32-bit PowerPC and, since VERIFY-447, SuperH's SH-2 and SH-2A
+# under GDB's simulators, on SPARC LEON3 under
 # QEMU and ERC32 under GDB's simulator, LEON3 with Gaisler's BCC2 too
 # since VERIFY-271 (Gaisler's own toolchains for LEON and NOEL-V probed,
 # report only, since VERIFY-270; in BCC2's own board support package, as
@@ -84,7 +87,7 @@ on:
       - 'tools/c6000/**'                    # c6000
       - 'tools/cheri/**'                    # cheri
       - 'tools/cortexm/**'                  # cortex-m; msp430.py and the runners below import cortexm.py
-      - 'tools/cortexr/**'                  # cortex-r
+      - 'tools/cortexr/**'                  # cortex-r, armv4t
       - 'tools/dspic/**'                    # dspic
       - 'tools/e200/**'                     # e200
       - 'tools/e5500/**'                    # e5500
@@ -94,7 +97,7 @@ on:
       - 'tools/microblaze/**'               # microblaze
       - 'tools/mips/**'                     # mips
       - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, riscv.py, renesas.py, leon.py, mips.py, xtensa.py, avr.py, wasm.py, arc.py and tricore.py import msp430.py; tricore links its tmpfile.c
-      - 'tools/renesas/**'                  # renesas, powerpc; arc, arc-qemu, leon and mips build their GCC with build.sh
+      - 'tools/renesas/**'                  # renesas, powerpc, superh; arc, arc-qemu, leon and mips build their GCC with build.sh
       - 'tools/riscv/**'                    # riscv; gaisler runs riscv.py with NCC
       - 'tools/size/**'                     # embedded; metrics.py and stack.py import size.py
       - 'tools/stack/**'                    # embedded
@@ -1735,6 +1738,170 @@ jobs:
           exit "$st"
 
   # -------------------------------------------------------------------------
+  # 1f8. Older embedded families under Linux, with Ubuntu's own compilers,
+  #      run under qemu-user (VERIFY-447): SuperH's SH-4, the PowerPC 440
+  #      and the 68020
+  #
+  #   sh4     SuperH, 32-bit, little-endian: gcc-13-sh4-linux-gnu, on QEMU's
+  #           SH7751R, an SH-4. An 8-byte object is aligned to 4; char is
+  #           signed.
+  #   ppc440  32-bit PowerPC, big-endian: gcc-13-powerpc-linux-gnu with
+  #           -mcpu=440fp, on QEMU's 440EP, the 440 with an FPU, which
+  #           Ubuntu's C library needs. Book E: no AltiVec.
+  #   m68k    the 68000 family from the 68020 on, big-endian:
+  #           gcc-13-m68k-linux-gnu, on QEMU's 68020 with its 68881. The ABI
+  #           aligns an int, a pointer and a double to 2, no more, and its FPU
+  #           computes in 80 bits (FLT_EVAL_METHOD 2). ColdFire's ABI is the
+  #           same, its instructions are not.
+  #
+  #    GCC 13.3 and glibc 2.39 at each, Release and Debug, each also with
+  #    CANON_LIFETIME=debug. None has a 64-bit atomic instruction, so that
+  #    lifetime_test is linked with libatomic, which the job checks, with the
+  #    binaries' kind. A control: QEMU's processor runs a program of its own
+  #    and refuses one of a later processor of its family, which runs there.
+  #    --no-tests=error: a leg that finds no test fails.
+  # -------------------------------------------------------------------------
+  older-linux:
+    name: ${{ matrix.cpu }} (${{ matrix.build_type }}, ${{ matrix.lifetime }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [sh4, ppc440, m68k]
+        build_type: [Release, Debug]
+        lifetime: ["off", "debug"]   # quoted: YAML 1.1 reads a bare off as false
+        include:
+          - cpu: sh4
+            target: sh4-linux-gnu
+            packages: gcc-13-sh4-linux-gnu libc6-dev-sh4-cross qemu-user
+            qemu: qemu-sh4
+            model: sh7751r
+            flags: ""
+            kind: "ELF 32-bit LSB .*Renesas SH"
+            what: "SuperH SH-4, little-endian, on QEMU's SH7751R"
+            later: sh7785
+            later_flags: -m4a
+            insn: synco
+          - cpu: ppc440
+            target: powerpc-linux-gnu
+            packages: gcc-13-powerpc-linux-gnu libc6-dev-powerpc-cross qemu-user
+            qemu: qemu-ppc
+            model: 440ep
+            flags: -mcpu=440fp
+            kind: "ELF 32-bit MSB .*PowerPC"
+            what: "PowerPC 440 with its FPU, big-endian, on QEMU's 440EP"
+            later: "7457"
+            later_flags: -mcpu=7450 -maltivec
+            insn: vspltisw 0,1
+          - cpu: m68k
+            target: m68k-linux-gnu
+            packages: gcc-13-m68k-linux-gnu libc6-dev-m68k-cross qemu-user
+            qemu: qemu-m68k
+            model: m68020
+            flags: ""
+            kind: "ELF 32-bit MSB .*Motorola m68k, 68020"
+            what: "68020 with a 68881, big-endian, on QEMU's 68020"
+            later: m68040
+            later_flags: -m68040
+            insn: move16 %a0@+,%a1@+
+    env:
+      CPU: ${{ matrix.cpu }}
+      TARGET: ${{ matrix.target }}
+      QEMU: ${{ matrix.qemu }}
+      MODEL: ${{ matrix.model }}
+      FLAGS: ${{ matrix.flags }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the cross toolchain and qemu-user
+        # From the Actions cache, or from Canonical's archive before Azure's
+        # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: older-linux-${{ matrix.cpu }}
+          packages: ${{ matrix.packages }}
+      - name: Show the compiler's and qemu's versions
+        run: |
+          "$TARGET-gcc-13" --version | head -1
+          "$QEMU" --version | head -1
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            "-DCMAKE_SYSTEM_PROCESSOR=$CPU" \
+            "-DCMAKE_C_COMPILER=$TARGET-gcc-13" \
+            "-DCMAKE_C_FLAGS=$FLAGS" \
+            "-DCMAKE_CROSSCOMPILING_EMULATOR=$QEMU;-cpu;$MODEL;-L;/usr/$TARGET" \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCANON_LIFETIME=${{ matrix.lifetime }} \
+            -S .
+      - name: Build
+        run: cmake --build build -j
+      - name: Check the binaries' kind, and which need libatomic
+        env:
+          KIND: ${{ matrix.kind }}
+          WHAT: ${{ matrix.what }}
+        run: |
+          kind=$(file build/bitset_test)
+          echo "$kind"
+          grep -qE "$KIND" <<< "$kind" || { echo "::error::bitset_test is not $CPU's ($KIND)"; exit 1; }
+          # Read whole, not piped into grep -q, as armhf's (SIGPIPE).
+          all=0; need=""
+          for f in $(find build -maxdepth 1 -type f -perm -u+x -name '*_test' | sort); do
+            all=$((all + 1))
+            dyn=$("$TARGET-readelf" -d "$f")
+            grep -q 'NEEDED.*libc\.so\.6' <<< "$dyn" || { echo "::error::${f#build/}: no libc.so.6 in readelf -d"; exit 1; }
+            if grep -q 'NEEDED.*libatomic' <<< "$dyn"; then need="$need ${f#build/}"; fi
+          done
+          echo "linked with libatomic:$need"
+          # No title, as ppc64's: the leg is in the message.
+          echo "::notice::$CPU ${{ matrix.build_type }} ${{ matrix.lifetime }}: $WHAT; $(echo "$need" | wc -w) of $all test binaries linked with libatomic"
+          case " $need " in
+            *" lifetime_test "*) ;;
+            *) echo "::error::lifetime_test is not linked with libatomic: where is its 64-bit atomic?"; exit 1 ;;
+          esac
+      - name: "A control: QEMU's processor refuses a later one's instruction"
+        env:
+          LATER: ${{ matrix.later }}
+          LATER_FLAGS: ${{ matrix.later_flags }}
+          INSN: ${{ matrix.insn }}
+        run: |
+          # The one program does nothing; the other carries out one
+          # instruction, its two pointer registers set to 16 aligned bytes.
+          cat > "$RUNNER_TEMP/own.c" <<'EOF'
+          int main(void) { return 0; }
+          EOF
+          cat > "$RUNNER_TEMP/later.c" <<'EOF'
+          static unsigned char canon_bytes[32] __attribute__((aligned(16)));
+          int main(void)
+          {
+          #if defined(__m68k__)
+              register unsigned char *from __asm__("a0") = canon_bytes;
+              register unsigned char *to __asm__("a1") = canon_bytes + 16;
+              __asm__ volatile (CANON_INSN : "+a"(from), "+a"(to) : : "memory");
+          #else
+              __asm__ volatile (CANON_INSN : : "r"(canon_bytes) : "memory");
+          #endif
+              return 0;
+          }
+          EOF
+          "$TARGET-gcc-13" $FLAGS "$RUNNER_TEMP/own.c" -o "$RUNNER_TEMP/own"
+          "$TARGET-gcc-13" $LATER_FLAGS "-DCANON_INSN=\"${INSN//%/%%}\"" "$RUNNER_TEMP/later.c" -o "$RUNNER_TEMP/later"
+          set +e
+          "$QEMU" -cpu "$MODEL" -L "/usr/$TARGET" "$RUNNER_TEMP/own"; own=$?
+          "$QEMU" -cpu "$MODEL" -L "/usr/$TARGET" "$RUNNER_TEMP/later" > /dev/null 2>&1; refused=$?
+          "$QEMU" -cpu "$LATER" -L "/usr/$TARGET" "$RUNNER_TEMP/later"; later=$?
+          set -e
+          echo "its own program: exit status $own under $MODEL; one with $INSN: $refused under $MODEL, $later under $LATER"
+          if [ "$own" -ne 0 ] || [ "$refused" -eq 0 ] || [ "$later" -ne 0 ]; then
+            echo "::error::the control: $own under $MODEL (0 expected), $refused with $INSN (not 0 expected), $later under $LATER (0 expected)"
+            exit 1
+          fi
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure --no-tests=error
+
+  # -------------------------------------------------------------------------
   # 1g. Bare-metal Arm — compile only (VERIFY-046)
   #
   #    arm-none-eabi-gcc with newlib, Cortex-M0+ and Cortex-M4 (hard float),
@@ -2089,6 +2256,49 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cortex-r-${{ matrix.core }}
+          path: |
+            cortexr_out/*.json
+            cortexr_out/*.build.log
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # 1k2b. The ARM7TDMI's architecture, Armv4T, bare metal, on QEMU's model of
+  #       another core of it (VERIFY-447)
+  #
+  #    The cortex-r job's script, compiler, C library and machine, with
+  #    -mcpu=arm7tdmi: the tests in ARM state and in Thumb state, whose
+  #    Thumb-1 they are compiled to. QEMU models no ARM7TDMI; its ti925t,
+  #    TI's ARM925T, is Armv4T too, and refuses what Armv5 added. No FPU,
+  #    and no 64-bit atomic. The outcomes are held against
+  #    tools/cortexr/pins.txt, enforced from this job's run 1: they were
+  #    measured before it with the packages it installs.
+  # -------------------------------------------------------------------------
+  armv4t:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        core: [arm7tdmi, arm7tdmi-thumb]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install QEMU, and Ubuntu's arm-none-eabi GCC and picolibc
+        # The cortex-r job's entry of the Actions cache, the list being its.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cortex-r
+          packages: qemu-system-arm gcc-arm-none-eabi picolibc-arm-none-eabi
+      - name: "The tests on bare-metal Armv4T on QEMU: ${{ matrix.core }}"
+        timeout-minutes: 30
+        env:
+          CORE: ${{ matrix.core }}
+        run: python3 tools/cortexr/cortexr.py run "$CORE"
+      - name: Upload the builds' logs and summaries
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: armv4t-${{ matrix.core }}
           path: |
             cortexr_out/*.json
             cortexr_out/*.build.log
@@ -2759,6 +2969,51 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: powerpc-${{ matrix.variant }}
+          path: |
+            renesas_out/*.json
+            renesas_out/*.build.log
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # 1p2. SuperH's SH-2 and SH-2A, bare metal, under GDB's simulator
+  #      (VERIFY-447)
+  #
+  #    Ubuntu packages a bare-metal compiler for SuperH, GCC 13.2, with GDB's
+  #    simulator of it, sh-elf-run (gcc-sh-elf), and newlib 3.3.0 for it
+  #    (libnewlib-sh-elf-dev): nothing is built but the tests, by
+  #    tools/renesas/renesas.py, as for the renesas and powerpc jobs: sh2
+  #    (-m2, no FPU) and sh2a (-m2a, its FPU of double precision), both
+  #    big-endian, at the four build types. The outcomes are held against
+  #    tools/renesas/pins.txt, enforced from run 1: the pins were measured
+  #    before it with the packages this job installs.
+  # -------------------------------------------------------------------------
+  superh:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [sh2, sh2a]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's sh-elf GCC, with its simulator, and newlib
+        # Without the packages apt recommends, from the Actions cache first
+        # (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: superh
+          packages: gcc-sh-elf libnewlib-sh-elf-dev
+      - name: "The tests on SuperH under GDB's simulator: ${{ matrix.variant }}"
+        timeout-minutes: 60
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: python3 tools/renesas/renesas.py run "$VARIANT"
+      - name: Upload the builds' logs and summaries
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: superh-${{ matrix.variant }}
           path: |
             renesas_out/*.json
             renesas_out/*.build.log

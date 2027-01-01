@@ -2,7 +2,9 @@
 """
 renesas.py -- the test suite under GDB's simulators, with GCC and newlib
 built from Ubuntu's source packages: on Renesas cores (VERIFY-101,
-VERIFY-102), and on 32-bit PowerPC (VERIFY-119), whose job is powerpc.
+VERIFY-102), and on 32-bit PowerPC (VERIFY-119), whose job is powerpc;
+and, with the compiler, the C library and the simulator that Ubuntu
+packages, on SuperH (VERIFY-447), whose job is superh.
 
 tools/renesas/build.sh builds the toolchain of a target from the release
 tarballs of Ubuntu's binutils-source, gcc-13-source, newlib-source and
@@ -45,10 +47,16 @@ exit status through newlib's system calls. The variants:
                 below).
     ppc-soft    the same with -msoft-float: no FPU, float and double in
                 libgcc's software, with newlib's and libgcc's nof multilib.
+    sh2         sh-elf, -m2: SuperH's SH-2, big-endian, with no FPU, of
+                Ubuntu's gcc-sh-elf (GCC 13.2, and GDB's simulator of SuperH)
+                and libnewlib-sh-elf-dev (newlib 3.3.0); linked with
+                -z muldefs, that newlib defining errno twice.
+    sh2a        the same with -m2a: the SH-2A, with its FPU of double
+                precision.
 
 Each is built at the four build types of CMake: Debug (-O0), Release
 (-O3), RelWithDebInfo (-O2) and MinSizeRel (-Os), with
-CANON_LIFETIME_NO_ATOMICS defined: none of the three GCC ports has a 64-bit
+CANON_LIFETIME_NO_ATOMICS defined: none of the four GCC ports has a 64-bit
 atomic, and their libgcc no __atomic_fetch_add_8, which 32-bit PowerPC's
 calls (the V850's has no atomic at all). At
 RX, Debug's flags are -O0 without -g: GCC 13.3's RX port stops with an
@@ -79,7 +87,8 @@ one (nofpu_check; VERIFY-111).
     python3 tools/renesas/renesas.py target VARIANT
     python3 tools/renesas/renesas.py link VARIANT
 
-"run" needs the variant's toolchain on the PATH (build.sh's PREFIX/bin),
+"run" needs the variant's toolchain on the PATH (build.sh's PREFIX/bin;
+SuperH's is /usr/bin, Ubuntu's),
 and writes its builds and summaries to renesas_out/. The steps it shares
 with tools/msp430/msp430.py (a test's run, its output kept when it is
 stopped, why a test is not built, and tmpfile.c) and
@@ -139,6 +148,13 @@ PPC = {'target': 'powerpc-eabi', 'family': 'powerpc', 'link': ['-msim'], 'machin
        'data': 'big endian', 'fpu': None, 'e_flags': None, 'open_c': False, 'tmpfile_c': True,
        'crt_fixed': False, 'psim': True, 'nofpu_libs': False, 'fpu_insns': None,
        'debug': None, 'defines': ''}
+# Ubuntu's newlib for sh-elf, 3.3.0, defines errno in two files (reent.c and
+# SuperH's syscalls.c), which GCC no longer merges since its version 10: the
+# linker takes the first (-z muldefs).
+SH = {'target': 'sh-elf', 'family': 'superh', 'link': ['-Wl,-z,muldefs'],
+      'machine': 'SuperH', 'data': 'big endian', 'fpu': None, 'float_abi': None,
+      'open_c': False, 'tmpfile_c': False, 'crt_fixed': False, 'psim': False,
+      'nofpu_libs': False, 'fpu_insns': None, 'debug': None, 'defines': ''}
 VARIANTS = {
     'rh850': {**V850, 'flags': '-mv850e3v5', 'fpu': 'FPU-3.0'},
     'rh850-soft': {**V850, 'flags': '-mv850e3v5 -msoft-float', 'fpu': 'not set'},
@@ -155,6 +171,8 @@ VARIANTS = {
               'fpu_insns': 'none'},
     'ppc': {**PPC, 'flags': '-mhard-float', 'float_abi': 'hard float'},
     'ppc-soft': {**PPC, 'flags': '-msoft-float', 'float_abi': 'soft float'},
+    'sh2': {**SH, 'flags': '-m2', 'e_flags': 'sh2'},
+    'sh2a': {**SH, 'flags': '-m2a', 'e_flags': 'sh2a'},
 }
 DEFINES = '-DCANON_LIFETIME_NO_ATOMICS'
 
@@ -181,7 +199,8 @@ FPU_INSN = re.compile(r'fadd|fcmp|fdiv|fmul|fsub|ftoi|itof|round|fsqrt|ftou|utof
                       r'|dsqrt|dsub|dtof|dtoi|dtou|ftod|itod|utod|mvfdc|mvtdc|mvfdr')
 FPSW = re.compile(r'(mvtc|mvfc)\t.*\bfpsw\b')
 WRAP_TMPFILE = '-Wl,--wrap=tmpfile'
-PIN = re.compile(r'^(\w+)\s+(\S+)\s+(\S+)\s+(not-built|fails|times-out)(?:\s+(\d+))?$')
+PIN = re.compile(r'^(\w+)\s+(\S+)\s+(\S+)\s+(not-built|fails|times-out)'
+                 r'(?:\s+(\d+(?:-\d+)?))?$')
 PROBE = r'''#include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -254,7 +273,7 @@ def tool(variant, name):
 
 
 def family(variant):
-    """What the variant's notices are titled by: renesas, or powerpc."""
+    """What the variant's notices are titled by: renesas, powerpc or superh."""
     return VARIANTS[variant]['family']
 
 
@@ -285,7 +304,7 @@ def read_pins():
                 continue
             pins.append({'line': n, 'test': test, 'variants': variants, 'builds': builds,
                          'outcome': outcome,
-                         'fails': int(fails) if fails is not None else None})
+                         'fails': cortexm.counted(fails)})
     return pins, problems
 
 
@@ -326,7 +345,7 @@ def facts(variant):
            input='#include <stdio.h>\n')
     macros = dict(re.findall(r'^#define (\w+)(?: (.*))?$', r.stdout, re.M))
     version = macros.get('_NEWLIB_VERSION', '?').strip('"')
-    keys = [k for k in sorted(macros) if re.match(r'__(v850|V850|RH850|RX)\w*__$|_ARCH_PPC\w*$'
+    keys = [k for k in sorted(macros) if re.match(r'__(v850|V850|RH850|RX|SH[1-5_])\w*__$|_ARCH_PPC\w*$'
                                                   r'|_SOFT_FLOAT$|__NO_FPRS__$', k)]
     multi = sh([tool(variant, 'gcc'), *flags, '-print-multi-directory']).stdout.strip()
     libs = multi or '?'
@@ -815,7 +834,7 @@ def leg(variant, build, out, env, pins):
     diffs = []
     for r in rows:
         got = (r['got']['outcome'], r['got']['fails'])
-        if got != r['want']:
+        if not cortexm.as_pinned(got, r['want']):
             diffs.append(f'{r["name"]} (pinned {described(*r["want"])}, {described(*got)})')
     for p in pins:
         if p['test'] not in names:
@@ -931,7 +950,8 @@ def main(argv):
         for name in ('gcc', 'run', 'readelf', 'objcopy', 'objdump', 'ld'):
             if not shutil.which(tool(variant, name)):
                 raise RuntimeError(f'{tool(variant, name)} must be on the PATH: '
-                                   f'tools/renesas/build.sh builds it')
+                                   f'tools/renesas/build.sh builds it, and Ubuntu\'s '
+                                   f'gcc-sh-elf has SuperH\'s')
         link = support(variant, OUT)
         line = probe(variant, OUT, link)
         print(line)

@@ -1,7 +1,7 @@
 # toolchain.cmake -- the tests for bare-metal Cortex-R5F and Cortex-R52
 # with Ubuntu's arm-none-eabi-gcc and picolibc, run on QEMU's models of the
-# two cores (VERIFY-113). Set by tools/cortexr/cortexr.py, which says what
-# they hold:
+# two cores (VERIFY-113), and for the ARM7TDMI, on its ti925t (VERIFY-447).
+# Set by tools/cortexr/cortexr.py, which says what they hold:
 #   CANON_CR_FLAGS   the core's flags, and the defines of every test
 #   CANON_CR_QEMU    the command before the binary, ;-separated: qemu.sh
 #                    and QEMU's name of the core
