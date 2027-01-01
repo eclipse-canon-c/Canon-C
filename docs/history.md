@@ -7,8 +7,15 @@ no fault left in the library: the record says what came of it.
 
 `tools/trace/trace.py` makes the table from the records, and `8 · Records` holds it
 to them (VERIFY-429). The first records, until October 2026, argue for goals that
-WP leaves, and have no predictions. What the pages said of coverage and proofs on
-each day until then is in [`traceability-notes.md`](traceability-notes.md).
+WP leaves, and have no predictions.
+
+What the pages said of coverage and proofs day by day, from April 2026 to January
+2027, stood on two pages of notes until VERIFY-441. Git keeps them:
+[`traceability-notes.md`](https://github.com/eclipse-canon-c/Canon-C/blob/7fd422f0a7f9afa59284b91e66753f979eee1b95/docs/traceability-notes.md) and
+[`verification-notes.md`](https://github.com/eclipse-canon-c/Canon-C/blob/7fd422f0a7f9afa59284b91e66753f979eee1b95/docs/verification-notes.md)
+as they were last. Each paragraph there speaks of its own day, and some were found
+wrong since: what holds is in [`traceability.md`](traceability.md) and
+[`verification.md`](verification.md).
 
 <!-- trace.py: history -->
 

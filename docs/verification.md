@@ -5,12 +5,11 @@ them stops. CI runs the proofs on every push to master that can change them.
 
 This page says what holds today. Its tables between two `trace.py` comments are
 made by `tools/trace/trace.py` from the places where CI holds each figure, and
-`8 · Records` compares them with the page on every push (VERIFY-430). How it came
-to be so, the figures of each day and the readings that were wrong, is in
-[`verification-notes.md`](verification-notes.md), and each change has its record
-in [`deviations.md`](deviations.md). [`traceability.md`](traceability.md) has one
-row for each header, with its tests and its coverage, and every argument for a
-goal that is left.
+`8 · Records` compares them with the page on every push (VERIFY-430). Each change
+has its record in [`deviations.md`](deviations.md), and [`history.md`](history.md)
+has a line for each. [`traceability.md`](traceability.md) has one row for each
+header, with its tests and its coverage, and every argument for a goal that is
+left.
 
 ## In all
 
@@ -1754,7 +1753,8 @@ Its own that are left:
 
 **Its contracts say** that the buffer stays a text, never shrinks, and keeps what it held; `false` for
 NULL or a buffer without storage, `true` for an empty vector. **They do not say** which characters
-are added, which `snprintf` chooses, nor which elements were written before a `false`.
+are added, which `snprintf` chooses, nor which elements were written before a `false`; nor anything of
+what the caller's formatter does beyond its answer.
 
 **CBMC** checks that `to_stringbuf_cb` gives each element to the caller's formatter, in order, up to
 the first that it refuses.
@@ -1880,7 +1880,8 @@ Its own that are left:
 **Its contracts say**, at `int` and 8, which element each call gives or changes, and that the others
 stay. They name the count as `sizeof(x.items) / sizeof(x.items[0])`, for ACSL in a macro does not see
 the macro's `N`. Of `len` and `size_bytes` they do not say what they give. `equal` compares
-bytes, as it says: for a type with padding two equal values can differ there.
+bytes, as it says: for a type with padding two equal values can differ there. Past `memcmp`'s
+call it is as with `slice.h`.
 
 **CBMC** checks `equal`, `as_bytes` and `as_cbytes`, and what `len` and `size_bytes` give.
 
@@ -1910,7 +1911,9 @@ bytes, as it says: for a type with padding two equal values can differ there.
 - of one that does not fit, that the text is as it was.
 
 **They do not say** which characters a formatted append adds, which `vsnprintf` chooses, nor that it
-works. A text may hold a terminator of its own, so that `strlen` may say less than the length.
+works. They ask that the format lies outside the buffer's free part, and do not ask it of what a `%s`
+reads, for no contract sees that through the arguments: the header asks it of the caller. A text may
+hold a terminator of its own, so that `strlen` may say less than the length.
 
 **An axiom** declares `vsnprintf` for Frama-C alone: it ends its text, as C says it does.
 
@@ -2042,7 +2045,8 @@ proved from this alone, in `7`'s family `hashmap_callers`. For keys of your own,
 `HASHMAP_KEY_SAME(a, b)`, defined before the header is included, name the logic functions that the hash and the equality
 compute, for WP and Eva alone.
 
-**They do not say** what `load_factor` gives, nor anything of a capacity above 2^30.
+**They do not say** what `load_factor` gives, nor anything of a capacity above 2^30. `hashmap_range.h`
+and `hashmap_fmt.h` have no contract.
 
 **CBMC** checks all sixteen functions of the three headers, `hashmap_range.h`'s and `hashmap_fmt.h`'s among them, on any
 sound map of up to four slots: which element a call finds, and that the map is sound again.

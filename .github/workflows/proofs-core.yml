@@ -743,8 +743,7 @@ jobs:
         # checked.h's; 16 until VERIFY-039 G14 to G17. Any deviation is a
         # regression and fails the job.
         # PIN NOTE (2026-07-16): the pin is the FULL-RUN figure 1943/1953,
-        # per the documented dual accounting (VERIFY-006 "CI run note";
-        # verification-notes.md, ptr.h, "Baseline note"; changelog 2026-04-27):
+        # per the documented dual accounting (VERIFY-006 "CI run note"):
         # ptr.h's OWN baseline is 1729/1739; the +214 are checked.h's 12
         # div/mod functions (c3df659, CI #804), counted in checked.h's own
         # row — zero of them residual in this TU, same 10 named goals

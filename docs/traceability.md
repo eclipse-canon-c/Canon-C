@@ -164,6 +164,9 @@ itself, true and false.
 - **A macro's conditions** are counted in the file that uses it, and the tests are
   not counted. So 14 programs more, `vmacros/coverage/`, make each macro's
   functions or use it, and call them. `docs/vmacros.md` has the reasons.
+- **A figure is the sum of all the tests.** What gcov prints for one test alone says
+  less: it counts there the conditions of each function that the compiler put into
+  that test, and the test need not take them.
 - **What holds it**: a file whose count is not as `tools/coverage/pins.txt` has it
   fails the job, and so do the sums in `totals.txt`.
 

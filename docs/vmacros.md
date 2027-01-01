@@ -853,5 +853,4 @@ TU's conditions are in `docs/traceability.md`. This table is made from the
 workflows and their pins by `tools/trace/trace.py`, which `8 · Records` compares
 with the page (VERIFY-430). When a driver or a cover TU is added, record how its
 conditions split between what is generated and the program around it, as the note
-on attribution above says. The table that stood here until then, with each driver's
-figures day by day, is at the end of `docs/verification-notes.md`.
+on attribution above says.

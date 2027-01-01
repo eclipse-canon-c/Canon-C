@@ -257,8 +257,7 @@ For current numbers, see:
 - **`docs/verification.md`** — what is proved of each header, what its
   contracts say and what they do not, what is left and why it is true, what
   else checks it, and the command that proves it. Its figures are made by a
-  script and held to CI's pins; how they came to be so is in
-  `docs/verification-notes.md`.
+  script and held to CI's pins.
 - **`docs/deviations.md`** — every unproved goal documented by ID, with
   category, rationale, and mitigation.
 - **`docs/traceability.md`** — what checks each header: its tests, its
