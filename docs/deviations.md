@@ -89115,6 +89115,7 @@ includes, which my run before the push left out (VERIFY-436).
 | **ID**         | VERIFY-428 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: O1 to O4 and O6 MATCH; O5, O7 and O8 MISS. CLOSED: five of eight ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-427's change, pushed with it. |
 | **Scope**      | `core/memory.h`: `mem_swap` and `CANON_MEM_SWAP_MAX`. `algo/sort/sort_impl.h`, `algo/reverse/reverse_impl.h` and `data/priority_queue.h`: the swap. Their tests, CBMC's harness and Eva's program; the pins of eleven units' proofs at each model, of `7`'s two families, and of `13`; those of sizes, stack, statements, coverage and the mutation tests. Nine pages, and a row in `RELEASES.md`. |
 | **Category**   | A change of what the library does, chosen by the author; measured by VERIFY-425 and VERIFY-426. |
@@ -89180,6 +89181,30 @@ defines `CANON_MEM_SWAP_MAX` as their size. `RELEASES.md` says so.
 
 The largest need of stack is `file_write_all_atomic`'s then, 600 bytes, for a
 file's name; then a sort's, 264.
+
+### Scored (2027-01-01)
+
+The push is eighteen commits, a3790228 the last. It started all twenty-three
+workflows, by the last commit alone: 878 jobs. Nine were red: six families of
+lemmas in `7`, `compcert (aarch64-macos)` in `3`, E-ACSL's job in `14`, and the
+hash map's sixteen functions in `18`. VERIFY-436 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| O1 | **MATCH.** 24 in each of the units, and the queue's 4210 of 4246. |
+| O2 | **MATCH.** 776 of 779, 108 of 109, and the vector's two. |
+| O3 | **MATCH.** As pinned at each model. |
+| O4 | **MATCH.** |
+| O5 | **MISS.** Eva, MetAcsl's rules and the smoke tests as pinned. E-ACSL runs `memory`'s program to its end and calls two invariants of the new loop false 130 times: it takes `LoopEntry` for the present. |
+| O6 | **MATCH.** |
+| O7 | **MISS.** `3`'s `compcert (aarch64-macos)`: 41 tests run, where the pin has 40. `reverse_test`, whose frame is smaller with this swap, no longer meets the compiler's error. The rest is green, and every size, stack and coverage figure is as pinned. |
+| O8 | **MISS.** VERIFY-427's six families of lemmas, and `hashmap_get`'s harness, which MiniSat decided in 75 seconds before and not in 600 now, though nothing of it has changed. |
+
+Five of eight. One swap serves elements of any size, in 64 bytes of stack, and
+is proved everywhere. Two of the three misses are of tools that read the change
+in another way than its proof does.
+
+**Closed.**
 
 ---
 
