@@ -814,5 +814,126 @@
     "alone": false,
     "base": [],
     "changed": ["pq_cmp_", "pq_parent_", "pq_left_child_", "pq_right_child_", "pq_swap_", "pq_sift_up_", "pq_sift_down_", "pq_init", "pq_heapify", "pq_push_result", "pq_pop_raw", "pq_peek_raw", "pq_remove_at_result", "pq_push", "pq_pop", "pq_peek", "pq_remove_at", "pq_len", "pq_capacity", "pq_remaining", "pq_is_empty", "pq_is_full", "pq_as_bytes", "pq_as_cbytes"]
+  },
+  "one-swap": {
+    "record": "VERIFY-426",
+    "what": "mem_swap for two regions of any size: by memcpy through a buffer, or byte by byte where they are larger than it",
+    "diff": "one-swap",
+    "unit": "frama-c-memory",
+    "base": ["mem_swap"],
+    "changed": ["mem_swap"]
+  },
+  "one-swap-m4": {
+    "record": "VERIFY-426",
+    "what": "the same at the Cortex-M4",
+    "diff": "one-swap",
+    "unit": "frama-c-memory",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["mem_swap"]
+  },
+  "one-swap-smoke": {
+    "record": "VERIFY-426",
+    "what": "its smoke tests: whether its contract asks for what cannot be, or code is dead",
+    "diff": "one-swap",
+    "unit": "frama-c-memory",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["mem_swap"]
+  },
+  "one-swap-queue": {
+    "record": "VERIFY-426",
+    "what": "the priority queue's swap, with the order that VERIFY-424 measured, and one call for any element",
+    "diff": "one-swap",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_swap_"]
+  },
+  "one-swap-queue-m4": {
+    "record": "VERIFY-426",
+    "what": "the same at the Cortex-M4",
+    "diff": "one-swap",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["pq_swap_"]
+  },
+  "one-swap-reverse": {
+    "record": "VERIFY-426",
+    "what": "algo_reverse with one call in place of its loop over pieces",
+    "diff": "one-swap",
+    "unit": "frama-c-compare",
+    "file": "vmacros/vdrivers/reverse_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["algo_reverse"],
+    "changed": ["algo_reverse"]
+  },
+  "one-swap-sort": {
+    "record": "VERIFY-426",
+    "what": "the sorts' swap as a name for that call, in the words of their proof",
+    "diff": "one-swap",
+    "unit": "frama-c-compare",
+    "file": "vmacros/vdrivers/sort_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["algo_sort_swap_"],
+    "changed": ["algo_sort_swap_"]
+  },
+  "one-swap-sort-direct": {
+    "record": "VERIFY-426",
+    "what": "the insertion sort that calls it, without that name",
+    "diff": "one-swap-direct",
+    "unit": "frama-c-compare",
+    "file": "vmacros/vdrivers/sort_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["algo_sort_swap_", "algo_insertion_sort_range_"],
+    "changed": ["algo_insertion_sort_range_"]
+  },
+  "beside-memory": {
+    "record": "VERIFY-426",
+    "what": "core/memory.h's functions beside the priority queue's lemmas, which WP gives to each goal of the unit",
+    "diff": "one-swap",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["mem_align", "mem_align_to", "mem_alloc", "mem_alloc_array_checked", "mem_compare", "mem_copy", "mem_copy_bytes", "mem_equal", "mem_equal_bytes", "mem_free", "mem_get_alignment", "mem_is_aligned", "mem_is_all", "mem_is_power_of_two", "mem_is_zero", "mem_is_zero_bytes", "mem_move", "mem_move_bytes", "mem_regions_overlap", "mem_secure_zero", "mem_secure_zero_bytes", "mem_set", "mem_set_bytes", "mem_swap", "mem_swap_buf", "mem_zero", "mem_zero_bytes"]
+  },
+  "beside-rest": {
+    "record": "VERIFY-426",
+    "what": "the unit's other functions that are not the queue's own, beside the same lemmas",
+    "diff": "one-swap",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["algo_cmp_f32", "algo_cmp_f32_desc", "algo_cmp_f64", "algo_cmp_f64_desc", "algo_cmp_i16", "algo_cmp_i16_desc", "algo_cmp_i32", "algo_cmp_i32_desc", "algo_cmp_i64", "algo_cmp_i64_desc", "algo_cmp_i8", "algo_cmp_i8_desc", "algo_cmp_isize", "algo_cmp_isize_desc", "algo_cmp_u16", "algo_cmp_u16_desc", "algo_cmp_u32", "algo_cmp_u32_desc", "algo_cmp_u64", "algo_cmp_u64_desc", "algo_cmp_u8", "algo_cmp_u8_desc", "algo_cmp_usize", "algo_cmp_usize_desc", "align_down", "align_padding", "align_up", "bytes_as_const", "bytes_at", "bytes_empty", "bytes_equal", "bytes_from", "bytes_is_empty", "bytes_skip", "bytes_slice", "bytes_take", "cbytes_at", "cbytes_empty", "cbytes_from", "cbytes_is_empty", "cbytes_skip", "cbytes_slice", "cbytes_take", "checked_add", "checked_add_i64", "checked_add_isize", "checked_add_u16", "checked_add_u32", "checked_add_u64", "checked_add_u8", "checked_div", "checked_div_i64", "checked_div_isize", "checked_div_u16", "checked_div_u32", "checked_div_u64", "checked_div_u8", "checked_mod", "checked_mod_i64", "checked_mod_isize", "checked_mod_u16", "checked_mod_u32", "checked_mod_u64", "checked_mod_u8", "checked_mul", "checked_mul_i64", "checked_mul_isize", "checked_mul_u16", "checked_mul_u32", "checked_mul_u64", "checked_mul_u8", "checked_sub", "checked_sub_i64", "checked_sub_isize", "checked_sub_u16", "checked_sub_u32", "checked_sub_u64", "checked_sub_u8", "contract_default_handler", "contract_set_handler", "error_code", "error_in_range", "error_is_ok", "error_message", "is_aligned", "is_power_of_two", "ptr_align_down", "ptr_align_padding", "ptr_align_up", "ptr_diff", "ptr_elem", "ptr_elem_const", "ptr_in_range", "ptr_is_aligned", "ptr_is_valid", "ptr_offset", "ptr_offset_const", "ptr_or", "ptr_or_const", "ptr_range_in_range", "ptr_retreat", "ptr_span", "result__Bool_Error_and", "result__Bool_Error_and_then", "result__Bool_Error_eq", "result__Bool_Error_err", "result__Bool_Error_expect", "result__Bool_Error_get_err", "result__Bool_Error_get_ok", "result__Bool_Error_is_err", "result__Bool_Error_is_ok", "result__Bool_Error_map", "result__Bool_Error_map_err", "result__Bool_Error_ok", "result__Bool_Error_or", "result__Bool_Error_or_else", "result__Bool_Error_unwrap", "result__Bool_Error_unwrap_err", "result__Bool_Error_unwrap_or", "str_as_bytes", "str_empty", "str_ends_with", "str_equal", "str_from", "str_from_cstr", "str_is_empty", "str_skip", "str_slice", "str_starts_with", "str_take"]
+  },
+  "beside-m4": {
+    "record": "VERIFY-426",
+    "what": "all of these at the Cortex-M4",
+    "diff": "one-swap",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["mem_align", "mem_align_to", "mem_alloc", "mem_alloc_array_checked", "mem_compare", "mem_copy", "mem_copy_bytes", "mem_equal", "mem_equal_bytes", "mem_free", "mem_get_alignment", "mem_is_aligned", "mem_is_all", "mem_is_power_of_two", "mem_is_zero", "mem_is_zero_bytes", "mem_move", "mem_move_bytes", "mem_regions_overlap", "mem_secure_zero", "mem_secure_zero_bytes", "mem_set", "mem_set_bytes", "mem_swap", "mem_swap_buf", "mem_zero", "mem_zero_bytes", "algo_cmp_f32", "algo_cmp_f32_desc", "algo_cmp_f64", "algo_cmp_f64_desc", "algo_cmp_i16", "algo_cmp_i16_desc", "algo_cmp_i32", "algo_cmp_i32_desc", "algo_cmp_i64", "algo_cmp_i64_desc", "algo_cmp_i8", "algo_cmp_i8_desc", "algo_cmp_isize", "algo_cmp_isize_desc", "algo_cmp_u16", "algo_cmp_u16_desc", "algo_cmp_u32", "algo_cmp_u32_desc", "algo_cmp_u64", "algo_cmp_u64_desc", "algo_cmp_u8", "algo_cmp_u8_desc", "algo_cmp_usize", "algo_cmp_usize_desc", "align_down", "align_padding", "align_up", "bytes_as_const", "bytes_at", "bytes_empty", "bytes_equal", "bytes_from", "bytes_is_empty", "bytes_skip", "bytes_slice", "bytes_take", "cbytes_at", "cbytes_empty", "cbytes_from", "cbytes_is_empty", "cbytes_skip", "cbytes_slice", "cbytes_take", "checked_add", "checked_add_i64", "checked_add_isize", "checked_add_u16", "checked_add_u32", "checked_add_u64", "checked_add_u8", "checked_div", "checked_div_i64", "checked_div_isize", "checked_div_u16", "checked_div_u32", "checked_div_u64", "checked_div_u8", "checked_mod", "checked_mod_i64", "checked_mod_isize", "checked_mod_u16", "checked_mod_u32", "checked_mod_u64", "checked_mod_u8", "checked_mul", "checked_mul_i64", "checked_mul_isize", "checked_mul_u16", "checked_mul_u32", "checked_mul_u64", "checked_mul_u8", "checked_sub", "checked_sub_i64", "checked_sub_isize", "checked_sub_u16", "checked_sub_u32", "checked_sub_u64", "checked_sub_u8", "contract_default_handler", "contract_set_handler", "error_code", "error_in_range", "error_is_ok", "error_message", "is_aligned", "is_power_of_two", "ptr_align_down", "ptr_align_padding", "ptr_align_up", "ptr_diff", "ptr_elem", "ptr_elem_const", "ptr_in_range", "ptr_is_aligned", "ptr_is_valid", "ptr_offset", "ptr_offset_const", "ptr_or", "ptr_or_const", "ptr_range_in_range", "ptr_retreat", "ptr_span", "result__Bool_Error_and", "result__Bool_Error_and_then", "result__Bool_Error_eq", "result__Bool_Error_err", "result__Bool_Error_expect", "result__Bool_Error_get_err", "result__Bool_Error_get_ok", "result__Bool_Error_is_err", "result__Bool_Error_is_ok", "result__Bool_Error_map", "result__Bool_Error_map_err", "result__Bool_Error_ok", "result__Bool_Error_or", "result__Bool_Error_or_else", "result__Bool_Error_unwrap", "result__Bool_Error_unwrap_err", "result__Bool_Error_unwrap_or", "str_as_bytes", "str_empty", "str_ends_with", "str_equal", "str_from", "str_from_cstr", "str_is_empty", "str_skip", "str_slice", "str_starts_with", "str_take"]
+  },
+  "one-swap-count": {
+    "record": "VERIFY-426",
+    "what": "how many goals each proof job has, now and with both changes",
+    "diff": "one-swap",
+    "unit": "frama-c-memory",
+    "count": {"frama-c-priority-queue": {"file": "vmacros/vdrivers/priority_queue_verify.h"}, "pq_facts": {"file": "vmacros/vdrivers/priority_queue_facts_verify.h", "fct": "pq_front_first_by_steps,algo_count_there_by_steps"}, "pq_callers": {"file": "vmacros/vdrivers/priority_queue_callers_verify.h", "fct": "caller_pops_twice,caller_pushes_and_pops,caller_heapifies"}, "pq_callers_lemmas": {"file": "vmacros/vdrivers/priority_queue_callers_verify.h", "prop": "algo_count_of,pq_front_first_of,pq_front_copied"}},
+    "base": [],
+    "changed": ["@count"]
   }
 }

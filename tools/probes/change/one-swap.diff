@@ -1,0 +1,1481 @@
+diff --git a/algo/reverse/reverse_impl.h b/algo/reverse/reverse_impl.h
+--- a/algo/reverse/reverse_impl.h
++++ b/algo/reverse/reverse_impl.h
+@@ -91,8 +91,8 @@
+  * element len-1. Each iteration swaps the two elements, then advances the
+  * pointers toward the center. The loop ends when left meets or passes right.
+  *
+- * An element may have any size: mem_swap takes CANON_MEM_SWAP_MAX bytes at
+- * most, and a larger element is swapped in pieces of that size.
++ * An element may have any size. One larger than CANON_MEM_SWAP_MAX is swapped
++ * byte by byte, which is slower (core/memory.h).
+  *
+  * Empty input (len == 0) and single-element input (len == 1) are no-ops —
+  * the function returns immediately after the contract checks.
+@@ -146,7 +146,6 @@
+         loop variant hi;
+      */
+     while (left < right) {
+-        usize done = 0;
+         /*@ assert order: lo * elem_size < hi * elem_size; */
+         /*@ assert apart: lo < hi; */
+         /*@ assert first: 0 <= lo * elem_size; */
+@@ -155,39 +154,7 @@
+         /*@ assert ahead: (lo + 1) * elem_size == lo * elem_size + elem_size && (hi + 1) * elem_size == hi * elem_size + elem_size; */
+         /*@ assert unread: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)array + hi * elem_size, (char*)array + hi * elem_size, elem_size)); */
+         /*@ ghost Swap: ; */
+-        /*@ loop invariant 0 <= done <= elem_size;
+-            loop invariant went_left: algo_copied{Swap, Here}((char*)right, (char*)left, done);
+-            loop invariant went_right: algo_copied{Swap, Here}((char*)left, (char*)right, done);
+-            loop invariant left_rest: algo_unchanged{Swap, Here}((char*)left, done, elem_size);
+-            loop invariant right_rest: algo_unchanged{Swap, Here}((char*)right, done, elem_size);
+-            loop assigns done, ((char*)left)[0 .. elem_size - 1], ((char*)right)[0 .. elem_size - 1];
+-            loop variant elem_size - done;
+-         */
+-        while (done < elem_size) {
+-            usize rest  = elem_size - done;
+-            usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
+-            /*@ assert real: left + done != \null && right + done != \null; */
+-            /*@ assert places: CANON_WP_SAYS_(algo_place((char*)(left + done), (char*)left, done) && algo_place((char*)(right + done), (char*)right, done)); */
+-            /*@ assert left_was: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)(left + done), (char*)(left + done), piece)); */
+-            /*@ assert right_was: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)(right + done), (char*)(right + done), piece)); */
+-            /*@ ghost Piece: ; */
+-            mem_swap(&left[done], &right[done], piece);
+-            /*@ assert left_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)left + at, (char*)left + at, n)); */
+-            /*@ assert left_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)left, done + piece, elem_size)); */
+-            /*@ assert right_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)right + at, (char*)right + at, n)); */
+-            /*@ assert right_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)right, done + piece, elem_size)); */
+-            /*@ assert left_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(right + done), (char*)(left + done), piece)); */
+-            /*@ assert right_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(left + done), (char*)(right + done), piece)); */
+-            /*@ assert left_new: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)(right + done), (char*)(left + done), piece)); */
+-            /*@ assert right_new: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)(left + done), (char*)(right + done), piece)); */
+-            /*@ assert left_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)left, (char*)left, done)); */
+-            /*@ assert right_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)right, (char*)right, done)); */
+-            /*@ assert left_done: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)right, (char*)left, done)); */
+-            /*@ assert right_done: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)left, (char*)right, done)); */
+-            /*@ assert left_now: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)right, (char*)left, done + piece)); */
+-            /*@ assert right_now: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)left, (char*)right, done + piece)); */
+-            done += piece;
+-        }
++        mem_swap(left, right, elem_size);
+         /*@ assert to_left: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)right, (char*)left, elem_size)); */
+         /*@ assert to_right: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)left, (char*)right, elem_size)); */
+         /*@ assert below: CANON_WP_SAYS_(algo_unchanged{Swap, Here}((char*)array, 0 * elem_size, lo * elem_size)); */
+diff --git a/algo/sort/sort_impl.h b/algo/sort/sort_impl.h
+--- a/algo/sort/sort_impl.h
++++ b/algo/sort/sort_impl.h
+@@ -117,45 +117,13 @@
+  * asks. algo_shuffled: each value is there as many times as before. algo_tally
+  * counts a value in the first n elements, algo_count in a run of them. */
+ #if defined(__FRAMAC__)
+-/*@ axiomatic AlgoSorting {
+-      type algo_elem;
+-      logic algo_elem algo_value{L}(char* at, integer size) reads at[0 .. size - 1];
+-      axiom algo_value_reads{L1, L2}: \forall char* a, char* b, integer size;
+-        algo_copied{L1, L2}(a, b, size) ==> algo_value{L2}(b, size) == algo_value{L1}(a, size);
+-      axiom algo_any_size_some: algo_any_size > 0;
+-      logic integer algo_rank(algo_cmp_fn cmp, algo_elem a, algo_elem b, char* ctx);
+-      axiom algo_order_rank{L}: \forall algo_cmp_fn cmp, char* a, char* b, char* ctx;
+-        algo_order{L}(cmp, a, b, ctx) ==
+-        algo_rank(cmp, algo_value{L}(a, algo_any_size), algo_value{L}(b, algo_any_size), ctx);
+-      axiom algo_rank_turned: \forall algo_cmp_fn cmp, algo_elem a, algo_elem b, char* ctx;
+-        algo_rank(cmp, a, b, ctx) > 0 ==> algo_rank(cmp, b, a, ctx) <= 0;
+-    }
+-    // the value of the j-th element
+-    logic algo_elem algo_nth{L}(char* base, integer j, integer size) = algo_value{L}(algo_at(base, j, size), size);
+-    // 1 where an element has the value, 0 where it has not
+-    logic integer algo_one(algo_elem a, algo_elem v) = a == v ? 1 : 0;
+-    axiomatic AlgoCounting {
+-      // how many of the first n elements have the value
+-      logic integer algo_tally{L}(char* base, integer n, integer size, algo_elem v) reads base[0 .. n * size - 1];
+-      axiom algo_tally_none{L}: \forall char* base, integer size, algo_elem v; algo_tally{L}(base, 0, size, v) == 0;
+-      axiom algo_tally_next{L}: \forall char* base, integer n, size, algo_elem v; 0 <= n ==>
+-        algo_tally{L}(base, n + 1, size, v) == algo_tally{L}(base, n, size, v) + algo_one(algo_nth{L}(base, n, size), v);
+-    }
+-    // and of elements lo to hi - 1
+-    logic integer algo_count{L}(char* base, integer lo, integer hi, integer size, algo_elem v) =
+-      algo_tally{L}(base, hi, size, v) - algo_tally{L}(base, lo, size, v);
+-    // elements lo to hi - 1 have the values they had in the first state
+-    predicate algo_held{L1, L2}(char* base, integer lo, integer hi, integer size) =
+-      \forall integer j; lo <= j < hi ==> algo_nth{L2}(base, j, size) == algo_nth{L1}(base, j, size);
++/*@
+     // j is the index after i
+     predicate algo_after(integer i, integer j) = j == i + 1;
+     // they are in order: none comes after the next
+     predicate algo_ordered{L}(algo_cmp_fn cmp, char* base, integer lo, integer hi, integer size, char* ctx) =
+       \forall integer i, j; lo <= i && algo_after(i, j) && j < hi ==>
+         algo_rank(cmp, algo_nth{L}(base, i, size), algo_nth{L}(base, j, size), ctx) <= 0;
+-    // they are those of the first state, each as many times, in any order
+-    predicate algo_shuffled{L1, L2}(char* base, integer lo, integer hi, integer size) =
+-      \forall algo_elem v; algo_count{L2}(base, lo, hi, size, v) == algo_count{L1}(base, lo, hi, size, v);
+     // a count taken in four: the elements before j - 1, it, j, and those after j
+     predicate algo_count_parts{L}(char* base, integer lo, integer j, integer hi, integer size, algo_elem v) =
+       algo_count{L}(base, lo, hi, size, v) ==
+@@ -206,8 +174,8 @@
+ /**
+  * @brief Swaps two elements of elem_size bytes
+  *
+- * With core/memory.h's mem_swap, which takes CANON_MEM_SWAP_MAX bytes at
+- * most: a larger element is swapped in pieces of that size.
++ * core/memory.h's mem_swap. What it leaves is said here in the words of the
++ * sorts' proofs: each element is a copy of what the other was.
+  *
+  * @param a         Pointer to first element (borrowed, modified in place)
+  * @param b         Pointer to second element (borrowed, modified in place)
+@@ -222,43 +190,7 @@
+     ensures to_b: algo_copied{Pre, Post}((char*)a, (char*)b, elem_size);
+  */
+ static inline void algo_sort_swap_(void* a, void* b, usize elem_size) {
+-    u8*   x    = (u8*)a;
+-    u8*   y    = (u8*)b;
+-    usize done = 0;
+-
+-    /*@ loop invariant 0 <= done <= elem_size;
+-        loop invariant went_x: algo_copied{Pre, Here}((char*)b, (char*)a, done);
+-        loop invariant went_y: algo_copied{Pre, Here}((char*)a, (char*)b, done);
+-        loop invariant x_rest: algo_unchanged{Pre, Here}((char*)a, done, elem_size);
+-        loop invariant y_rest: algo_unchanged{Pre, Here}((char*)b, done, elem_size);
+-        loop assigns done, ((char*)a)[0 .. elem_size - 1], ((char*)b)[0 .. elem_size - 1];
+-        loop variant elem_size - done;
+-     */
+-    while (done < elem_size) {
+-        usize rest  = elem_size - done;
+-        usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
+-        /*@ assert real: x + done != \null && y + done != \null; */
+-        /*@ assert places: CANON_WP_SAYS_(algo_place((char*)(x + done), (char*)a, done) && algo_place((char*)(y + done), (char*)b, done)); */
+-        /*@ assert x_was: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(x + done), (char*)(x + done), piece)); */
+-        /*@ assert y_was: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(y + done), (char*)(y + done), piece)); */
+-        /*@ ghost Piece: ; */
+-        mem_swap(&x[done], &y[done], piece);
+-        /*@ assert x_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)a + at, (char*)a + at, n)); */
+-        /*@ assert x_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)a, done + piece, elem_size)); */
+-        /*@ assert y_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)b + at, (char*)b + at, n)); */
+-        /*@ assert y_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)b, done + piece, elem_size)); */
+-        /*@ assert x_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(y + done), (char*)(x + done), piece)); */
+-        /*@ assert y_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(x + done), (char*)(y + done), piece)); */
+-        /*@ assert x_new: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(y + done), (char*)(x + done), piece)); */
+-        /*@ assert y_new: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(x + done), (char*)(y + done), piece)); */
+-        /*@ assert x_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)a, (char*)a, done)); */
+-        /*@ assert y_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)b, (char*)b, done)); */
+-        /*@ assert x_done: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)b, (char*)a, done)); */
+-        /*@ assert y_done: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)a, (char*)b, done)); */
+-        /*@ assert x_now: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)b, (char*)a, done + piece)); */
+-        /*@ assert y_now: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)a, (char*)b, done + piece)); */
+-        done += piece;
+-    }
++    mem_swap(a, b, elem_size);
+ }
+
+ /**
+diff --git a/core/memory.h b/core/memory.h
+--- a/core/memory.h
++++ b/core/memory.h
+@@ -156,18 +156,19 @@
+ */
+
+ /* ════════════════════════════════════════════════════════════════════════════
+-   mem_swap stack-buffer limit
++   mem_swap's stack buffer
+    ════════════════════════════════════════════════════════════════════════════ */
+
+ /**
+- * @brief Maximum size (bytes) supported by mem_swap
+- *
+- * mem_swap uses a fixed-size stack buffer (no VLAs).
+- * For larger swaps use mem_swap_buf() with a caller-provided scratch buffer.
+- * Override before including this header if needed. Default: 256.
++ * @brief Bytes that mem_swap keeps on the stack
++ *
++ * Two regions of up to this size are exchanged through it, by memcpy; larger
++ * ones byte by byte, which is slower. A program whose elements are larger may
++ * define more before it includes this header, and one with small stacks less;
++ * the sorts, algo_reverse and the priority queue swap with it. Default: 64.
+  */
+ #ifndef CANON_MEM_SWAP_MAX
+-    #define CANON_MEM_SWAP_MAX ((usize)256)
++    #define CANON_MEM_SWAP_MAX ((usize)64)
+ #endif
+
+ /* ════════════════════════════════════════════════════════════════════════════
+@@ -832,18 +833,17 @@
+ }
+
+ /**
+- * @brief Swaps the contents of two non-overlapping regions (stack buffer)
++ * @brief Swaps the contents of two non-overlapping regions of any size
+  *
+  * No-op if a or b is NULL, or size == 0.
+- * For size > CANON_MEM_SWAP_MAX, use mem_swap_buf().
+- *
+- * @pre size <= CANON_MEM_SWAP_MAX
++ * Up to CANON_MEM_SWAP_MAX bytes through a buffer on the stack, more byte by
++ * byte; mem_swap_buf() swaps large regions faster, with a buffer of yours.
++ *
+  * @pre a and b must not overlap
+  */
+ /*@
+   requires a == \null || b == \null || size == 0 ||
+-           (size <= CANON_MEM_SWAP_MAX &&
+-            mem_valid_write(a, (integer)size) &&
++           (mem_valid_write(a, (integer)size) &&
+             mem_valid_write(b, (integer)size));
+   requires a == \null || b == \null || size == 0 ||
+            !regions_overlap((char *)a, (char *)b, (integer)size);
+@@ -866,13 +866,31 @@
+ static inline void mem_swap(void* a, void* b, usize size) {
+     u8 tmp[CANON_MEM_SWAP_MAX];
+     if (!a || !b || (size == 0u)) { return; }
+-    require_msg(size <= CANON_MEM_SWAP_MAX,
+-                "mem_swap: size exceeds CANON_MEM_SWAP_MAX — use mem_swap_buf");
+     require_msg(!mem_regions_overlap(a, b, size),
+                 "mem_swap: regions overlap");
+-    (void)memcpy(tmp, a,   size);
+-    (void)memcpy(a,   b,   size);
+-    (void)memcpy(b,   tmp, size);
++    if (size <= CANON_MEM_SWAP_MAX) {
++        (void)memcpy(tmp, a,   size);
++        (void)memcpy(a,   b,   size);
++        (void)memcpy(b,   tmp, size);
++    } else {
++        /* by char, in which the contract speaks of the bytes */
++        char* x = (char*)a;
++        char* y = (char*)b;
++        /*@
++          loop invariant 0 <= k <= size;
++          loop invariant went_x: \forall integer m; 0 <= m < k ==> x[m] == \at(y[m], LoopEntry);
++          loop invariant went_y: \forall integer m; 0 <= m < k ==> y[m] == \at(x[m], LoopEntry);
++          loop invariant x_rest: \forall integer m; k <= m < size ==> x[m] == \at(x[m], LoopEntry);
++          loop invariant y_rest: \forall integer m; k <= m < size ==> y[m] == \at(y[m], LoopEntry);
++          loop assigns k, x[0 .. size - 1], y[0 .. size - 1];
++          loop variant size - k;
++        */
++        for (usize k = 0u; k < size; k++) {
++            const char t = x[k];
++            x[k] = y[k];
++            y[k] = t;
++        }
++    }
+ }
+
+ /**
+diff --git a/core/primitives/compare.h b/core/primitives/compare.h
+--- a/core/primitives/compare.h
++++ b/core/primitives/compare.h
+@@ -218,6 +218,46 @@
+          algo_order(cmp, algo_at(base, i, size), (char*)key, (char*)ctx) <= 0);
+  */
+
++/*@ axiomatic AlgoSorting {
++      type algo_elem;
++      logic algo_elem algo_value{L}(char* at, integer size) reads at[0 .. size - 1];
++      axiom algo_value_reads{L1, L2}: \forall char* a, char* b, integer size;
++        algo_copied{L1, L2}(a, b, size) ==> algo_value{L2}(b, size) == algo_value{L1}(a, size);
++      axiom algo_any_size_some: algo_any_size > 0;
++      logic integer algo_rank(algo_cmp_fn cmp, algo_elem a, algo_elem b, char* ctx);
++      axiom algo_order_rank{L}: \forall algo_cmp_fn cmp, char* a, char* b, char* ctx;
++        algo_order{L}(cmp, a, b, ctx) ==
++        algo_rank(cmp, algo_value{L}(a, algo_any_size), algo_value{L}(b, algo_any_size), ctx);
++      axiom algo_rank_turned: \forall algo_cmp_fn cmp, algo_elem a, algo_elem b, char* ctx;
++        algo_rank(cmp, a, b, ctx) > 0 ==> algo_rank(cmp, b, a, ctx) <= 0;
++    }
++    // the value of the j-th element
++    logic algo_elem algo_nth{L}(char* base, integer j, integer size) = algo_value{L}(algo_at(base, j, size), size);
++    // 1 where an element has the value, 0 where it has not
++    logic integer algo_one(algo_elem a, algo_elem v) = a == v ? 1 : 0;
++    axiomatic AlgoCounting {
++      // how many of the first n elements have the value
++      logic integer algo_tally{L}(char* base, integer n, integer size, algo_elem v) reads base[0 .. n * size - 1];
++      axiom algo_tally_none{L}: \forall char* base, integer size, algo_elem v; algo_tally{L}(base, 0, size, v) == 0;
++      axiom algo_tally_next{L}: \forall char* base, integer n, size, algo_elem v; 0 <= n ==>
++        algo_tally{L}(base, n + 1, size, v) == algo_tally{L}(base, n, size, v) + algo_one(algo_nth{L}(base, n, size), v);
++    }
++    // and of elements lo to hi - 1
++    logic integer algo_count{L}(char* base, integer lo, integer hi, integer size, algo_elem v) =
++      algo_tally{L}(base, hi, size, v) - algo_tally{L}(base, lo, size, v);
++    // elements lo to hi - 1 have the values they had in the first state
++    predicate algo_held{L1, L2}(char* base, integer lo, integer hi, integer size) =
++      \forall integer j; lo <= j < hi ==> algo_nth{L2}(base, j, size) == algo_nth{L1}(base, j, size);
++    // they are those of the first state, each as many times, in any order
++    predicate algo_shuffled{L1, L2}(char* base, integer lo, integer hi, integer size) =
++      \forall algo_elem v; algo_count{L2}(base, lo, hi, size, v) == algo_count{L1}(base, lo, hi, size, v);
++    // what an order asks of a comparator: where one element does not come before another, the other does not
++    // come after it; and of three, the first does not come after the last where neither step goes back
++    predicate algo_orders(algo_cmp_fn cmp, char* ctx) =
++      (\forall algo_elem a, b; algo_rank(cmp, a, b, ctx) >= 0 ==> algo_rank(cmp, b, a, ctx) <= 0) &&
++      (\forall algo_elem a, b, c; algo_rank(cmp, a, b, ctx) <= 0 && algo_rank(cmp, b, c, ctx) <= 0 ==> algo_rank(cmp, a, c, ctx) <= 0);
++ */
++
+ /* The callbacks the proofs of algo/ are for (the nine drivers of its modules,
+  * VERIFY-370): any that write nothing and answer what algo_matches and
+  * algo_order say. Frama-C alone reads these two declarations; no code calls
+diff --git a/data/priority_queue.h b/data/priority_queue.h
+--- a/data/priority_queue.h
++++ b/data/priority_queue.h
+@@ -431,57 +431,36 @@
+    ════════════════════════════════════════════════════════════════════════════ */
+
+
+-/** @brief Returns index of parent node — @pre i > 0 */
+ /* ════════════════════════════════════════════════════════════════════════════
+- * ACSL: structural invariant and scope (VERIFY-022, commit 7 — runs 1-6 at CI #1282-#1288 scored, see the job)
+- *
+- * WHAT IS CLAIMED: the STRUCTURAL invariant only. A queue is well-formed when
+- * its buffer is valid for capacity*elem_size bytes, len <= capacity, and
+- * elem_size > 0. Plus exact results for the accessors, and the len arithmetic
+- * of push/pop/remove.
+- *
+- * WHAT IS NOT CLAIMED, AND CANNOT BE: HEAP ORDER. pq_sift_up_ and
+- * pq_sift_down_ decide every swap by calling pq->cmp(a, b, ctx) — an indirect
+- * call through a CALLER-SUPPLIED function pointer. WP reasons about an
+- * indirect call only through a `calls` clause that enumerates its possible
+- * targets (it says so in the run-0 log: "no 'calls' specification ...
+- * Assuming that they can call 'pq_sift_down_'"), and `\valid_function` is
+- * unimplemented. The base layer's comparator is any function the caller
+- * chooses, so no finite target list exists to write; without one WP treats
+- * the call as an unknown callee — possibly non-terminating, assigning
+- * everything, possibly recursive. "parent <= child" is therefore a statement
+- * about an uninterpreted function, and asserting it would be asserting
+- * something the prover cannot connect to the code. (The DEFINE_PRIORITY_QUEUE
+- * typed wrappers DO have an enumerable comparator set — the algo_cmp_* family
+- * — so a `calls` clause is writable for them; that is a separate, later pass
+- * and does not lift the ceiling on the base layer.)
+- *
+- * This is not a timeout and no budget touches it. It is the same ceiling that
+- * leaves the run-time checks on option's and result's combinator pointers
+- * unproved (6 per instantiation at their home units since VERIFY-039 G11;
+- * before it their dispatch residuals were 32 and 28, the rest coming from
+- * contracts that claimed, where the pointer is called, what an unknown
+- * callee need not satisfy), met here for the first time in a container
+- * whose CORRECTNESS ARGUMENT depends on it — vec and deque are ordered by
+- * insertion, so their specs never needed the comparator.
+- * A priority queue's whole point is the ordering, and the ordering is the part
+- * that cannot be specified.
+- *
+- * Recorded as a specification-strength ceiling, VERIFY-020 F4 family, declared
+- * before the run rather than discovered in the residual count.
+- *
+- * COMMIT 5 UPDATE. The FRAME half of this ceiling -- "WP treats the call as
+- * an unknown callee, assigning everything" -- is closed for the verified
+- * configuration by pq_cmp_ (see its banner): a `calls` clause over the 24
+- * proved built-in comparators makes the call's purity a theorem. The ORDER
+- * half stands: the built-ins ensure only -1 <= \result <= 1, so "parent <=
+- * child" is still not statable. What changed is that WP now knows the queue
+- * is intact after a comparison; it still knows nothing about which way the
+- * comparison went.
+- *
+- * CBMC checks the heap order instead, for any comparator, on up to seven
+- * elements (tools/cbmc/pq_order.c, VERIFY-416); and the tests, that each pop
+- * sequence ascends, also by the byte-wise swap over CANON_MEM_SWAP_MAX.
++ * ACSL: what the contracts claim (VERIFY-022, VERIFY-427)
++ *
++ * A queue is well-formed when its buffer is valid for capacity*elem_size
++ * bytes, len <= capacity, and elem_size > 0 (pq_wf): every call keeps it so.
++ * The accessors' results are exact, and so is what a call does to len. And
++ * two things more, which are what a queue is for:
++ *
++ *   The order (pq_heap). No element comes before the one above it, in the
++ *   order that the comparator gives. pq_heapify makes it so, and push, pop and
++ *   remove leave it so; from it follows that no element comes before the front.
++ *
++ *   The elements (algo_count). Each value is there as many times as before,
++ *   but for the one that was pushed, popped or removed.
++ *
++ * The comparator is any function that writes nothing and answers by the bytes
++ * of the two elements and by its context, which nothing here writes: compare.h's
++ * algo_any_cmp stands for it. The order is claimed of one that is an order
++ * (algo_orders), as compare.h asks of every comparator and as its own 24 are
++ * proved to be (VERIFY-084). With another, the elements are kept all the same.
++ *
++ * Both are said to WP alone, by CANON_WP_SAYS_ (compare.h): the driver
++ * vmacros/vdrivers/priority_queue_verify.h defines CANON_WP_ALGO. Eva and the
++ * others read the rest. Until VERIFY-427 the proof was for compare.h's 24
++ * comparators, and this place said that the order cannot be specified: it was
++ * the way of saying it that was missing. What the queue does is the same.
++ *
++ * CBMC checks the order too, for any comparator, on up to seven elements
++ * (tools/cbmc/pq_order.c, VERIFY-416); and the tests, that each pop sequence
++ * ascends, elements of more than CANON_MEM_SWAP_MAX bytes among them.
+  * ════════════════════════════════════════════════════════════════════════════ */
+ #ifdef __FRAMAC__
+ /*@
+@@ -491,63 +470,12 @@
+   // in its requires, and that copy lagged pq_wf in commits 3 AND 4 (the
+   // overflow bound, then \separated), regressing heapify 0 -> 4 -> 5. One
+   // definition, two names; heapify requires pq_wf_buf and ensures pq_wf.
+-  // VERIFIED CONFIGURATION: the comparator is one of compare.h's 24 built-ins.
+-  // Every one of them is proved (VERIFY-005, 208/208, zero residuals) with
+-  // `assigns \nothing`, byte-form validity requires, and -1 <= \result <= 1.
+-  // Restricting the proof to them lets pq_cmp_'s frame be a THEOREM rather
+-  // than a trusted axiom. A caller-supplied comparator is OUTSIDE this
+-  // configuration: the C code accepts it, the proof does not cover it. That
+-  // is the lifetime.h shape -- "verified at level 4 only" -- not the diag.h
+-  // trusted-axiom shape, and it is the stronger of the two.
+-  predicate pq_cmp_builtin(PriorityQueue* pq) =
+-       pq->cmp == algo_cmp_u8
+-    || pq->cmp == algo_cmp_u8_desc
+-    || pq->cmp == algo_cmp_u16
+-    || pq->cmp == algo_cmp_u16_desc
+-    || pq->cmp == algo_cmp_u32
+-    || pq->cmp == algo_cmp_u32_desc
+-    || pq->cmp == algo_cmp_u64
+-    || pq->cmp == algo_cmp_u64_desc
+-    || pq->cmp == algo_cmp_i8
+-    || pq->cmp == algo_cmp_i8_desc
+-    || pq->cmp == algo_cmp_i16
+-    || pq->cmp == algo_cmp_i16_desc
+-    || pq->cmp == algo_cmp_i32
+-    || pq->cmp == algo_cmp_i32_desc
+-    || pq->cmp == algo_cmp_i64
+-    || pq->cmp == algo_cmp_i64_desc
+-    || pq->cmp == algo_cmp_usize
+-    || pq->cmp == algo_cmp_usize_desc
+-    || pq->cmp == algo_cmp_isize
+-    || pq->cmp == algo_cmp_isize_desc
+-    || pq->cmp == algo_cmp_f32
+-    || pq->cmp == algo_cmp_f32_desc
+-    || pq->cmp == algo_cmp_f64
+-    || pq->cmp == algo_cmp_f64_desc;
+-
+-  // Each built-in reads sizeof(T) bytes through a and b; the element must be
+-  // at least that wide, or the comparator's own requires cannot be met.
+-  predicate pq_cmp_fits(PriorityQueue* pq) =
+-       ((pq->cmp == algo_cmp_u8 || pq->cmp == algo_cmp_u8_desc) ==> pq->elem_size >= sizeof(u8))
+-    && ((pq->cmp == algo_cmp_u16 || pq->cmp == algo_cmp_u16_desc) ==> pq->elem_size >= sizeof(u16))
+-    && ((pq->cmp == algo_cmp_u32 || pq->cmp == algo_cmp_u32_desc) ==> pq->elem_size >= sizeof(u32))
+-    && ((pq->cmp == algo_cmp_u64 || pq->cmp == algo_cmp_u64_desc) ==> pq->elem_size >= sizeof(u64))
+-    && ((pq->cmp == algo_cmp_i8 || pq->cmp == algo_cmp_i8_desc) ==> pq->elem_size >= sizeof(i8))
+-    && ((pq->cmp == algo_cmp_i16 || pq->cmp == algo_cmp_i16_desc) ==> pq->elem_size >= sizeof(i16))
+-    && ((pq->cmp == algo_cmp_i32 || pq->cmp == algo_cmp_i32_desc) ==> pq->elem_size >= sizeof(i32))
+-    && ((pq->cmp == algo_cmp_i64 || pq->cmp == algo_cmp_i64_desc) ==> pq->elem_size >= sizeof(i64))
+-    && ((pq->cmp == algo_cmp_usize || pq->cmp == algo_cmp_usize_desc) ==> pq->elem_size >= sizeof(usize))
+-    && ((pq->cmp == algo_cmp_isize || pq->cmp == algo_cmp_isize_desc) ==> pq->elem_size >= sizeof(isize))
+-    && ((pq->cmp == algo_cmp_f32 || pq->cmp == algo_cmp_f32_desc) ==> pq->elem_size >= sizeof(f32))
+-    && ((pq->cmp == algo_cmp_f64 || pq->cmp == algo_cmp_f64_desc) ==> pq->elem_size >= sizeof(f64));
+-
+   predicate pq_wf_buf(PriorityQueue* pq) =
+        \valid(pq)
+     && pq->elem_size > 0
+     && pq->capacity  > 0
+-    && pq->cmp != \null
+-    && pq_cmp_builtin(pq)
+-    && pq_cmp_fits(pq)
++    && CANON_WP_CMP_IS_(pq->cmp)
++    && CANON_WP_SAYS_(pq->elem_size == algo_any_size)
+     // commit 6, FINDING F-WRAP: pq_left_child_/pq_right_child_ compute 2*i+1
+     // and 2*i+2 in usize with NO guard. For elem_size == 1 a queue with
+     // capacity > 2^63 - 1 makes 2*idx+1 wrap, and `left < pq->len` then reads
+@@ -595,9 +523,8 @@
+        \valid_read(pq)
+     && pq->elem_size > 0
+     && pq->capacity  > 0
+-    && pq->cmp != \null
+-    && pq_cmp_builtin(pq)
+-    && pq_cmp_fits(pq)
++    && CANON_WP_CMP_IS_(pq->cmp)
++    && CANON_WP_SAYS_(pq->elem_size == algo_any_size)
+     && pq->capacity <= (CANON_USIZE_MAX - 2) / 2
+     && pq->capacity <= CANON_USIZE_MAX / pq->elem_size
+     && \valid((char*)pq->data + (0 .. pq->capacity * pq->elem_size - 1))
+@@ -606,70 +533,82 @@
+
+   // The slot index i is inside the live prefix.
+   predicate pq_in_use(PriorityQueue* pq, integer i) = 0 <= i < pq->len;
++
++  logic integer pq_above(integer j) = (j - 1) / 2;
++  predicate pq_leads{L}(algo_cmp_fn cmp, char* base, integer i, integer j, integer size, char* ctx) =
++    algo_rank(cmp, algo_nth{L}(base, i, size), algo_nth{L}(base, j, size), ctx) <= 0;
++  predicate pq_from{L}(algo_cmp_fn cmp, char* base, integer lo, integer n, integer size, char* ctx) =
++    \forall integer j; 0 < j < n && lo <= pq_above(j) ==> pq_leads{L}(cmp, base, pq_above(j), j, size, ctx);
++  predicate pq_beside{L}(algo_cmp_fn cmp, char* base, integer lo, integer n, integer i, integer size, char* ctx) =
++    \forall integer j; 0 < j < n && lo <= pq_above(j) && j != i && pq_above(j) != i ==> pq_leads{L}(cmp, base, pq_above(j), j, size, ctx);
++  predicate pq_across{L}(algo_cmp_fn cmp, char* base, integer lo, integer n, integer i, integer size, char* ctx) =
++    0 < i && lo <= pq_above(i) ==> \forall integer j; i < j < n && pq_above(j) == i ==> pq_leads{L}(cmp, base, pq_above(i), j, size, ctx);
++  predicate pq_over{L}(algo_cmp_fn cmp, char* base, integer n, integer i, integer size, char* ctx) =
++    \forall integer j; i < j < n && pq_above(j) == i ==> pq_leads{L}(cmp, base, i, j, size, ctx);
++  predicate pq_under{L}(algo_cmp_fn cmp, char* base, integer lo, integer i, integer size, char* ctx) =
++    0 < i && lo <= pq_above(i) ==> pq_leads{L}(cmp, base, pq_above(i), i, size, ctx);
++  predicate pq_exchanged{L1, L2}(char* base, integer n, integer a, integer b, integer size) =
++    algo_nth{L2}(base, a, size) == algo_nth{L1}(base, b, size) && algo_nth{L2}(base, b, size) == algo_nth{L1}(base, a, size) &&
++    \forall integer j; 0 <= j < n && j != a && j != b ==> algo_nth{L2}(base, j, size) == algo_nth{L1}(base, j, size);
++  predicate pq_first_under{L}(algo_cmp_fn cmp, char* base, integer n, integer i, integer c, integer size, char* ctx) =
++    i < c < n && pq_above(c) == i && pq_leads{L}(cmp, base, c, i, size, ctx) &&
++    \forall integer j; i < j < n && pq_above(j) == i ==> pq_leads{L}(cmp, base, c, j, size, ctx);
++  // a count of the first n, taken apart at one place, and at two
++  predicate pq_count_one{L}(char* base, integer a, integer n, integer size, algo_elem v) =
++    algo_count{L}(base, 0, n, size, v) == algo_count{L}(base, 0, a, size, v) + algo_one(algo_nth{L}(base, a, size), v) + algo_count{L}(base, a + 1, n, size, v);
++  predicate pq_count_two{L}(char* base, integer a, integer b, integer n, integer size, algo_elem v) =
++    algo_count{L}(base, 0, n, size, v) == algo_count{L}(base, 0, a, size, v) + algo_one(algo_nth{L}(base, a, size), v) +
++      algo_count{L}(base, a + 1, b, size, v) + algo_one(algo_nth{L}(base, b, size), v) + algo_count{L}(base, b + 1, n, size, v);
++  // of m elements the last is the n-th: a value is there as often as before it, and once more where it has it
++  predicate pq_count_last{L}(char* base, integer n, integer m, integer size) =
++    \forall algo_elem v; algo_count{L}(base, 0, m, size, v) == algo_count{L}(base, 0, n, size, v) + algo_one(algo_nth{L}(base, n, size), v);
++  // the queue's elements are a heap in the order that its comparator gives
++  predicate pq_heap{L}(PriorityQueue* pq) =
++    pq_from{L}(\at(pq->cmp, L), \at((char*)pq->data, L), 0, \at(pq->len, L), \at(pq->elem_size, L), \at((char*)pq->ctx, L));
++  // place i alone may be out of order: what a push, a pop and a removal leave for a sift to repair
++  predicate pq_heap_but{L}(PriorityQueue* pq, integer lo, integer i) =
++    pq_beside{L}(\at(pq->cmp, L), \at((char*)pq->data, L), lo, \at(pq->len, L), i, \at(pq->elem_size, L), \at((char*)pq->ctx, L)) &&
++    pq_across{L}(\at(pq->cmp, L), \at((char*)pq->data, L), lo, \at(pq->len, L), i, \at(pq->elem_size, L), \at((char*)pq->ctx, L));
++  predicate pq_orders(PriorityQueue* pq) = algo_orders(pq->cmp, (char*)pq->ctx);
++  // and of the two halves of place i's own order: it leads those below it, and is led
++  predicate pq_leads_below{L}(PriorityQueue* pq, integer i) =
++    pq_over{L}(\at(pq->cmp, L), \at((char*)pq->data, L), \at(pq->len, L), i, \at(pq->elem_size, L), \at((char*)pq->ctx, L));
++  predicate pq_is_led{L}(PriorityQueue* pq, integer lo, integer i) =
++    pq_under{L}(\at(pq->cmp, L), \at((char*)pq->data, L), lo, i, \at(pq->elem_size, L), \at((char*)pq->ctx, L));
++  predicate pq_heap_on{L}(PriorityQueue* pq, integer lo) =
++    pq_from{L}(\at(pq->cmp, L), \at((char*)pq->data, L), lo, \at(pq->len, L), \at(pq->elem_size, L), \at((char*)pq->ctx, L));
+ */
+ #endif
+
+ /* ════════════════════════════════════════════════════════════════════════════
+  * pq_cmp_ — THE ONE PLACE THE QUEUE CALLS THE COMPARATOR.
+  *
+- * VERIFY-022 commit 5. Until now pq_sift_up_ and pq_sift_down_ called
+- * pq->cmp(...) directly at three sites. WP has no contract for an unknown
+- * callee, so from each such call onward it assumed EVERYTHING was assigned:
+- * pq->data, pq->len, pq->elem_size all unknown, and every later obligation
+- * in the function -- ptr_elem requires, pq_swap_ requires, loop invariant
+- * preservation, frames, termination -- failed regardless of its own merit.
+- * At CI #1285 that cascade was ~99 of 144 own residuals. The comparator call
+- * was an information horizon.
+- *
+- * TWO WAYS TO CLOSE IT WERE CONSIDERED, and the second was chosen:
+- *
+- *   (a) A TRUSTED AXIOM: contract this wrapper `assigns \nothing` and leave
+- *       its own goal unprovable as the permanent marker -- diag.h's stdio
+- *       axiom shape (VERIFY-017). Covers any comparator; proves nothing
+- *       about it.
+- *
+- *   (b) A VERIFIED CONFIGURATION: a `calls` clause naming compare.h's 24
+- *       built-in comparators, and a requires that pq->cmp is one of them.
+- *       All 24 are proved -- VERIFY-005, 208/208, zero residuals -- with
+- *       `assigns \nothing`, byte-form validity requires, and a bounded
+- *       result. This wrapper's frame and termination then follow from THEIR
+- *       contracts: a theorem, not an assumption. lifetime.h's shape,
+- *       "verified at level 4 only". The claim is narrower -- a caller-
+- *       supplied comparator is outside the verified configuration, though
+- *       the C code accepts it exactly as before -- and nothing is trusted.
+- *
+- * (b) is what is below. The one goal expected to remain unprovable is
+- * \valid_function(pq->cmp), unimplemented in Frama-C 29 -- the same single
+- * goal every function-pointer call in the project carries.
+- *
+- * NOT claimed: anything about the comparator's RESULT beyond -1..1. Heap
+- * order still cannot be stated here, and the runtime suite remains the
+- * evidence for ordering. This wrapper changes what WP knows about the queue
+- * AFTER a comparison, not what it knows about the comparison.
+- *
+- * Shipped code: three call sites change from pq->cmp(a, b, pq->ctx) to
+- * pq_cmp_(pq, a, b). static inline; identical machine code; no conditions
+- * added, so MC/DC's denominator does not move.
++ * WP has no contract for a function that is called through a pointer, and so
++ * takes it to write anything. pq_sift_up_ and pq_sift_down_ call the comparator
++ * here, where its contract is given: it writes nothing, and what it answers is
++ * algo_order's, a function of the two elements' bytes and of the context
++ * (compare.h). The `calls` clause names algo_any_cmp, which stands for any such
++ * comparator; the queue's invariant says that pq->cmp is one.
++ *
++ * One goal stays open, \valid_function(pq->cmp), which Frama-C 29 does not
++ * implement: every call through a pointer in the project has it.
+  * ════════════════════════════════════════════════════════════════════════════ */
+ #ifdef __FRAMAC__
+ /*@
+   requires \valid_read(pq);
+-  requires pq->cmp != \null;
+-  requires pq_cmp_builtin(pq);
+-  requires pq_cmp_fits(pq);
++  requires CANON_WP_CMP_IS_(pq->cmp);
+   requires \valid_read((char*)a + (0 .. pq->elem_size - 1));
+   requires \valid_read((char*)b + (0 .. pq->elem_size - 1));
+   assigns \nothing;
+-  ensures -1 <= \result <= 1;
++  ensures says: CANON_WP_SAYS_(\result == algo_order(pq->cmp, (char*)a, (char*)b, (char*)pq->ctx));
+ */
+ #endif
+ static inline int pq_cmp_(const PriorityQueue* pq, const void* a, const void* b) {
+-#ifdef __FRAMAC__
+-    /*@ calls algo_cmp_u8, algo_cmp_u8_desc, algo_cmp_u16, algo_cmp_u16_desc, algo_cmp_u32, algo_cmp_u32_desc, algo_cmp_u64, algo_cmp_u64_desc, algo_cmp_i8, algo_cmp_i8_desc, algo_cmp_i16, algo_cmp_i16_desc, algo_cmp_i32, algo_cmp_i32_desc, algo_cmp_i64, algo_cmp_i64_desc, algo_cmp_usize, algo_cmp_usize_desc, algo_cmp_isize, algo_cmp_isize_desc, algo_cmp_f32, algo_cmp_f32_desc, algo_cmp_f64, algo_cmp_f64_desc; */
+-#endif
++    /*@ calls algo_any_cmp; */
+     return pq->cmp(a, b, pq->ctx);
+ }
+
++/** @brief Returns index of parent node — @pre i > 0 */
+ #ifdef __FRAMAC__
+ /*@
+   requires i > 0;
+@@ -749,10 +688,8 @@
+   requires pq_in_use(pq, b);
+   assigns ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
+   ensures pq_wf(pq);
+-  // NOT claimed: that the two elements exchanged contents. Stating it needs
+-  // a ghost model of the byte ranges and is out of scope for this pass;
+-  // the runtime suite checks it, including the >256-byte path where the
+-  // whole element (pad[0] AND pad[511]) is verified to have moved.
++  ensures exchanged: CANON_WP_SAYS_(pq_exchanged{Pre, Post}((char*)pq->data, pq->len, a, b, pq->elem_size));
++  ensures kept: CANON_WP_SAYS_(algo_shuffled{Pre, Post}((char*)pq->data, 0, pq->len, pq->elem_size));
+ */
+ #endif
+ static inline void pq_swap_(borrowed(PriorityQueue*) pq, usize a, usize b) {
+@@ -761,27 +698,24 @@
+     usize es = pq->elem_size;
+     void* pa = ptr_elem(pq->data, a, es);
+     void* pb = ptr_elem(pq->data, b, es);
+-    if (es <= CANON_MEM_SWAP_MAX) {
+-        /* VERIFY-039 G21: the two slots lie es bytes or more apart. That
+-         * is the step mem_swap's no-overlap precondition needs, a product
+-         * with es that the provers did not find reliably within the job's
+-         * 120 s; WP proves each assertion as a goal of its own. */
+-        /*@ assert slots_apart_ab: a < b ==> a * es + es <= b * es; */
+-        /*@ assert slots_apart_ba: b < a ==> b * es + es <= a * es; */
+-        mem_swap(pa, pb, es);
+-    } else {
+-        /* Fallback for elements larger than mem_swap's stack buffer */
+-        unsigned char* ba = (unsigned char*)pa;
+-        unsigned char* bb = (unsigned char*)pb;
+-        /*@
+-          loop invariant 0 <= k <= es;
+-          loop assigns k, ba[0 .. es - 1], bb[0 .. es - 1];
+-          loop variant es - k;
+-        */
+-        for (usize k = 0; k < es; k++) {
+-            unsigned char t = ba[k]; ba[k] = bb[k]; bb[k] = t;
+-        }
+-    }
++    /* The two slots lie es bytes or more apart: a product with es, which WP is
++     * asked for by itself (VERIFY-039 G21). */
++    /*@ assert slots_apart_ab: a < b ==> a * es + es <= b * es; */
++    /*@ assert slots_apart_ba: b < a ==> b * es + es <= a * es; */
++    /*@ assert within: a * es + es <= pq->capacity * es && b * es + es <= pq->capacity * es; */
++    /*@ assert named: (char*)pa == algo_at(pq->data, a, es) && (char*)pb == algo_at(pq->data, b, es); */
++    mem_swap(pa, pb, es);
++    /*@ assert a_got: CANON_WP_SAYS_(algo_copied{Pre, Here}(algo_at(pq->data, b, es), algo_at(pq->data, a, es), es)); */
++    /*@ assert b_got: CANON_WP_SAYS_(algo_copied{Pre, Here}(algo_at(pq->data, a, es), algo_at(pq->data, b, es), es)); */
++    /*@ assert apart: CANON_WP_SAYS_(\forall integer j; 0 <= j && j != a && j != b ==>
++          (j * es + es <= a * es || a * es + es <= j * es) && (j * es + es <= b * es || b * es + es <= j * es)); */
++    /*@ assert rest: CANON_WP_SAYS_(\forall integer j; 0 <= j < pq->len && j != a && j != b ==>
++          algo_copied{Pre, Here}(algo_at(pq->data, j, es), algo_at(pq->data, j, es), es)); */
++    /*@ assert a_new: CANON_WP_SAYS_(algo_nth{Here}((char*)pq->data, a, es) == algo_nth{Pre}((char*)pq->data, b, es)); */
++    /*@ assert b_new: CANON_WP_SAYS_(algo_nth{Here}((char*)pq->data, b, es) == algo_nth{Pre}((char*)pq->data, a, es)); */
++    /*@ assert held: CANON_WP_SAYS_(\forall integer j; 0 <= j < pq->len && j != a && j != b ==>
++          algo_nth{Here}((char*)pq->data, j, es) == algo_nth{Pre}((char*)pq->data, j, es)); */
++    /*@ assert both: CANON_WP_SAYS_(pq_exchanged{Pre, Here}((char*)pq->data, pq->len, a, b, es)); */
+ }
+
+ /**
+@@ -797,9 +731,10 @@
+   requires i < pq->len;
+   assigns ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
+   ensures pq_wf(pq);
+-  // NOT claimed: heap order. Every swap decision here is pq->cmp(...), an
+-  // indirect call through a caller-supplied pointer that WP cannot
+-  // interpret. See the scope block above pq_parent_.
++  // Of a heap but for place i, whose element moves up to where it is led:
++  ensures led: CANON_WP_SAYS_(pq_orders(pq) && pq_heap_but{Pre}(pq, 0, i) ==> pq_heap_but{Post}(pq, 0, i) && pq_is_led{Post}(pq, 0, i));
++  ensures heap: CANON_WP_SAYS_(pq_orders(pq) && pq_heap_but{Pre}(pq, 0, i) && pq_leads_below{Pre}(pq, i) ==> pq_heap{Post}(pq));
++  ensures kept: CANON_WP_SAYS_(algo_shuffled{Pre, Post}((char*)pq->data, 0, pq->len, pq->elem_size));
+ */
+ #endif
+ static inline void pq_sift_up_(borrowed(PriorityQueue*) pq, usize i) {
+@@ -809,6 +744,10 @@
+       loop invariant idx <= i;
+       loop invariant idx < pq->len;
+       loop invariant pq_wf(pq);
++      loop invariant but: CANON_WP_SAYS_(pq_orders(pq) && pq_heap_but{Pre}(pq, 0, i) ==> pq_heap_but{Here}(pq, 0, idx));
++      loop invariant still: CANON_WP_SAYS_(idx == i ==> algo_held{Pre, Here}((char*)pq->data, 0, pq->len, pq->elem_size));
++      loop invariant over: CANON_WP_SAYS_(idx < i && pq_orders(pq) && pq_heap_but{Pre}(pq, 0, i) ==> pq_leads_below{Here}(pq, idx));
++      loop invariant kept: CANON_WP_SAYS_(algo_shuffled{Pre, Here}((char*)pq->data, 0, pq->len, pq->elem_size));
+       loop assigns idx, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
+       loop variant idx;
+     */
+@@ -816,8 +755,16 @@
+         usize p  = pq_parent_(idx);
+         void* pe = ptr_elem(pq->data, p, pq->elem_size);
+         void* ie = ptr_elem(pq->data, idx, pq->elem_size);
+-        if (pq_cmp_(pq, pe, ie) <= 0) { break; }
++        /*@ assert named: (char*)pe == algo_at(pq->data, p, pq->elem_size) && (char*)ie == algo_at(pq->data, idx, pq->elem_size); */
++        int   c  = pq_cmp_(pq, pe, ie);
++        /*@ assert told: CANON_WP_SAYS_(c == algo_rank(pq->cmp, algo_nth{Here}((char*)pq->data, p, pq->elem_size),
++              algo_nth{Here}((char*)pq->data, idx, pq->elem_size), (char*)pq->ctx)); */
++        if (c <= 0) { break; }
++        /*@ ghost Before: ; */
+         pq_swap_(pq, p, idx);
++        /*@ assert exchanged: CANON_WP_SAYS_(pq_exchanged{Before, Here}((char*)pq->data, pq->len, p, idx, pq->elem_size)); */
++        /*@ assert kept: CANON_WP_SAYS_(algo_shuffled{Pre, Here}((char*)pq->data, 0, pq->len, pq->elem_size)); */
++        /*@ assert came: CANON_WP_SAYS_(p == pq_above(idx) && (pq_orders(pq) ==> pq_leads{Before}(pq->cmp, (char*)pq->data, idx, p, pq->elem_size, (char*)pq->ctx))); */
+         idx = p;
+     }
+ }
+@@ -837,11 +784,10 @@
+                                          // call sites (heapify, pop, remove)
+   assigns ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
+   ensures pq_wf(pq);
+-  // Termination: idx strictly increases (pq_left_child_ and pq_right_child_
+-  // both return > i) and is bounded by pq->len, so the while(true) loop
+-  // terminates. Whether WP discharges that without an explicit loop variant
+-  // is a question for run 0.
+-  // NOT claimed: heap order, same reason as pq_sift_up_.
++  // Of a heap on lo but for place i, which is led, a heap on lo: heapify
++  // knows of the places from i on alone, pop and remove of all.
++  ensures heap: CANON_WP_SAYS_(\forall integer lo; lo <= i && pq_orders(pq) && pq_heap_but{Pre}(pq, lo, i) && pq_is_led{Pre}(pq, lo, i) ==> pq_heap_on{Post}(pq, lo));
++  ensures kept: CANON_WP_SAYS_(algo_shuffled{Pre, Post}((char*)pq->data, 0, pq->len, pq->elem_size));
+ */
+ #endif
+ static inline void pq_sift_down_(borrowed(PriorityQueue*) pq, usize i) {
+@@ -851,6 +797,9 @@
+       loop invariant i <= idx;
+       loop invariant idx < pq->len;
+       loop invariant pq_wf(pq);
++      loop invariant but: CANON_WP_SAYS_(\forall integer lo; lo <= i && pq_orders(pq) && pq_heap_but{Pre}(pq, lo, i) && pq_is_led{Pre}(pq, lo, i)
++        ==> pq_heap_but{Here}(pq, lo, idx) && pq_is_led{Here}(pq, lo, idx));
++      loop invariant kept: CANON_WP_SAYS_(algo_shuffled{Pre, Here}((char*)pq->data, 0, pq->len, pq->elem_size));
+       loop assigns idx, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
+       loop variant pq->len - idx;
+     */
+@@ -861,15 +810,33 @@
+         if (left < pq->len) {
+             void* sl = ptr_elem(pq->data, smallest, pq->elem_size);
+             void* le = ptr_elem(pq->data, left,     pq->elem_size);
++            /*@ assert named: (char*)sl == algo_at(pq->data, idx, pq->elem_size) && (char*)le == algo_at(pq->data, left, pq->elem_size); */
+             if (pq_cmp_(pq, le, sl) < 0) { smallest = left; }
+         }
++        /*@ assert one: smallest == idx || (smallest == left && left < pq->len); */
++        /*@ assert least_one: CANON_WP_SAYS_(pq_orders(pq) && left < pq->len ==>
++              pq_leads{Here}(pq->cmp, (char*)pq->data, smallest, idx, pq->elem_size, (char*)pq->ctx) &&
++              pq_leads{Here}(pq->cmp, (char*)pq->data, smallest, left, pq->elem_size, (char*)pq->ctx)); */
+         if (right < pq->len) {
+             void* sl = ptr_elem(pq->data, smallest, pq->elem_size);
+             void* re = ptr_elem(pq->data, right,    pq->elem_size);
++            /*@ assert named: (char*)sl == algo_at(pq->data, smallest, pq->elem_size) && (char*)re == algo_at(pq->data, right, pq->elem_size); */
+             if (pq_cmp_(pq, re, sl) < 0) { smallest = right; }
+         }
++        /*@ assert two: smallest == idx || (smallest == left && left < pq->len) || (smallest == right && right < pq->len); */
++        /*@ assert least_two: CANON_WP_SAYS_(pq_orders(pq) && right < pq->len ==>
++              pq_leads{Here}(pq->cmp, (char*)pq->data, smallest, idx, pq->elem_size, (char*)pq->ctx) &&
++              pq_leads{Here}(pq->cmp, (char*)pq->data, smallest, left, pq->elem_size, (char*)pq->ctx) &&
++              pq_leads{Here}(pq->cmp, (char*)pq->data, smallest, right, pq->elem_size, (char*)pq->ctx)); */
++        /*@ assert below: CANON_WP_SAYS_(\forall integer j; idx < j < pq->len && pq_above(j) == idx ==> j == left || j == right); */
++        /*@ assert over: CANON_WP_SAYS_(pq_orders(pq) && smallest == idx ==> pq_leads_below{Here}(pq, idx)); */
++        /*@ assert first: CANON_WP_SAYS_(pq_orders(pq) && smallest != idx ==>
++              pq_first_under{Here}(pq->cmp, (char*)pq->data, pq->len, idx, smallest, pq->elem_size, (char*)pq->ctx)); */
+         if (smallest == idx) { break; }
++        /*@ ghost Before: ; */
+         pq_swap_(pq, idx, smallest);
++        /*@ assert exchanged: CANON_WP_SAYS_(pq_exchanged{Before, Here}((char*)pq->data, pq->len, idx, smallest, pq->elem_size)); */
++        /*@ assert kept: CANON_WP_SAYS_(algo_shuffled{Pre, Here}((char*)pq->data, 0, pq->len, pq->elem_size)); */
+         idx = smallest;
+     }
+ }
+@@ -916,43 +883,8 @@
+   requires buffer != \null;
+   requires capacity  > 0;
+   requires elem_size > 0;
+-  requires cmp != \null;
+-  requires cmp == algo_cmp_u8
+-    || cmp == algo_cmp_u8_desc
+-    || cmp == algo_cmp_u16
+-    || cmp == algo_cmp_u16_desc
+-    || cmp == algo_cmp_u32
+-    || cmp == algo_cmp_u32_desc
+-    || cmp == algo_cmp_u64
+-    || cmp == algo_cmp_u64_desc
+-    || cmp == algo_cmp_i8
+-    || cmp == algo_cmp_i8_desc
+-    || cmp == algo_cmp_i16
+-    || cmp == algo_cmp_i16_desc
+-    || cmp == algo_cmp_i32
+-    || cmp == algo_cmp_i32_desc
+-    || cmp == algo_cmp_i64
+-    || cmp == algo_cmp_i64_desc
+-    || cmp == algo_cmp_usize
+-    || cmp == algo_cmp_usize_desc
+-    || cmp == algo_cmp_isize
+-    || cmp == algo_cmp_isize_desc
+-    || cmp == algo_cmp_f32
+-    || cmp == algo_cmp_f32_desc
+-    || cmp == algo_cmp_f64
+-    || cmp == algo_cmp_f64_desc;
+-  requires ((cmp == algo_cmp_u8 || cmp == algo_cmp_u8_desc) ==> elem_size >= sizeof(u8))
+-    && ((cmp == algo_cmp_u16 || cmp == algo_cmp_u16_desc) ==> elem_size >= sizeof(u16))
+-    && ((cmp == algo_cmp_u32 || cmp == algo_cmp_u32_desc) ==> elem_size >= sizeof(u32))
+-    && ((cmp == algo_cmp_u64 || cmp == algo_cmp_u64_desc) ==> elem_size >= sizeof(u64))
+-    && ((cmp == algo_cmp_i8 || cmp == algo_cmp_i8_desc) ==> elem_size >= sizeof(i8))
+-    && ((cmp == algo_cmp_i16 || cmp == algo_cmp_i16_desc) ==> elem_size >= sizeof(i16))
+-    && ((cmp == algo_cmp_i32 || cmp == algo_cmp_i32_desc) ==> elem_size >= sizeof(i32))
+-    && ((cmp == algo_cmp_i64 || cmp == algo_cmp_i64_desc) ==> elem_size >= sizeof(i64))
+-    && ((cmp == algo_cmp_usize || cmp == algo_cmp_usize_desc) ==> elem_size >= sizeof(usize))
+-    && ((cmp == algo_cmp_isize || cmp == algo_cmp_isize_desc) ==> elem_size >= sizeof(isize))
+-    && ((cmp == algo_cmp_f32 || cmp == algo_cmp_f32_desc) ==> elem_size >= sizeof(f32))
+-    && ((cmp == algo_cmp_f64 || cmp == algo_cmp_f64_desc) ==> elem_size >= sizeof(f64));
++  requires CANON_WP_CMP_IS_(cmp);
++  requires CANON_WP_SAYS_(elem_size == algo_any_size);
+   requires capacity <= (CANON_USIZE_MAX - 2) / 2;     // F-WRAP, see pq_wf_buf
+   requires capacity <= CANON_USIZE_MAX / elem_size; // the product must not wrap;
+                                                     // pq_init checks this since
+@@ -970,6 +902,7 @@
+   ensures pq->cmp       == cmp;
+   ensures pq->ctx       == ctx;
+   ensures pq_wf(pq);
++  ensures heap: CANON_WP_SAYS_(pq_heap{Post}(pq));
+ */
+ #endif
+ static inline void pq_init(
+@@ -1034,11 +967,10 @@
+     assigns pq->len, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
+     ensures pq->len == (len > pq->capacity ? pq->capacity : len);
+     ensures pq_wf(pq);
++    ensures heap: CANON_WP_SAYS_(pq_orders(pq) ==> pq_heap{Post}(pq));
++    ensures kept: CANON_WP_SAYS_(algo_shuffled{Pre, Post}((char*)pq->data, 0, pq->len, pq->elem_size));
+   complete behaviors;
+   disjoint behaviors;
+-  // NOT claimed: that the result is a heap. Floyd's algorithm is correct
+-  // only if pq->cmp is a strict weak order, and WP cannot interpret
+-  // pq->cmp at all. Structural claims only, as everywhere in this header.
+ */
+ #endif
+ static inline void pq_heapify(borrowed(PriorityQueue*) pq, usize len) {
+@@ -1055,11 +987,14 @@
+           loop invariant 0 <= i <= n;
+           loop invariant pq->len == n;
+           loop invariant pq_wf(pq);
++          loop invariant heap: CANON_WP_SAYS_(pq_orders(pq) ==> pq_heap_on{Here}(pq, i));
++          loop invariant kept: CANON_WP_SAYS_(algo_shuffled{Pre, Here}((char*)pq->data, 0, pq->len, pq->elem_size));
+           loop assigns i, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
+           loop variant i;
+         */
+         while (i-- > 0) {
+             pq_sift_down_(pq, i);
++            /*@ assert kept: CANON_WP_SAYS_(algo_shuffled{Pre, Here}((char*)pq->data, 0, pq->len, pq->elem_size)); */
+         }
+     }
+     pq_lifetime_restamp_(pq);
+@@ -1116,6 +1051,9 @@
+     ensures pq->len == \old(pq->len) + 1;
+     ensures pq_wf(pq);
+     ensures \result.is_ok == \true;
++    ensures heap: CANON_WP_SAYS_(pq_orders(pq) && pq_heap{Pre}(pq) ==> pq_heap{Post}(pq));
++    ensures added: CANON_WP_SAYS_(\forall algo_elem v; algo_count{Post}((char*)pq->data, 0, pq->len, pq->elem_size, v) ==
++      algo_count{Pre}((char*)pq->data, 0, \old(pq->len), pq->elem_size, v) + algo_one(algo_value{Pre}((char*)elem, pq->elem_size), v));
+   complete behaviors;
+   disjoint behaviors;
+   // Behavior-local `assigns` because the three exits differ: two guards
+@@ -1125,9 +1063,6 @@
+   // \nothing` at function level would be FALSE, which is the exact defect
+   // VERIFY-021 F1 corrected in lifetime.h. Whether WP accepts per-behavior
+   // frames cleanly here is a question for run 0.
+-  // NOT claimed: that the pushed element equals *elem afterwards, nor that
+-  // heap order is restored. The first needs a byte-range ghost model; the
+-  // second needs pq->cmp, which WP cannot interpret.
+ */
+ #endif
+ static inline result__Bool_Error pq_push_result(
+@@ -1142,8 +1077,20 @@
+     /*@ assert slot_in_buffer:
+           pq->len * pq->elem_size + pq->elem_size
+               <= pq->capacity * pq->elem_size; */
+-    mem_copy(ptr_elem(pq->data, pq->len, pq->elem_size), elem, pq->elem_size);
++    void* slot = ptr_elem(pq->data, pq->len, pq->elem_size);
++    /*@ assert named: (char*)slot == algo_at(pq->data, pq->len, pq->elem_size); */
++    mem_copy(slot, elem, pq->elem_size);
++    /*@ assert before: \forall integer j; 0 <= j < pq->len ==> j * pq->elem_size + pq->elem_size <= pq->len * pq->elem_size; */
++    /*@ assert same: CANON_WP_SAYS_(\forall integer j; 0 <= j < pq->len ==>
++          algo_copied{Pre, Here}(algo_at(pq->data, j, pq->elem_size), algo_at(pq->data, j, pq->elem_size), pq->elem_size)); */
++    /*@ assert held: CANON_WP_SAYS_(algo_held{Pre, Here}((char*)pq->data, 0, pq->len, pq->elem_size)); */
++    /*@ assert copied: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)elem, algo_at(pq->data, pq->len, pq->elem_size), pq->elem_size)); */
++    /*@ assert came: CANON_WP_SAYS_(algo_nth{Here}((char*)pq->data, pq->len, pq->elem_size) == algo_value{Pre}((char*)elem, pq->elem_size)); */
++    /*@ assert one_more: CANON_WP_SAYS_(\forall algo_elem v; algo_count{Here}((char*)pq->data, 0, pq->len + 1, pq->elem_size, v) ==
++          algo_count{Pre}((char*)pq->data, 0, pq->len, pq->elem_size, v) + algo_one(algo_value{Pre}((char*)elem, pq->elem_size), v)); */
+     pq->len++;
++    /*@ assert childless: CANON_WP_SAYS_(\forall integer j; pq->len - 1 < j < pq->len ==> \false); */
++    /*@ assert but: CANON_WP_SAYS_(pq_heap{Pre}(pq) ==> pq_heap_but{Here}(pq, 0, pq->len - 1) && pq_leads_below{Here}(pq, pq->len - 1)); */
+     pq_sift_up_(pq, pq->len - 1u);
+     pq_lifetime_restamp_(pq);
+     return result__Bool_Error_ok(true);
+@@ -1189,6 +1136,9 @@
+     ensures \result == \true;
+     ensures pq->len == \old(pq->len) - 1;
+     ensures pq_wf(pq);
++    ensures heap: CANON_WP_SAYS_(pq_orders(pq) && pq_heap{Pre}(pq) ==> pq_heap{Post}(pq));
++    ensures taken: CANON_WP_SAYS_(\forall algo_elem v; algo_count{Pre}((char*)pq->data, 0, \old(pq->len), pq->elem_size, v) ==
++      algo_count{Post}((char*)pq->data, 0, pq->len, pq->elem_size, v) + algo_one(algo_nth{Pre}((char*)pq->data, 0, pq->elem_size), v));
+   behavior nonempty_out:
+     assumes pq != \null && pq->len > 0 && out != \null;
+     requires pq_wf(pq);
+@@ -1200,6 +1150,9 @@
+         ==> ((char*)out)[k] == \old(((char*)pq->data)[k]);
+     ensures pq->len == \old(pq->len) - 1;
+     ensures pq_wf(pq);
++    ensures heap: CANON_WP_SAYS_(pq_orders(pq) && pq_heap{Pre}(pq) ==> pq_heap{Post}(pq));
++    ensures taken: CANON_WP_SAYS_(\forall algo_elem v; algo_count{Pre}((char*)pq->data, 0, \old(pq->len), pq->elem_size, v) ==
++      algo_count{Post}((char*)pq->data, 0, pq->len, pq->elem_size, v) + algo_one(algo_nth{Pre}((char*)pq->data, 0, pq->elem_size), v));
+   complete behaviors;
+   disjoint behaviors;
+   // commit 5: the class-(h) `out` frame, stated. Split on out != \null so
+@@ -1209,11 +1162,25 @@
+ static inline bool pq_pop_raw(borrowed(PriorityQueue*) pq, void* out) {
+     if (!pq || (pq->len == 0u)) { return false; }
+     if (out != NULL) { mem_copy(out, ptr_elem(pq->data, 0, pq->elem_size), pq->elem_size); }
++    /*@ assert some: 0 < pq->len; */
+     pq->len--;
++    /*@ assert one_off: pq->len + 1 == \at(pq->len, Pre); */
+     if (pq->len > 0u) {
++        /*@ assert after: \forall integer j; 0 < j < pq->len ==>
++              pq->elem_size <= j * pq->elem_size && j * pq->elem_size + pq->elem_size <= pq->len * pq->elem_size; */
++        /*@ assert untouched: CANON_WP_SAYS_(\forall integer j; 0 < j < pq->len ==>
++              algo_copied{Pre, Here}(algo_at(pq->data, j, pq->elem_size), algo_at(pq->data, j, pq->elem_size), pq->elem_size)); */
+         mem_copy(ptr_elem(pq->data, 0,       pq->elem_size),
+                  ptr_elem(pq->data, pq->len, pq->elem_size),
+                  pq->elem_size);
++        /*@ assert same: CANON_WP_SAYS_(\forall integer j; 0 < j < pq->len ==>
++              algo_copied{Pre, Here}(algo_at(pq->data, j, pq->elem_size), algo_at(pq->data, j, pq->elem_size), pq->elem_size)); */
++        /*@ assert held: CANON_WP_SAYS_(algo_held{Pre, Here}((char*)pq->data, 1, pq->len, pq->elem_size)); */
++        /*@ assert came: CANON_WP_SAYS_(algo_copied{Pre, Here}(algo_at(pq->data, pq->len, pq->elem_size), algo_at(pq->data, 0, pq->elem_size), pq->elem_size)); */
++        /*@ assert last: CANON_WP_SAYS_(algo_nth{Here}((char*)pq->data, 0, pq->elem_size) == algo_nth{Pre}((char*)pq->data, pq->len, pq->elem_size)); */
++        /*@ assert one_less: CANON_WP_SAYS_(\forall algo_elem v; algo_count{Pre}((char*)pq->data, 0, pq->len + 1, pq->elem_size, v) ==
++              algo_count{Here}((char*)pq->data, 0, pq->len, pq->elem_size, v) + algo_one(algo_nth{Pre}((char*)pq->data, 0, pq->elem_size), v)); */
++        /*@ assert but: CANON_WP_SAYS_(pq_heap{Pre}(pq) ==> pq_heap_but{Here}(pq, 0, 0) && pq_is_led{Here}(pq, 0, 0)); */
+         pq_sift_down_(pq, 0);
+     }
+     pq_lifetime_restamp_(pq);
+@@ -1297,6 +1264,9 @@
+     ensures pq->len == \old(pq->len) - 1;
+     ensures pq_wf(pq);
+     ensures \result.is_ok == \true;
++    ensures heap: CANON_WP_SAYS_(pq_orders(pq) && pq_heap{Pre}(pq) ==> pq_heap{Post}(pq));
++    ensures taken: CANON_WP_SAYS_(\forall algo_elem v; algo_count{Pre}((char*)pq->data, 0, \old(pq->len), pq->elem_size, v) ==
++      algo_count{Post}((char*)pq->data, 0, pq->len, pq->elem_size, v) + algo_one(algo_nth{Pre}((char*)pq->data, i, pq->elem_size), v));
+   complete behaviors;
+   disjoint behaviors;
+   // commit 5. The i == len early return and the copy-then-resift path are
+@@ -1314,10 +1284,13 @@
+ {
+     if (!pq)          { return result__Bool_Error_err(ERR_INVALID_ARG); }
+     if (i >= pq->len) { return result__Bool_Error_err(ERR_OUT_OF_RANGE); }
++    /*@ assert some: 0 < pq->len; */
+     pq->len--;
++    /*@ assert one_off: pq->len + 1 == \at(pq->len, Pre); */
+     if (i == pq->len) {
+         /* removed last element — no rearrangement, but the heap composition
+          * changed (one element gone), so prior borrows are still invalidated */
++        /*@ assert last_one: CANON_WP_SAYS_(pq_count_last{Pre}((char*)pq->data, pq->len, \at(pq->len, Pre), pq->elem_size)); */
+         pq_lifetime_restamp_(pq);
+         return result__Bool_Error_ok(true);
+     }
+@@ -1325,9 +1298,24 @@
+      * the step mem_copy's no-overlap precondition needs (see pq_swap_). */
+     /*@ assert slots_apart:
+           i * pq->elem_size + pq->elem_size <= pq->len * pq->elem_size; */
++    /*@ assert apart: \forall integer j; 0 <= j < pq->len && j != i ==>
++          (j * pq->elem_size + pq->elem_size <= i * pq->elem_size || i * pq->elem_size + pq->elem_size <= j * pq->elem_size); */
+     mem_copy(ptr_elem(pq->data, i,       pq->elem_size),
+              ptr_elem(pq->data, pq->len, pq->elem_size),
+              pq->elem_size);
++    /*@ assert same: CANON_WP_SAYS_(\forall integer j; 0 <= j < pq->len && j != i ==>
++          algo_copied{Pre, Here}(algo_at(pq->data, j, pq->elem_size), algo_at(pq->data, j, pq->elem_size), pq->elem_size)); */
++    /*@ assert held: CANON_WP_SAYS_(\forall integer j; 0 <= j < pq->len && j != i ==>
++          algo_nth{Here}((char*)pq->data, j, pq->elem_size) == algo_nth{Pre}((char*)pq->data, j, pq->elem_size)); */
++    /*@ assert came: CANON_WP_SAYS_(algo_copied{Pre, Here}(algo_at(pq->data, pq->len, pq->elem_size), algo_at(pq->data, i, pq->elem_size), pq->elem_size)); */
++    /*@ assert last: CANON_WP_SAYS_(algo_nth{Here}((char*)pq->data, i, pq->elem_size) == algo_nth{Pre}((char*)pq->data, pq->len, pq->elem_size)); */
++    /*@ assert around: CANON_WP_SAYS_(algo_held{Pre, Here}((char*)pq->data, 0, i, pq->elem_size) && algo_held{Pre, Here}((char*)pq->data, i + 1, pq->len, pq->elem_size)); */
++    /*@ assert one_less: CANON_WP_SAYS_(\forall algo_elem v; algo_count{Pre}((char*)pq->data, 0, pq->len + 1, pq->elem_size, v) ==
++          algo_count{Here}((char*)pq->data, 0, pq->len, pq->elem_size, v) + algo_one(algo_nth{Pre}((char*)pq->data, i, pq->elem_size), v)); */
++    /*@ assert was: CANON_WP_SAYS_(pq_orders(pq) && pq_heap{Pre}(pq) ==>
++          pq_beside{Pre}(pq->cmp, (char*)pq->data, 0, pq->len, i, pq->elem_size, (char*)pq->ctx) &&
++          pq_across{Pre}(pq->cmp, (char*)pq->data, 0, pq->len, i, pq->elem_size, (char*)pq->ctx)); */
++    /*@ assert but: CANON_WP_SAYS_(pq_orders(pq) && pq_heap{Pre}(pq) ==> pq_heap_but{Here}(pq, 0, i)); */
+     pq_sift_up_(pq, i);
+     pq_sift_down_(pq, i);
+     pq_lifetime_restamp_(pq);
+@@ -1366,6 +1354,7 @@
+     assigns pq->len, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
+     ensures pq->len == \old(pq->len) + 1;
+     ensures pq_wf(pq);
++    ensures heap: CANON_WP_SAYS_(pq_orders(pq) && pq_heap{Pre}(pq) ==> pq_heap{Post}(pq));
+     ensures \result == \true;
+   complete behaviors;
+   disjoint behaviors;
+@@ -1401,6 +1390,7 @@
+     ensures \result == \true;
+     ensures pq->len == \old(pq->len) - 1;
+     ensures pq_wf(pq);
++    ensures heap: CANON_WP_SAYS_(pq_orders(pq) && pq_heap{Pre}(pq) ==> pq_heap{Post}(pq));
+   behavior nonempty_out:
+     assumes pq != \null && pq->len > 0 && out != \null;
+     requires pq_wf(pq);
+@@ -1412,6 +1402,7 @@
+         ==> ((char*)out)[k] == \old(((char*)pq->data)[k]);
+     ensures pq->len == \old(pq->len) - 1;
+     ensures pq_wf(pq);
++    ensures heap: CANON_WP_SAYS_(pq_orders(pq) && pq_heap{Pre}(pq) ==> pq_heap{Post}(pq));
+   complete behaviors;
+   disjoint behaviors;
+   // commit 6: no behaviour-local `assigns \\nothing` on the reject paths. WP
+@@ -1476,6 +1467,7 @@
+     assigns pq->len, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
+     ensures pq->len == \old(pq->len) - 1;
+     ensures pq_wf(pq);
++    ensures heap: CANON_WP_SAYS_(pq_orders(pq) && pq_heap{Pre}(pq) ==> pq_heap{Post}(pq));
+     ensures \result == \true;
+   complete behaviors;
+   disjoint behaviors;
+@@ -1710,51 +1702,6 @@
+  * token-pastes to result__Bool_Error in every standard: _Bool is pasted
+  * as written.
+  */
+-#ifdef __FRAMAC__
+-/*@
+-  // For the typed wrappers: pq_cmp_builtin and pq_cmp_fits, above, said of a
+-  // comparator that no queue holds yet, and of an element's size.
+-  predicate pq_cmp_known(algo_cmp_fn cmp) =
+-       cmp == algo_cmp_u8
+-    || cmp == algo_cmp_u8_desc
+-    || cmp == algo_cmp_u16
+-    || cmp == algo_cmp_u16_desc
+-    || cmp == algo_cmp_u32
+-    || cmp == algo_cmp_u32_desc
+-    || cmp == algo_cmp_u64
+-    || cmp == algo_cmp_u64_desc
+-    || cmp == algo_cmp_i8
+-    || cmp == algo_cmp_i8_desc
+-    || cmp == algo_cmp_i16
+-    || cmp == algo_cmp_i16_desc
+-    || cmp == algo_cmp_i32
+-    || cmp == algo_cmp_i32_desc
+-    || cmp == algo_cmp_i64
+-    || cmp == algo_cmp_i64_desc
+-    || cmp == algo_cmp_usize
+-    || cmp == algo_cmp_usize_desc
+-    || cmp == algo_cmp_isize
+-    || cmp == algo_cmp_isize_desc
+-    || cmp == algo_cmp_f32
+-    || cmp == algo_cmp_f32_desc
+-    || cmp == algo_cmp_f64
+-    || cmp == algo_cmp_f64_desc;
+-
+-  predicate pq_cmp_takes(algo_cmp_fn cmp, integer size) =
+-       ((cmp == algo_cmp_u8 || cmp == algo_cmp_u8_desc) ==> size >= sizeof(u8))
+-    && ((cmp == algo_cmp_u16 || cmp == algo_cmp_u16_desc) ==> size >= sizeof(u16))
+-    && ((cmp == algo_cmp_u32 || cmp == algo_cmp_u32_desc) ==> size >= sizeof(u32))
+-    && ((cmp == algo_cmp_u64 || cmp == algo_cmp_u64_desc) ==> size >= sizeof(u64))
+-    && ((cmp == algo_cmp_i8 || cmp == algo_cmp_i8_desc) ==> size >= sizeof(i8))
+-    && ((cmp == algo_cmp_i16 || cmp == algo_cmp_i16_desc) ==> size >= sizeof(i16))
+-    && ((cmp == algo_cmp_i32 || cmp == algo_cmp_i32_desc) ==> size >= sizeof(i32))
+-    && ((cmp == algo_cmp_i64 || cmp == algo_cmp_i64_desc) ==> size >= sizeof(i64))
+-    && ((cmp == algo_cmp_usize || cmp == algo_cmp_usize_desc) ==> size >= sizeof(usize))
+-    && ((cmp == algo_cmp_isize || cmp == algo_cmp_isize_desc) ==> size >= sizeof(isize))
+-    && ((cmp == algo_cmp_f32 || cmp == algo_cmp_f32_desc) ==> size >= sizeof(f32))
+-    && ((cmp == algo_cmp_f64 || cmp == algo_cmp_f64_desc) ==> size >= sizeof(f64));
+-*/
+-#endif
+ /* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define DEFINE_PRIORITY_QUEUE(type)                                                          \
+@@ -1763,7 +1710,7 @@
+                                                                                              \
+ /** Initializes a typed priority queue over a caller-owned buffer */                         \
+ /*@ requires \valid(h) && buf != \null && cap > 0; \
+-    requires pq_cmp_known(cmp) && pq_cmp_takes(cmp, sizeof(*buf)); \
++    requires CANON_WP_CMP_IS_(cmp) && CANON_WP_SAYS_(sizeof(*buf) == algo_any_size); \
+     requires cap <= (CANON_USIZE_MAX - 2) / 2 && cap <= CANON_USIZE_MAX / sizeof(*buf); \
+     requires \valid((char*)buf + (0 .. cap * sizeof(*buf) - 1)); \
+     requires \separated(h, (char*)buf + (0 .. cap * sizeof(*buf) - 1)); \
+@@ -1784,7 +1731,8 @@
+ /*@ requires \valid(h) && pq_wf_buf(&h->_pq); \
+     assigns h->_pq.len, ((char*)h->_pq.data)[0 .. h->_pq.capacity * h->_pq.elem_size - 1]; \
+     ensures h->_pq.len == (len > h->_pq.capacity ? h->_pq.capacity : len); \
+-    ensures pq_wf(&h->_pq); */ \
++    ensures pq_wf(&h->_pq); \
++    ensures heap: CANON_WP_SAYS_(pq_orders(&h->_pq) ==> pq_heap{Post}(&h->_pq)); */ \
+ static inline void pq_##type##_heapify(borrowed(pq_##type*) h, usize len) {                 \
+     pq_heapify(&h->_pq, len);                                                                \
+ }                                                                                            \
+@@ -1803,6 +1751,7 @@
+       ensures \result.is_ok == \true; \
+       ensures h->_pq.len == \old(h->_pq.len) + 1; \
+       ensures pq_wf(&h->_pq); \
++      ensures heap: CANON_WP_SAYS_(pq_orders(&h->_pq) && pq_heap{Pre}(&h->_pq) ==> pq_heap{Post}(&h->_pq)); \
+     complete behaviors; \
+     disjoint behaviors; */ \
+ static inline result__Bool_Error pq_##type##_push_result(                                    \
+@@ -1825,6 +1774,7 @@
+       ensures \result.has_value == \true; \
+       ensures h->_pq.len == \old(h->_pq.len) - 1; \
+       ensures pq_wf(&h->_pq); \
++      ensures heap: CANON_WP_SAYS_(pq_orders(&h->_pq) && pq_heap{Pre}(&h->_pq) ==> pq_heap{Post}(&h->_pq)); \
+     complete behaviors; \
+     disjoint behaviors; */ \
+ static inline MANGLE_OPTION_TYPE(type) pq_##type##_pop_option(borrowed(pq_##type*) h) {     \
+@@ -1866,6 +1816,7 @@
+       ensures \result.is_ok == \true; \
+       ensures h->_pq.len == \old(h->_pq.len) - 1; \
+       ensures pq_wf(&h->_pq); \
++      ensures heap: CANON_WP_SAYS_(pq_orders(&h->_pq) && pq_heap{Pre}(&h->_pq) ==> pq_heap{Post}(&h->_pq)); \
+     complete behaviors; \
+     disjoint behaviors; */ \
+ static inline result__Bool_Error pq_##type##_remove_at_result(                              \
+@@ -1888,6 +1839,7 @@
+       ensures \result == \true; \
+       ensures h->_pq.len == \old(h->_pq.len) + 1; \
+       ensures pq_wf(&h->_pq); \
++      ensures heap: CANON_WP_SAYS_(pq_orders(&h->_pq) && pq_heap{Pre}(&h->_pq) ==> pq_heap{Post}(&h->_pq)); \
+     complete behaviors; \
+     disjoint behaviors; */ \
+ static inline bool pq_##type##_push(borrowed(pq_##type*) h, type val) {                     \
+@@ -1910,6 +1862,7 @@
+           ==> ((char*)out)[k] == \old(((char*)h->_pq.data)[k]); \
+       ensures h->_pq.len == \old(h->_pq.len) - 1; \
+       ensures pq_wf(&h->_pq); \
++      ensures heap: CANON_WP_SAYS_(pq_orders(&h->_pq) && pq_heap{Pre}(&h->_pq) ==> pq_heap{Post}(&h->_pq)); \
+     complete behaviors; \
+     disjoint behaviors; */ \
+ static inline bool pq_##type##_pop(borrowed(pq_##type*) h, type* out) {                   \
+@@ -1945,6 +1898,7 @@
+       ensures \result == \true; \
+       ensures h->_pq.len == \old(h->_pq.len) - 1; \
+       ensures pq_wf(&h->_pq); \
++      ensures heap: CANON_WP_SAYS_(pq_orders(&h->_pq) && pq_heap{Pre}(&h->_pq) ==> pq_heap{Post}(&h->_pq)); \
+     complete behaviors; \
+     disjoint behaviors; */ \
+ static inline bool pq_##type##_remove_at(borrowed(pq_##type*) h, usize i) {                 \
+diff --git a/vmacros/vdrivers/algo_sorted_lemmas.h b/vmacros/vdrivers/algo_sorted_lemmas.h
+--- a/vmacros/vdrivers/algo_sorted_lemmas.h
++++ b/vmacros/vdrivers/algo_sorted_lemmas.h
+@@ -1,26 +1,12 @@
+ /* algo_sorted_lemmas.h -- elements in order, and each as many times as before,
+  * for sort's driver. The predicates are sort_impl.h's; every lemma is proved.
+  */
+-/* Equal elements are counted alike, whatever else changed. By induction on how
+- * many, which the provers do not find: algo_counted_verify.h proves it, by a
+- * loop, without this axiom. */
+-/*@ axiomatic AlgoCountedAlike {
+-      axiom algo_count_reads{L1, L2}: \forall char* a, char* b, integer x, xe, y, ye, size, algo_elem v;
+-        0 <= x <= xe && 0 <= y && xe - x == ye - y &&
+-        (\forall integer j; y <= j < ye ==> algo_nth{L2}(b, j, size) == algo_nth{L1}(a, j - y + x, size)) ==>
+-        algo_count{L2}(b, y, ye, size, v) == algo_count{L1}(a, x, xe, size, v);
+-    } */
++#include "vmacros/vdrivers/algo_count_lemmas.h"
+ /*@ // where elements lie, in bytes: by a name, which the provers find, where a product they find only as it is written
+     lemma algo_within_of: \forall integer lo, i, hi, size; lo <= i < hi && 0 < size ==> algo_within(lo, i, hi, size);
+     lemma algo_between_of: \forall integer lo, i, j, hi, size; lo <= i && j <= hi && 0 <= size ==> algo_between(lo, i, j, hi, size);
+  */
+ /*@
+-    // a count: none of no elements, one more or as many with the next, and of two runs side by side the sum
+-    lemma algo_count_none{L}: \forall char* base, integer lo, size, algo_elem v; algo_count{L}(base, lo, lo, size, v) == 0;
+-    lemma algo_count_next{L}: \forall char* base, integer lo, hi, size, algo_elem v; 0 <= hi ==>
+-      algo_count{L}(base, lo, hi + 1, size, v) == algo_count{L}(base, lo, hi, size, v) + algo_one(algo_nth{L}(base, hi, size), v);
+-    lemma algo_count_sum{L}: \forall char* base, integer lo, mid, hi, size, algo_elem v;
+-      algo_count{L}(base, lo, hi, size, v) == algo_count{L}(base, lo, mid, size, v) + algo_count{L}(base, mid, hi, size, v);
+     lemma algo_still_run{L1, L2}: \forall char* base, integer from, to, t, m;
+       algo_still{L1, L2}(base, from, to) && from <= t && t + m <= to ==>
+       algo_place(base + t, base, t) && algo_copied{L1, L2}(base + t, base + t, m);
+@@ -47,9 +33,6 @@
+ /*@ lemma algo_held_bytes{L1, L2}: \forall char* base, integer lo, hi, size;
+       0 < size && algo_unchanged{L1, L2}(base, lo * size, hi * size) ==>
+       algo_held{L1, L2}(base, lo, hi, size);
+-    lemma algo_count_held{L1, L2}: \forall char* base, integer lo, hi, size, algo_elem v;
+-      0 <= lo <= hi && algo_held{L1, L2}(base, lo, hi, size) ==>
+-      algo_count{L2}(base, lo, hi, size, v) == algo_count{L1}(base, lo, hi, size, v);
+     lemma algo_count_pair{L}: \forall char* base, integer lo, j, hi, size, algo_elem v;
+       0 <= lo < j < hi ==> algo_count_parts{L}(base, lo, j, hi, size, v);
+     // two neighbours exchanged
+@@ -59,9 +42,6 @@
+       algo_nth{L2}(base, j - 1, size) == algo_nth{L1}(base, j, size) &&
+       algo_nth{L2}(base, j, size) == algo_nth{L1}(base, j - 1, size) ==>
+       algo_count{L2}(base, lo, hi, size, v) == algo_count{L1}(base, lo, hi, size, v);
+-    lemma algo_shuffled_then{L1, L2, L3}: \forall char* base, integer lo, hi, size;
+-      algo_shuffled{L1, L2}(base, lo, hi, size) && algo_shuffled{L2, L3}(base, lo, hi, size) ==>
+-      algo_shuffled{L1, L3}(base, lo, hi, size);
+     // a run of elements copied: its bytes in runs of any size, then element by element
+     lemma algo_carried_of{L1, L2}: \forall char* a, char* b, char* q, integer y, n;
+       algo_place(q, b, y) && algo_copied{L1, L2}(a, q, n) ==> algo_carried{L1, L2}(a, b, y, n);
+diff --git a/vmacros/vdrivers/pq_cc_experiment.h b/vmacros/vdrivers/pq_cc_experiment.h
+--- a/vmacros/vdrivers/pq_cc_experiment.h
++++ b/vmacros/vdrivers/pq_cc_experiment.h
+@@ -1,3 +1,8 @@
++/* The typed priority queue, at int. The comparator is any that writes nothing
++ * (compare.h), and the heap's order is claimed as the queue's own functions
++ * claim it (VERIFY-427). */
++#define CANON_WP_ALGO
++
+ #include "semantics/option/option_defn.h"
+ DEFINE_OPTION_STRUCT(int)
+ DEFINE_OPTION_FUNCTIONS(static inline, int)
+diff --git a/vmacros/vdrivers/algo_count_lemmas.h b/vmacros/vdrivers/algo_count_lemmas.h
+new file mode 100644
+--- /dev/null
++++ b/vmacros/vdrivers/algo_count_lemmas.h
+@@ -0,0 +1,27 @@
++/* algo_count_lemmas.h -- how often a value is there among elements, for the
++ * drivers of the sort and of the priority queue. The predicates are compare.h's;
++ * every lemma is proved.
++ */
++/* Equal elements are counted alike, whatever else changed. By induction on how
++ * many, which the provers do not find: algo_counted_verify.h proves it, by a
++ * loop, without this axiom. */
++/*@ axiomatic AlgoCountedAlike {
++      axiom algo_count_reads{L1, L2}: \forall char* a, char* b, integer x, xe, y, ye, size, algo_elem v;
++        0 <= x <= xe && 0 <= y && xe - x == ye - y &&
++        (\forall integer j; y <= j < ye ==> algo_nth{L2}(b, j, size) == algo_nth{L1}(a, j - y + x, size)) ==>
++        algo_count{L2}(b, y, ye, size, v) == algo_count{L1}(a, x, xe, size, v);
++    } */
++/*@
++    // a count: none of no elements, one more or as many with the next, and of two runs side by side the sum
++    lemma algo_count_none{L}: \forall char* base, integer lo, size, algo_elem v; algo_count{L}(base, lo, lo, size, v) == 0;
++    lemma algo_count_next{L}: \forall char* base, integer lo, hi, size, algo_elem v; 0 <= hi ==>
++      algo_count{L}(base, lo, hi + 1, size, v) == algo_count{L}(base, lo, hi, size, v) + algo_one(algo_nth{L}(base, hi, size), v);
++    lemma algo_count_sum{L}: \forall char* base, integer lo, mid, hi, size, algo_elem v;
++      algo_count{L}(base, lo, hi, size, v) == algo_count{L}(base, lo, mid, size, v) + algo_count{L}(base, mid, hi, size, v);
++    lemma algo_count_held{L1, L2}: \forall char* base, integer lo, hi, size, algo_elem v;
++      0 <= lo <= hi && algo_held{L1, L2}(base, lo, hi, size) ==>
++      algo_count{L2}(base, lo, hi, size, v) == algo_count{L1}(base, lo, hi, size, v);
++    lemma algo_shuffled_then{L1, L2, L3}: \forall char* base, integer lo, hi, size;
++      algo_shuffled{L1, L2}(base, lo, hi, size) && algo_shuffled{L2, L3}(base, lo, hi, size) ==>
++      algo_shuffled{L1, L3}(base, lo, hi, size);
++ */
+diff --git a/vmacros/vdrivers/priority_queue_callers_verify.h b/vmacros/vdrivers/priority_queue_callers_verify.h
+new file mode 100644
+--- /dev/null
++++ b/vmacros/vdrivers/priority_queue_callers_verify.h
+@@ -0,0 +1,86 @@
++/* priority_queue_callers_verify.h -- what a program can prove of a priority
++ * queue that it uses, from the contracts alone, at any size of the queue and of
++ * its elements, and for any comparator that writes nothing and is an order.
++ */
++#include "vmacros/vdrivers/priority_queue_verify.h"
++
++/* What priority_queue_facts_verify.h proves, without these axioms. */
++/*@ axiomatic PqFacts {
++      axiom pq_front_first{L}: \forall algo_cmp_fn cmp, char* base, integer n, size, j, char* ctx;
++        algo_orders(cmp, ctx) && pq_from{L}(cmp, base, 0, n, size, ctx) && 0 <= j < n ==>
++        algo_rank(cmp, algo_nth{L}(base, 0, size), algo_nth{L}(base, j, size), ctx) <= 0;
++      axiom algo_count_some{L}: \forall char* base, integer lo, n, size, algo_elem v; 0 <= lo <= n && 0 < size ==>
++        0 <= algo_count{L}(base, lo, n, size, v);
++      axiom algo_count_there{L}: \forall char* base, integer lo, n, size, algo_elem v; 0 <= lo <= n && 0 < size &&
++        algo_count{L}(base, lo, n, size, v) > 0 ==>
++        \exists integer j; lo <= j < n && algo_nth{L}(base, j, size) == v;
++    }
++    // an element that is there is counted; and one that is counted does not come before the front
++    lemma algo_count_of{L}: \forall char* base, integer n, j, size; 0 < size && 0 <= j < n ==>
++      pq_count_one{L}(base, j, n, size, algo_nth{L}(base, j, size)) &&
++      algo_count{L}(base, 0, n, size, algo_nth{L}(base, j, size)) > 0;
++    lemma pq_front_first_of{L}: \forall algo_cmp_fn cmp, char* base, integer n, size, algo_elem v, char* ctx;
++      algo_orders(cmp, ctx) && pq_from{L}(cmp, base, 0, n, size, ctx) && 0 < size && 0 <= n &&
++      algo_count{L}(base, 0, n, size, v) > 0 ==>
++      algo_rank(cmp, algo_nth{L}(base, 0, size), v, ctx) <= 0;
++    // what a pop copies out is the front
++    lemma pq_front_copied{L1, L2}: \forall char* base, char* out, integer size;
++      algo_copied{L1, L2}(base, out, size) ==> algo_value{L2}(out, size) == algo_nth{L1}(base, 0, size);
++ */
++/*@ predicate pq_apart(PriorityQueue* pq, void* p) =
++      \valid((char*)p + (0 .. pq->elem_size - 1)) &&
++      \separated((char*)p + (0 .. pq->elem_size - 1), pq, (char*)pq->data + (0 .. pq->capacity * pq->elem_size - 1));
++ */
++
++/* What two pops give one after the other is in order. */
++/*@ requires pq_wf(pq) && pq_orders(pq) && pq_heap{Here}(pq) && 2 <= pq->len;
++    requires pq_apart(pq, a) && pq_apart(pq, b);
++    requires \separated((char*)a + (0 .. pq->elem_size - 1), (char*)b + (0 .. pq->elem_size - 1));
++    ensures in_order: algo_rank(pq->cmp, algo_value{Post}((char*)a, pq->elem_size), algo_value{Post}((char*)b, pq->elem_size), (char*)pq->ctx) <= 0;
++ */
++static void caller_pops_twice(PriorityQueue* pq, void* a, void* b)
++{
++    (void)pq_pop_raw(pq, a);
++    /*@ assert out_a: algo_copied{Pre, Here}((char*)pq->data, (char*)a, pq->elem_size); */
++    /*@ assert first: algo_value{Here}((char*)a, pq->elem_size) == algo_nth{Pre}((char*)pq->data, 0, pq->elem_size); */
++    /*@ assert there: algo_count{Here}((char*)pq->data, 0, pq->len, pq->elem_size, algo_nth{Here}((char*)pq->data, 0, pq->elem_size)) > 0; */
++    /*@ assert was: algo_count{Pre}((char*)pq->data, 0, pq->len + 1, pq->elem_size, algo_nth{Here}((char*)pq->data, 0, pq->elem_size)) > 0; */
++    /*@ assert led: algo_rank(pq->cmp, algo_nth{Pre}((char*)pq->data, 0, pq->elem_size), algo_nth{Here}((char*)pq->data, 0, pq->elem_size), (char*)pq->ctx) <= 0; */
++    /*@ ghost Second: ; */
++    (void)pq_pop_raw(pq, b);
++    /*@ assert kept: algo_copied{Second, Here}((char*)a, (char*)a, pq->elem_size); */
++    /*@ assert out_b: algo_copied{Second, Here}((char*)pq->data, (char*)b, pq->elem_size); */
++    /*@ assert second: algo_value{Here}((char*)b, pq->elem_size) == algo_nth{Second}((char*)pq->data, 0, pq->elem_size); */
++}
++
++/* What a pop gives does not come after what was pushed before it. */
++/*@ requires pq_wf(pq) && pq_orders(pq) && pq_heap{Here}(pq) && pq->len < pq->capacity;
++    requires pq_apart(pq, (void*)in) && pq_apart(pq, out);
++    requires \separated((char*)in + (0 .. pq->elem_size - 1), (char*)out + (0 .. pq->elem_size - 1));
++    ensures not_after: algo_rank(pq->cmp, algo_value{Post}((char*)out, pq->elem_size), algo_value{Pre}((char*)in, pq->elem_size), (char*)pq->ctx) <= 0;
++ */
++static void caller_pushes_and_pops(PriorityQueue* pq, const void* in, void* out)
++{
++    (void)pq_push_result(pq, in);
++    /*@ assert some: 0 <= algo_count{Pre}((char*)pq->data, 0, pq->len - 1, pq->elem_size, algo_value{Pre}((char*)in, pq->elem_size)); */
++    /*@ assert there: algo_count{Here}((char*)pq->data, 0, pq->len, pq->elem_size, algo_value{Pre}((char*)in, pq->elem_size)) > 0; */
++    /*@ assert led: algo_rank(pq->cmp, algo_nth{Here}((char*)pq->data, 0, pq->elem_size), algo_value{Pre}((char*)in, pq->elem_size), (char*)pq->ctx) <= 0; */
++    /*@ ghost Pushed: ; */
++    (void)pq_pop_raw(pq, out);
++    /*@ assert out: algo_copied{Pushed, Here}((char*)pq->data, (char*)out, pq->elem_size); */
++    /*@ assert front: algo_value{Here}((char*)out, pq->elem_size) == algo_nth{Pushed}((char*)pq->data, 0, pq->elem_size); */
++}
++
++/* The front of a queue made of elements in any order comes after none of them. */
++/*@ requires pq_wf(pq) && pq_orders(pq) && 0 < n <= pq->capacity;
++    ensures \result == (char*)pq->data;
++    ensures before_all: \forall integer j; 0 <= j < n ==>
++      algo_rank(pq->cmp, algo_nth{Post}((char*)pq->data, 0, pq->elem_size), algo_nth{Pre}((char*)pq->data, j, pq->elem_size), (char*)pq->ctx) <= 0;
++ */
++static const void* caller_heapifies(PriorityQueue* pq, usize n)
++{
++    pq_heapify(pq, n);
++    /*@ assert there: \forall integer j; 0 <= j < n ==> algo_count{Pre}((char*)pq->data, 0, n, pq->elem_size, algo_nth{Pre}((char*)pq->data, j, pq->elem_size)) > 0; */
++    /*@ assert kept: \forall integer j; 0 <= j < n ==> algo_count{Here}((char*)pq->data, 0, n, pq->elem_size, algo_nth{Pre}((char*)pq->data, j, pq->elem_size)) > 0; */
++    return pq_peek_raw(pq);
++}
+diff --git a/vmacros/vdrivers/priority_queue_facts_verify.h b/vmacros/vdrivers/priority_queue_facts_verify.h
+new file mode 100644
+--- /dev/null
++++ b/vmacros/vdrivers/priority_queue_facts_verify.h
+@@ -0,0 +1,50 @@
++/* priority_queue_facts_verify.h -- what a caller of the priority queue goes by,
++ * each fact needing an induction, which the provers do not find. Proved here by
++ * loops, in functions that nothing calls; priority_queue_callers_verify.h takes
++ * them as axioms.
++ */
++#include "vmacros/vdrivers/priority_queue_verify.h"
++
++/* No element comes before the front: place j is led by the one above it, which
++ * the front leads already. */
++/*@ requires pq_wf_read(pq) && pq_orders(pq) && pq_heap{Here}(pq);
++    assigns \nothing;
++    ensures first: \forall integer j; 0 <= j < pq->len ==>
++      pq_leads{Post}(pq->cmp, (char*)pq->data, 0, j, pq->elem_size, (char*)pq->ctx);
++ */
++static void pq_front_first_by_steps(const PriorityQueue* pq)
++{
++    if (pq->len == 0u) { return; }
++    /*@ loop invariant 1 <= j <= pq->len;
++        loop invariant first: \forall integer k; 0 <= k < j ==>
++          pq_leads{Here}(pq->cmp, (char*)pq->data, 0, k, pq->elem_size, (char*)pq->ctx);
++        loop assigns j;
++        loop variant pq->len - j;
++     */
++    for (usize j = 1u; j < pq->len; j++) {
++        /*@ assert above: 0 <= pq_above(j) < j; */
++        /*@ assert led: pq_leads{Here}(pq->cmp, (char*)pq->data, pq_above(j), j, pq->elem_size, (char*)pq->ctx); */
++    }
++}
++
++/* A count is never below 0, and a value that is counted is some element's. */
++/*@ requires 0 < size && lo <= n && n <= CANON_USIZE_MAX / size && \valid_read((char*)base + (0 .. n * size - 1));
++    assigns \nothing;
++    ensures some: \forall algo_elem v; 0 <= algo_count{Post}((char*)base, lo, n, size, v);
++    ensures there: \forall algo_elem v; algo_count{Post}((char*)base, lo, n, size, v) > 0 ==>
++      \exists integer j; lo <= j < n && algo_nth{Post}((char*)base, j, size) == v;
++ */
++static void algo_count_there_by_steps(const void* base, usize lo, usize n, usize size)
++{
++    /*@ loop invariant lo <= k <= n;
++        loop invariant some: \forall algo_elem v; 0 <= algo_count{Here}((char*)base, lo, k, size, v);
++        loop invariant there: \forall algo_elem v; algo_count{Here}((char*)base, lo, k, size, v) > 0 ==>
++          \exists integer j; lo <= j < k && algo_nth{Here}((char*)base, j, size) == v;
++        loop assigns k;
++        loop variant n - k;
++     */
++    for (usize k = lo; k < n; k++) {
++        /*@ assert next: \forall algo_elem v; algo_count{Here}((char*)base, lo, k + 1, size, v) ==
++              algo_count{Here}((char*)base, lo, k, size, v) + algo_one(algo_nth{Here}((char*)base, k, size), v); */
++    }
++}
+diff --git a/vmacros/vdrivers/priority_queue_lemmas.h b/vmacros/vdrivers/priority_queue_lemmas.h
+new file mode 100644
+--- /dev/null
++++ b/vmacros/vdrivers/priority_queue_lemmas.h
+@@ -0,0 +1,75 @@
++/* priority_queue_lemmas.h -- the steps to the priority queue's order, and to its
++ * elements' being kept, for its driver. The predicates are priority_queue.h's;
++ * every lemma is proved.
++ */
++/*@
++    // an element behind the first begins where the first ends, or later
++    lemma pq_past_first: \forall integer j, size; 0 < j && 0 < size ==> size <= j * size;
++    // the place above a place lies before it
++    lemma pq_above_in: \forall integer j; 0 < j ==> 0 <= pq_above(j) < j;
++    lemma pq_whole{L}: \forall algo_cmp_fn cmp, char* base, integer lo, n, i, size, char* ctx; 0 <= i < n &&
++      pq_beside{L}(cmp, base, lo, n, i, size, ctx) && pq_over{L}(cmp, base, n, i, size, ctx) && pq_under{L}(cmp, base, lo, i, size, ctx) ==>
++      pq_from{L}(cmp, base, lo, n, size, ctx);
++    lemma pq_parts{L}: \forall algo_cmp_fn cmp, char* base, integer lo, n, i, size, char* ctx; algo_orders(cmp, ctx) && 0 <= i < n && lo <= i &&
++      pq_from{L}(cmp, base, lo, n, size, ctx) ==>
++      pq_beside{L}(cmp, base, lo, n, i, size, ctx) && pq_across{L}(cmp, base, lo, n, i, size, ctx) &&
++      pq_over{L}(cmp, base, n, i, size, ctx) && pq_under{L}(cmp, base, lo, i, size, ctx);
++    lemma pq_up_beside{L1, L2}: \forall algo_cmp_fn cmp, char* base, integer n, i, p, size, char* ctx; algo_orders(cmp, ctx) &&
++      0 < i < n && p == pq_above(i) && pq_exchanged{L1, L2}(base, n, p, i, size) && pq_leads{L1}(cmp, base, i, p, size, ctx) &&
++      pq_beside{L1}(cmp, base, 0, n, i, size, ctx) && pq_across{L1}(cmp, base, 0, n, i, size, ctx) ==>
++      pq_beside{L2}(cmp, base, 0, n, p, size, ctx);
++    lemma pq_up_across{L1, L2}: \forall algo_cmp_fn cmp, char* base, integer n, i, p, size, char* ctx; algo_orders(cmp, ctx) &&
++      0 < i < n && p == pq_above(i) && pq_exchanged{L1, L2}(base, n, p, i, size) && pq_leads{L1}(cmp, base, i, p, size, ctx) &&
++      pq_beside{L1}(cmp, base, 0, n, i, size, ctx) ==>
++      pq_across{L2}(cmp, base, 0, n, p, size, ctx);
++    lemma pq_up_over{L1, L2}: \forall algo_cmp_fn cmp, char* base, integer n, i, p, size, char* ctx; algo_orders(cmp, ctx) &&
++      0 < i < n && p == pq_above(i) && pq_exchanged{L1, L2}(base, n, p, i, size) && pq_leads{L1}(cmp, base, i, p, size, ctx) &&
++      pq_beside{L1}(cmp, base, 0, n, i, size, ctx) ==>
++      pq_over{L2}(cmp, base, n, p, size, ctx);
++    lemma pq_down_beside{L1, L2}: \forall algo_cmp_fn cmp, char* base, integer lo, n, i, c, size, char* ctx; algo_orders(cmp, ctx) &&
++      0 <= i && lo <= i && pq_exchanged{L1, L2}(base, n, i, c, size) && pq_first_under{L1}(cmp, base, n, i, c, size, ctx) &&
++      pq_beside{L1}(cmp, base, lo, n, i, size, ctx) && pq_across{L1}(cmp, base, lo, n, i, size, ctx) ==>
++      pq_beside{L2}(cmp, base, lo, n, c, size, ctx);
++    lemma pq_down_across{L1, L2}: \forall algo_cmp_fn cmp, char* base, integer lo, n, i, c, size, char* ctx; algo_orders(cmp, ctx) &&
++      0 <= i && lo <= i && pq_exchanged{L1, L2}(base, n, i, c, size) && pq_first_under{L1}(cmp, base, n, i, c, size, ctx) &&
++      pq_beside{L1}(cmp, base, lo, n, i, size, ctx) ==>
++      pq_across{L2}(cmp, base, lo, n, c, size, ctx);
++    lemma pq_down_under{L1, L2}: \forall algo_cmp_fn cmp, char* base, integer lo, n, i, c, size, char* ctx;
++      0 <= i && lo <= i && pq_exchanged{L1, L2}(base, n, i, c, size) && pq_first_under{L1}(cmp, base, n, i, c, size, ctx) ==>
++      pq_under{L2}(cmp, base, lo, c, size, ctx);
++
++    // a count, taken apart at one place, and at two; and two places exchanged: as many as before
++    lemma pq_count_one_of{L}: \forall char* base, integer a, n, size, algo_elem v; 0 <= a < n ==> pq_count_one{L}(base, a, n, size, v);
++    lemma pq_count_two_of{L}: \forall char* base, integer a, b, n, size, algo_elem v; 0 <= a < b < n ==> pq_count_two{L}(base, a, b, n, size, v);
++    // two places exchanged: as many as before. What a count of each value is, taken apart at both places, is
++    // one fact about the elements, without a value in its name: so the provers find it where the places are named
++    logic integer pq_two_parts{L}(char* base, integer a, integer b, integer n, integer size, algo_elem v) =
++      algo_count{L}(base, 0, a, size, v) + algo_one(algo_nth{L}(base, a, size), v) + algo_count{L}(base, a + 1, b, size, v) +
++      algo_one(algo_nth{L}(base, b, size), v) + algo_count{L}(base, b + 1, n, size, v);
++    predicate pq_count_twos{L}(char* base, integer a, integer b, integer n, integer size) =
++      \forall algo_elem v; algo_count{L}(base, 0, n, size, v) == pq_two_parts{L}(base, a, b, n, size, v);
++    lemma pq_count_twos_of{L}: \forall char* base, integer a, b, n, size; 0 <= a < b < n ==> pq_count_twos{L}(base, a, b, n, size);
++    lemma pq_exchanged_turned{L1, L2}: \forall char* base, integer n, a, b, size; pq_exchanged{L1, L2}(base, n, a, b, size) ==> pq_exchanged{L1, L2}(base, n, b, a, size);
++    lemma pq_exchanged_held{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < b < n && pq_exchanged{L1, L2}(base, n, a, b, size) ==>
++      algo_held{L1, L2}(base, 0, a, size) && algo_held{L1, L2}(base, a + 1, b, size) && algo_held{L1, L2}(base, b + 1, n, size);
++    lemma pq_exchanged_counts{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < b < n && pq_exchanged{L1, L2}(base, n, a, b, size) ==>
++      algo_shuffled{L1, L2}(base, 0, a, size) && algo_shuffled{L1, L2}(base, a + 1, b, size) && algo_shuffled{L1, L2}(base, b + 1, n, size);
++    lemma pq_shuffled_by{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < b < n && pq_exchanged{L1, L2}(base, n, a, b, size) &&
++      pq_count_twos{L1}(base, a, b, n, size) && pq_count_twos{L2}(base, a, b, n, size) ==> algo_shuffled{L1, L2}(base, 0, n, size);
++    lemma pq_shuffled_less{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < b < n &&
++      pq_exchanged{L1, L2}(base, n, a, b, size) ==> algo_shuffled{L1, L2}(base, 0, n, size);
++    lemma pq_shuffled_exchanged{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < n && 0 <= b < n && a != b &&
++      pq_exchanged{L1, L2}(base, n, a, b, size) ==> algo_shuffled{L1, L2}(base, 0, n, size);
++    // of m elements the last, by itself
++    lemma pq_count_last_of{L}: \forall char* base, integer n, m, size; 0 <= n && m == n + 1 ==> pq_count_last{L}(base, n, m, size);
++    // place i given to the element behind the last: the one that was there is gone, and no other
++    lemma pq_count_moved{L1, L2}: \forall char* base, integer i, n, size, algo_elem v; 0 <= i < n &&
++      pq_count_two{L1}(base, i, n, n + 1, size, v) && pq_count_one{L2}(base, i, n, size, v) &&
++      algo_held{L1, L2}(base, 0, i, size) && algo_held{L1, L2}(base, i + 1, n, size) &&
++      algo_nth{L2}(base, i, size) == algo_nth{L1}(base, n, size) ==>
++      algo_count{L1}(base, 0, n + 1, size, v) == algo_count{L2}(base, 0, n, size, v) + algo_one(algo_nth{L1}(base, i, size), v);
++    lemma pq_count_less{L1, L2}: \forall char* base, integer i, n, size, algo_elem v; 0 <= i <= n &&
++      algo_held{L1, L2}(base, 0, i, size) && algo_held{L1, L2}(base, i + 1, n, size) &&
++      (i < n ==> algo_nth{L2}(base, i, size) == algo_nth{L1}(base, n, size)) ==>
++      algo_count{L1}(base, 0, n + 1, size, v) == algo_count{L2}(base, 0, n, size, v) + algo_one(algo_nth{L1}(base, i, size), v);
++ */
+diff --git a/vmacros/vdrivers/priority_queue_verify.h b/vmacros/vdrivers/priority_queue_verify.h
+new file mode 100644
+--- /dev/null
++++ b/vmacros/vdrivers/priority_queue_verify.h
+@@ -0,0 +1,16 @@
++/* priority_queue_verify.h -- data/priority_queue.h under WP: the unit
++ * frama-c-priority-queue (VERIFY-022), for any comparator that writes nothing
++ * since VERIFY-427. The contracts are the header's own; this file says what the
++ * comparator is, compare.h's algo_any_cmp, and brings the lemmas.
++ */
++#define CANON_WP_ALGO
++
++#include "core/primitives/compare.h"
++#include "vmacros/vdrivers/algo_lemmas.h"
++
++#include "data/priority_queue.h"
++#include "vmacros/vdrivers/algo_place_lemmas.h"
++#include "vmacros/vdrivers/algo_kept_lemmas.h"
++#include "vmacros/vdrivers/algo_reversed_lemmas.h"
++#include "vmacros/vdrivers/algo_count_lemmas.h"
++#include "vmacros/vdrivers/priority_queue_lemmas.h"

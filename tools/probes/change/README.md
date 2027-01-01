@@ -110,3 +110,11 @@ pieces; and the lemma that CI's provers left in run 10 has two more before it.
 `heap-smoke` asks for the smoke tests that `16` will run on it.
 And three of the swap in `algo/`'s sorts and in `algo_reverse`, which become the
 queue's, for reverse in a function of its own.
+
+Run 12, VERIFY-426: the two changes to come, in one diff. `mem_swap` takes two
+regions of any size, so that the sorts, `algo_reverse` and the priority queue have
+no loop of their own for a large element; two forms of the sorts, with a name of
+their own for the swap and without. And the queue's unit whole: three cases run
+its 157 functions of other headers beside its lemmas, since WP gives each lemma
+of a file to every goal of it: in VERIFY-414 the hash map's cost a goal of
+`bits.h` its only prover.

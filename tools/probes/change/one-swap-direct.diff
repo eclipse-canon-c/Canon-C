@@ -1,0 +1,175 @@
+diff --git a/algo/sort/sort_impl.h b/algo/sort/sort_impl.h
+--- a/algo/sort/sort_impl.h
++++ b/algo/sort/sort_impl.h
+@@ -204,64 +204,6 @@
+ #endif
+
+ /**
+- * @brief Swaps two elements of elem_size bytes
+- *
+- * With core/memory.h's mem_swap, which takes CANON_MEM_SWAP_MAX bytes at
+- * most: a larger element is swapped in pieces of that size.
+- *
+- * @param a         Pointer to first element (borrowed, modified in place)
+- * @param b         Pointer to second element (borrowed, modified in place)
+- * @param elem_size Size in bytes of each element (any)
+- */
+-/*@
+-    requires elem_size > 0;
+-    requires \valid((char*)a + (0 .. elem_size - 1)) && \valid((char*)b + (0 .. elem_size - 1));
+-    requires \separated((char*)a + (0 .. elem_size - 1), (char*)b + (0 .. elem_size - 1));
+-    assigns ((char*)a)[0 .. elem_size - 1], ((char*)b)[0 .. elem_size - 1];
+-    ensures to_a: algo_copied{Pre, Post}((char*)b, (char*)a, elem_size);
+-    ensures to_b: algo_copied{Pre, Post}((char*)a, (char*)b, elem_size);
+- */
+-static inline void algo_sort_swap_(void* a, void* b, usize elem_size) {
+-    u8*   x    = (u8*)a;
+-    u8*   y    = (u8*)b;
+-    usize done = 0;
+-
+-    /*@ loop invariant 0 <= done <= elem_size;
+-        loop invariant went_x: algo_copied{Pre, Here}((char*)b, (char*)a, done);
+-        loop invariant went_y: algo_copied{Pre, Here}((char*)a, (char*)b, done);
+-        loop invariant x_rest: algo_unchanged{Pre, Here}((char*)a, done, elem_size);
+-        loop invariant y_rest: algo_unchanged{Pre, Here}((char*)b, done, elem_size);
+-        loop assigns done, ((char*)a)[0 .. elem_size - 1], ((char*)b)[0 .. elem_size - 1];
+-        loop variant elem_size - done;
+-     */
+-    while (done < elem_size) {
+-        usize rest  = elem_size - done;
+-        usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
+-        /*@ assert real: x + done != \null && y + done != \null; */
+-        /*@ assert places: CANON_WP_SAYS_(algo_place((char*)(x + done), (char*)a, done) && algo_place((char*)(y + done), (char*)b, done)); */
+-        /*@ assert x_was: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(x + done), (char*)(x + done), piece)); */
+-        /*@ assert y_was: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(y + done), (char*)(y + done), piece)); */
+-        /*@ ghost Piece: ; */
+-        mem_swap(&x[done], &y[done], piece);
+-        /*@ assert x_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)a + at, (char*)a + at, n)); */
+-        /*@ assert x_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)a, done + piece, elem_size)); */
+-        /*@ assert y_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)b + at, (char*)b + at, n)); */
+-        /*@ assert y_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)b, done + piece, elem_size)); */
+-        /*@ assert x_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(y + done), (char*)(x + done), piece)); */
+-        /*@ assert y_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(x + done), (char*)(y + done), piece)); */
+-        /*@ assert x_new: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(y + done), (char*)(x + done), piece)); */
+-        /*@ assert y_new: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(x + done), (char*)(y + done), piece)); */
+-        /*@ assert x_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)a, (char*)a, done)); */
+-        /*@ assert y_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)b, (char*)b, done)); */
+-        /*@ assert x_done: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)b, (char*)a, done)); */
+-        /*@ assert y_done: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)a, (char*)b, done)); */
+-        /*@ assert x_now: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)b, (char*)a, done + piece)); */
+-        /*@ assert y_now: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)a, (char*)b, done + piece)); */
+-        done += piece;
+-    }
+-}
+-
+-/**
+  * @brief Insertion sort over index range [left, right) within base
+  *
+  * O(n²) worst case, O(n) best case on nearly-sorted input. Cache-friendly
+@@ -314,12 +256,12 @@
+             /*@ assert first: 0 <= left * elem_size <= (j - 1) * elem_size; */
+             /*@ assert next: (j - 1) * elem_size + elem_size == j * elem_size; */
+             /*@ assert last: j * elem_size + elem_size <= right * elem_size; */
+-            /*@ ghost Turn: ; */
++            /*@ assert named: (char*)a == (char*)base + (j - 1) * elem_size && (char*)b == (char*)base + j * elem_size; */
+             /*@ calls algo_any_cmp; */
+             if (cmp(a, b, ctx) <= 0) { break; }
+             /*@ assert after_it: CANON_WP_SAYS_(algo_rank(cmp, algo_nth{Here}((char*)base, j - 1, elem_size), algo_nth{Here}((char*)base, j, elem_size), (char*)ctx) > 0); */
+-            algo_sort_swap_(a, b, elem_size);
+-            /*@ assert named: (char*)a == (char*)base + (j - 1) * elem_size && (char*)b == (char*)base + j * elem_size; */
++            /*@ ghost Turn: ; */
++            mem_swap(a, b, elem_size);
+             /*@ assert first_got: CANON_WP_SAYS_(algo_copied{Turn, Here}((char*)b, (char*)a, elem_size)); */
+             /*@ assert second_got: CANON_WP_SAYS_(algo_copied{Turn, Here}((char*)a, (char*)b, elem_size)); */
+             /*@ assert first_has: CANON_WP_SAYS_(algo_value{Here}((char*)a, elem_size) == algo_value{Turn}((char*)b, elem_size)); */
+diff --git a/core/memory.h b/core/memory.h
+--- a/core/memory.h
++++ b/core/memory.h
+@@ -156,18 +156,19 @@
+ */
+
+ /* ════════════════════════════════════════════════════════════════════════════
+-   mem_swap stack-buffer limit
++   mem_swap's stack buffer
+    ════════════════════════════════════════════════════════════════════════════ */
+
+ /**
+- * @brief Maximum size (bytes) supported by mem_swap
+- *
+- * mem_swap uses a fixed-size stack buffer (no VLAs).
+- * For larger swaps use mem_swap_buf() with a caller-provided scratch buffer.
+- * Override before including this header if needed. Default: 256.
++ * @brief Bytes that mem_swap keeps on the stack
++ *
++ * Two regions of up to this size are exchanged through it, by memcpy; larger
++ * ones byte by byte, which is slower. A program whose elements are larger may
++ * define more before it includes this header, and one with small stacks less;
++ * the sorts, algo_reverse and the priority queue swap with it. Default: 64.
+  */
+ #ifndef CANON_MEM_SWAP_MAX
+-    #define CANON_MEM_SWAP_MAX ((usize)256)
++    #define CANON_MEM_SWAP_MAX ((usize)64)
+ #endif
+
+ /* ════════════════════════════════════════════════════════════════════════════
+@@ -832,18 +833,17 @@
+ }
+
+ /**
+- * @brief Swaps the contents of two non-overlapping regions (stack buffer)
++ * @brief Swaps the contents of two non-overlapping regions of any size
+  *
+  * No-op if a or b is NULL, or size == 0.
+- * For size > CANON_MEM_SWAP_MAX, use mem_swap_buf().
+- *
+- * @pre size <= CANON_MEM_SWAP_MAX
++ * Up to CANON_MEM_SWAP_MAX bytes through a buffer on the stack, more byte by
++ * byte; mem_swap_buf() swaps large regions faster, with a buffer of yours.
++ *
+  * @pre a and b must not overlap
+  */
+ /*@
+   requires a == \null || b == \null || size == 0 ||
+-           (size <= CANON_MEM_SWAP_MAX &&
+-            mem_valid_write(a, (integer)size) &&
++           (mem_valid_write(a, (integer)size) &&
+             mem_valid_write(b, (integer)size));
+   requires a == \null || b == \null || size == 0 ||
+            !regions_overlap((char *)a, (char *)b, (integer)size);
+@@ -866,13 +866,31 @@
+ static inline void mem_swap(void* a, void* b, usize size) {
+     u8 tmp[CANON_MEM_SWAP_MAX];
+     if (!a || !b || (size == 0u)) { return; }
+-    require_msg(size <= CANON_MEM_SWAP_MAX,
+-                "mem_swap: size exceeds CANON_MEM_SWAP_MAX — use mem_swap_buf");
+     require_msg(!mem_regions_overlap(a, b, size),
+                 "mem_swap: regions overlap");
+-    (void)memcpy(tmp, a,   size);
+-    (void)memcpy(a,   b,   size);
+-    (void)memcpy(b,   tmp, size);
++    if (size <= CANON_MEM_SWAP_MAX) {
++        (void)memcpy(tmp, a,   size);
++        (void)memcpy(a,   b,   size);
++        (void)memcpy(b,   tmp, size);
++    } else {
++        /* by char, in which the contract speaks of the bytes */
++        char* x = (char*)a;
++        char* y = (char*)b;
++        /*@
++          loop invariant 0 <= k <= size;
++          loop invariant went_x: \forall integer m; 0 <= m < k ==> x[m] == \at(y[m], LoopEntry);
++          loop invariant went_y: \forall integer m; 0 <= m < k ==> y[m] == \at(x[m], LoopEntry);
++          loop invariant x_rest: \forall integer m; k <= m < size ==> x[m] == \at(x[m], LoopEntry);
++          loop invariant y_rest: \forall integer m; k <= m < size ==> y[m] == \at(y[m], LoopEntry);
++          loop assigns k, x[0 .. size - 1], y[0 .. size - 1];
++          loop variant size - k;
++        */
++        for (usize k = 0u; k < size; k++) {
++            const char t = x[k];
++            x[k] = y[k];
++            y[k] = t;
++        }
++    }
+ }
+
+ /**
