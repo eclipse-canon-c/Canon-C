@@ -90513,3 +90513,88 @@ came to be what it is stands in the records and in git.
 ### What follows
 
 A table that was true on one day goes into a record, and not onto a page.
+
+---
+
+## VERIFY-442: Pre-registration — Fourteen Goals More for Coq, Two Clauses That a Loop and an Early Return Keep, and a Loop That Fills a Vector of Structs: Measured First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-442 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-435 to VERIFY-438 and with VERIFY-439, VERIFY-440, VERIFY-441; none has run in CI. |
+| **Baseline**   | VERIFY-438's push, 7fd422f0; the tree with VERIFY-439 to VERIFY-441. |
+| **Scope**      | `tools/coq/masks.py`, a second group of goals, and a job of `12`; `tools/probes/change/`: three diffs and nine cases. Nothing of the library. |
+| **Category**   | A measurement, as VERIFY-438 was. |
+
+### The question
+
+`docs/traceability.md` gives the argument for each goal that is left. Most ask
+what WP does not implement: that a pointer is a function's, that memory is not
+gone, that the bytes of an `int` can be read. Some are only too hard for the
+three provers. VERIFY-440 gives ten of these to Coq. These are the others, with
+those that only the Cortex-M4 leaves:
+
+| goals | where | what they say |
+|--:|-------|---------------|
+| 5 | `bitset.h` | no bit is set past the end of a bitset's last word, after a bit was set, cleared or toggled, or the rest of the word cleared, which leaves the other bits alone |
+| 2 | `hashmap` | the slot that a hash names, `hash & (capacity - 1)`, is one of the map's; the second where a `usize` has 32 or 16 bits |
+| 2 | `random.h` | what is left of 64 bits after a shift by 59 is below 32, and what a mask of 31 leaves |
+| 1 | `crc.h` | a register of 16 bits, shifted, fits an `int` |
+| 4 | `algo/`, at the Cortex-M4 alone | `algo_filter`, `algo_unique` and `algo_reverse` find the bytes that `mem_copy` and `mem_swap` wrote |
+| 2 | `bitset.h` | `bitset_find_next` gives nothing below where it began, and nothing from the capacity on |
+| 16 | a vector of structs, at the Cortex-M4 alone | the loop that fills it |
+
+### The first fourteen, for Coq
+
+`tools/coq/masks.py OUTDIR more` gives WP a proof for each, and WP puts its
+goal in. Two things are new beside VERIFY-440's ten. Nine of the goals speak of
+WP's memory: a word of the bitset lies apart from the bitset's fields, a cell
+that is written holds what was written, and another what it held. And some of
+these goals are in units that Coq has not been given. It prints what WP wrote,
+its theory of memory with it, and whether Coq takes the script. It fails
+nothing.
+
+### The two of `bitset_find_next`
+
+VERIFY-039 named the two clauses that close them: that the loop's `w` stays
+above the word where the search began, and that the function gives "none" for a
+start from the capacity on. The contract said nothing of the second, which the
+code does at its first line.
+
+### The sixteen of the Cortex-M4
+
+VERIFY-438 asked each prover for 200 seconds, and none found one. Its log has
+the cause. WP keeps cells of one type in one memory. At the Cortex-M4 the
+struct's field of 32 bits and the vector's length are of one type, so that each
+slot that is written could be the length, for all that the provers see. At
+x86-64 they are of two. Two forms of the loop say that the vector lies apart
+from the slots: before the loop; and in it, with what the loop keeps.
+
+### Measured here
+
+- **Coq** 8.18: 25 of 25 scripts, at x86_64, the Cortex-M4 and the MSP430, on
+  the goals as WP of Frama-C 20 words them with the theories of CI's WP, its
+  memory among them, as VERIFY-438's log has them.
+- **WP** of Frama-C 20 with an older CVC5 and with an older Z3: the two
+  functions 96 of 96 by each alone, at 64 and 32 bits, where 83 of 85 are
+  proved without the clauses. The loop of structs the older WP does not prove
+  in any form, so that only CI can tell.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **`12`**, `coq-more`: Coq takes the bitset's five at x86_64 and at the Cortex-M4. | one that it does not take | M: the goals are WP's to word |
+| E2 | the hash map's, `random.h`'s and `crc.h`'s: each that a job leaves, taken. | one that is not | M–H: numbers alone |
+| E3 | `algo/`'s four at the Cortex-M4: taken. | one that is not | L–M: I have seen half of their text |
+| E4 | **`9`**, `bits-next`, at both models: every goal of the two functions proved, and no smoke test fails. | one left | H: proved here by two provers |
+| E5 | **`fill-kept-m4`**: fewer than the sixteen are left. | sixteen | M |
+| E6 | **`fill-kept`** at x86_64 and of a vector of ints: none left. | one left | M–H |
+| E7 | **All else** as VERIFY-439 to VERIFY-441 say. | another outcome | H |
+
+**Not predicted**: how many goals the two clauses add to the bitset's unit.
+
+### What follows
+
+What Coq takes, held on every push; and the clauses, in the header.
