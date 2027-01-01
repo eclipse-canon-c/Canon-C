@@ -89669,6 +89669,7 @@ now on, the twenty argued by name (VERIFY-437).
 | **ID**         | VERIFY-434 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427 to VERIFY-433; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: W3 and W6 MATCH; W1, W2, W4, W5 and W7 MISS. CLOSED: two of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-433's change, pushed with it. |
 | **Scope**      | `tools/cpachecker/`: twelve units more, one analysis more, one word more in the shim; `19`, a job `cpachecker-more` of seven legs, which measures and holds nothing; `tools/trace/trace.py`, two lines; three pages. |
 | **Category**   | The model checkers; what VERIFY-430's page shows as missing. |
@@ -89729,3 +89730,27 @@ and k-induction's verdicts on the rest.
 ### What follows
 
 What is decided, and well within its time, held; what is not, left out by name.
+
+### Scored (2027-01-01)
+
+The push is eighteen commits, a3790228 the last. It started all twenty-three
+workflows, by the last commit alone: 878 jobs. Nine were red: six families of
+lemmas in `7`, `compcert (aarch64-macos)` in `3`, E-ACSL's job in `14`, and the
+hash map's sixteen functions in `18`. VERIFY-436 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| W1 | **MISS.** 28 TRUE, and the control FALSE at its line. The signed products of 64 bits, `saturating_mul_i64` and `saturating_mul_isize`, stayed UNKNOWN at 300 seconds. |
+| W2 | **MISS.** 25 TRUE: beside the four, `saturating_mul_i16` stayed UNKNOWN. |
+| W3 | **MATCH.** Six and five TRUE, both controls FALSE at their claims. |
+| W4 | **MISS.** Each TRUE but `vec.c`'s four, of which CPAchecker gives no verdict: it cannot read one line of the file. |
+| W5 | **MISS.** None of the forty TRUE, and none FALSE: each UNKNOWN at 300 seconds of CPU. The predicate analysis, asked of them too, decided none of the 38 that it reached. |
+| W6 | **MATCH.** |
+| W7 | **MISS.** With VERIFY-428's O8. |
+
+Two of seven. What CPAchecker decides of `saturating.h`, of `semantics/` and of
+`data/` is held from now on, where it refutes the unit's control. K-induction
+decided little of `util/`, nothing of `algo/`, and is not asked again
+(VERIFY-437).
+
+**Closed.**
