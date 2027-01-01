@@ -146,6 +146,10 @@ name: "18 · CBMC"
 # any predicate, comparator and mapping (tools/cbmc/algo.c).
 # VERIFY-374: the nineteen typed functions algo/'s macros make, at int, on
 # slices of up to 4 (tools/cbmc/algo_typed.c).
+# VERIFY-431: nine functions whose goals WP proves, and whose answers no contract
+# states: the bitset's count, is_full, find_first, find_last and their two
+# option forms, borrowed_str_slice, and an array's len and size_bytes, in
+# bitset.c, borrow.c and array.c.
 # VERIFY-387: the containers that grow in the heap, dynvec.h, smallvec.h and
 # dynstring.h, which no proof reads, for WP reasons weakly of allocated
 # memory: each function of theirs, 71, on small vectors and strings, each

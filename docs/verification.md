@@ -23,7 +23,7 @@ goal that is left.
 | goals of the families | 21415 in 42 families of `7`: 21177 proved (98.89%), 238 left. They prove 128 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
 | of the units' goals, those that one prover alone proves | 283, and 894 that two of the three do (`13`) |
 | proved in Coq | the 12 goals of `bits.h` that the provers leave (`12`), counted as left above |
-| functions that CBMC checks | 536, by 42 files of harnesses (`18`) |
+| functions that CBMC checks | 545, by 42 files of harnesses (`18`) |
 | and CPAchecker | the claims of 206 of them, and no signed overflow in 351 (`19`) |
 
 <!-- trace.py: end -->
@@ -924,12 +924,12 @@ signed overflow.
 | `vec.c` | `data/vec/vec.h` | 6 | 2 | 12 | — | — |
 | `option.c` | `semantics/option/option.h` | 6 | 1 | 6 | — | — |
 | `result.c` | `semantics/result/result.h` | 5 | 1 | 5 | — | — |
-| `bitset.c` | `data/bitset.h` | 12 | 2 | 24 | — | — |
+| `bitset.c` | `data/bitset.h` | 18 | 2 | 36 | — | — |
 | `hashmap.c` | `data/hashmap/hashmap_impl.h` | 1 | 1 | 1 | — | — |
 | `hashmap_typed.c` | `data/hashmap/hashmap.h` | 16 | 1 | 16 | — | — |
 | `pq_order.c` | `data/priority_queue.h` | 9 | 1 | 9 | — | — |
-| `array.c` | `data/array.h` | 3 | 2 | 6 | — | — |
-| `borrow.c` | `semantics/borrow.h` | 2 | 1 | 2 | — | — |
+| `array.c` | `data/array.h` | 5 | 2 | 10 | — | — |
+| `borrow.c` | `semantics/borrow.h` | 3 | 1 | 3 | — | — |
 | `vec_fmt.c` | `data/vec/vec_fmt.h` | 1 | 1 | 1 | — | — |
 | `priority_queue.c` | `data/priority_queue.h` | 1 | 1 | 1 | — | — |
 | `vec_slice.c` | `data/vec/vec.h` | 1 | 1 | 1 | — | — |
@@ -1583,7 +1583,7 @@ for it reads each where `is_ok` says so.
 | left | 12: **4 of its own**, below, 8 of `slice.h`'s |
 | at other machine models | at Cortex-M4 in `10` and at MSP430X's, of 16 bits, in `10`: no goal is left that x86-64 proves |
 | conditions covered | 36 of 38; `typed_cover` |
-| checked by CBMC | 2 functions |
+| checked by CBMC | 3 functions |
 | in Eva's programs | `borrow` |
 | smoke tests that fail | 10 |
 
@@ -1597,8 +1597,7 @@ Its own that are left:
 
 **Its contracts say** what each borrow views and which label it carries, that NULL gives an
 empty view, and that two borrows are equal if and only if their bytes are. **They do not
-say** what `borrowed_str_slice` cuts, only that the label goes with it; `str_slice`, which it
-calls, says it.
+say** what `borrowed_str_slice` cuts, only that the label goes with it. CBMC checks that.
 
 `DEFINE_BORROWED_SLICE`'s nine functions have their contracts in the macro; `7`'s family
 `borrow` proves them, at `i32`.
@@ -1607,7 +1606,8 @@ calls, says it.
 label. That a stale borrow is caught is tested, with that flag, by `borrow_test` and the
 `lifetime-debug` builds.
 
-**CBMC** checks `borrowed_bytes_eq` and `borrowed_str_eq`, which call `memcmp`.
+**CBMC** checks `borrowed_bytes_eq` and `borrowed_str_eq`, which call `memcmp`, and
+`borrowed_str_slice`.
 
 ### `semantics/diag.h`
 
@@ -1798,7 +1798,7 @@ popped first, and a refused call changes nothing.
 | left | 73: **22 of its own**, below, 17 of `memory.h`'s, 12 of `bits.h`'s, 8 of `slice.h`'s, 6 of `option.h`'s, 4 of `ptr.h`'s, 4 of `borrow.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 144 of 144; `callsite_cover` |
-| checked by CBMC | 12 functions |
+| checked by CBMC | 18 functions |
 | in Eva's programs | `bitset` |
 | smoke tests that fail | 17 |
 
@@ -1822,14 +1822,15 @@ Its own that are left:
 
 **They do not say** how many bits `count` counted, whether `is_full` is right, that `set_all` sets
 each, nor which bit `find_first`, `find_last` and `find_next` found beyond that it lies below the
-capacity: `bits.h` says no more of the functions that they use. CBMC checks `set_all` and
-`find_next`. The others stand on the tests alone.
+capacity: `bits.h` says no more of the functions that they use. CBMC checks each of them
+(VERIFY-431).
 
 **Do not simplify `bitset_pad`.** It asks `capacity % 64` where `bitset_rem(bs)` would read better:
 with that, a prover has to find the bound of a shift by itself, and took the runner's whole
 memory twice (VERIFY-020).
 
-**CBMC** checks the twelve functions in which goals are left, on sets of up to 192 bits.
+**CBMC** checks the twelve functions in which goals are left, and `count`, `is_full`, `find_first`
+and `find_last` with their `_option` forms, on sets of up to 192 bits.
 
 ### `data/array.h`
 
@@ -1842,7 +1843,7 @@ memory twice (VERIFY-020).
 | left | 20: **6 of its own**, below, 8 of `slice.h`'s, 6 of `option.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 43 of 46; `callsite_cover` |
-| checked by CBMC | 3 functions |
+| checked by CBMC | 5 functions |
 | in Eva's programs | `array` |
 | smoke tests that fail | 18 |
 
@@ -1860,7 +1861,7 @@ stay. They name the count as `sizeof(x.items) / sizeof(x.items[0])`, for ACSL in
 the macro's `N`. Of `len` and `size_bytes` they do not say what they give. `equal` compares
 bytes, as it says: for a type with padding two equal values can differ there.
 
-**CBMC** checks `equal`, `as_bytes` and `as_cbytes`.
+**CBMC** checks `equal`, `as_bytes` and `as_cbytes`, and what `len` and `size_bytes` give.
 
 ### `data/stringbuf.h`
 

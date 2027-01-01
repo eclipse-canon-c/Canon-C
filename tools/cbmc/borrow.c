@@ -1,6 +1,8 @@
 /* borrow.c -- borrow.h's two functions whose goals WP leaves unproved,
- * borrowed_bytes_eq and borrowed_str_eq, under CBMC, each against what
- * semantics/borrow.h says it does (tools/cbmc/cbmc.py, VERIFY-262).
+ * borrowed_bytes_eq and borrowed_str_eq, and borrowed_str_slice, whose
+ * contract says only which label its result carries, under CBMC, each
+ * against what semantics/borrow.h says it does (tools/cbmc/cbmc.py,
+ * VERIFY-262, VERIFY-431).
  *
  * WP's unit frama-c-borrow leaves four goals of its own: two in each, the
  * preconditions of borrowed_bytes_eq's call to memcmp and of
@@ -16,7 +18,9 @@
  * What each does is stated here, from borrow.h's words, not its code:
  * borrowed_bytes_eq is true exactly when the two regions have the same
  * length and the same bytes; borrowed_str_eq is str_equal's answer, the
- * same, for two string views.
+ * same, for two string views; borrowed_str_slice is str_slice's view, the
+ * characters from start to end or to the last there is, empty where start
+ * is not before both, with the source of the one it was cut from.
  *
  * One path, "default": the two make no check that CANON_NO_REQUIRE or
  * NDEBUG turns off. The contract handler checks that no contract fails:
@@ -123,6 +127,24 @@ void harness_borrowed_str_eq(void)
     returned();
     __CPROVER_assert(r == same_bytes(ap, an, bp, bn),
                      "str_equal's answer: true exactly when the views have the same length and the same bytes");
+}
+
+void harness_borrowed_str_slice(void)
+{
+    any_objects();
+    usize n;
+    const char *const p = (const char *)any_view(&n);
+    const usize start = nondet_usize();
+    const usize end = nondet_usize();
+    const void *const source = nondet_bool() ? NULL : (const void *)&broken;
+    expect(0);
+    const borrowed_str r = borrowed_str_slice(borrowed_str_from(str_from(p, n), source), start, end);
+    returned();
+    const usize to = end < n ? end : n;
+    __CPROVER_assert(start < to ? r.str.ptr == p + start && r.str.len == to - start
+                     : r.str.ptr == NULL && r.str.len == 0u,
+                     "the characters from start to end, or to the last there is; else the empty view");
+    __CPROVER_assert(r.source == source, "the source of the one that it was cut from");
 }
 
 /* ── The control ─────────────────────────────────────────────────────── */

@@ -1,13 +1,19 @@
 /* bitset.c -- the bitset's twelve functions whose goals WP leaves
- * unproved, under CBMC, each against what data/bitset.h says it does
- * (tools/cbmc/cbmc.py, VERIFY-261).
+ * unproved, and six whose answer no contract states, under CBMC, each
+ * against what data/bitset.h says it does (tools/cbmc/cbmc.py, VERIFY-261,
+ * VERIFY-431).
  *
- * WP's unit frama-c-bitset leaves 21 goals of the bitset's own in twelve
+ * WP's unit frama-c-bitset leaves 22 goals of the bitset's own in twelve
  * functions: bitset_init, bitset_clear_padding, bitset_set, bitset_clear,
  * bitset_toggle, bitset_clear_all, bitset_set_all, bitset_find_next,
  * bitset_find_next_option, bitset_as_bytes, bitset_as_cbytes and
  * bitset_as_borrowed_bytes. One harness a function, harness_<function>.
  * cbmc.py's check holds the twelve to the goals frama-c-bitset pins.
+ *
+ * bits.h gives the range of a count of bits and of a place in a word, and no
+ * more. So the contracts of bitset_count, bitset_is_full, bitset_find_first
+ * and bitset_find_last, and of the two _option forms, cannot say what these
+ * answer, though WP proves all that they do say.
  *
  * A Bitset is NULL, or one whose words are NULL, a zero-initialised one,
  * which each function but init and clear_padding handles as NULL, or a
@@ -25,7 +31,11 @@
  * or invert bit i, and keep every other bit; clear_all clears every word;
  * set_all sets every bit below the capacity, the padding zero;
  * find_next gives the least set bit above prev and below the capacity, or
- * BITSET_NPOS if there is none; find_next_option Some of it or None; the
+ * BITSET_NPOS if there is none; find_next_option Some of it or None; count
+ * how many bits are set, said as 0 for none and one more with one bit more, and
+ * is_full whether each bit below the capacity is set,
+ * find_first the least set bit and find_last the greatest, in sets whose
+ * padding is zero, as every function of the bitset leaves it; the
  * three views cover the words, word count times 8 bytes, the borrowed one
  * tagged with the Bitset. For NULL and for NULL words, each changes
  * nothing, the finds give BITSET_NPOS or None, and the views are empty.
@@ -365,6 +375,107 @@ void harness_bitset_as_borrowed_bytes(void)
                      : v.bytes.ptr == NULL && v.bytes.len == 0u && v.source == NULL,
                      "its words, word count times 8 bytes, tagged with the Bitset; for NULL, or NULL words, the empty view");
     __CPROVER_assert(untouched(&a, any_word()), "nothing written");
+}
+
+/* ── Six whose answer no contract states (VERIFY-431) ────────────────── */
+
+/* A count is known by two things: it is 0 where no bit is set, and one more
+ * where one bit more is. */
+void harness_bitset_count(void)
+{
+    struct a_bitset a;
+    any_bitset(&a, 1);
+    expect(0);
+    const usize r = bitset_count(a.bs);
+    returned();
+    __CPROVER_assert(a.live || r == 0u, "for NULL, or NULL words, 0");
+    __CPROVER_assert(untouched(&a, any_word()), "nothing written");
+    if (!a.live) {
+        return;
+    }
+    _Bool none = 1;
+    for (usize k = 0; k < WORDS; k++) {
+        none = none && (k >= a.was.word_count || a.old[k] == 0u);
+    }
+    __CPROVER_assert(!none || r == 0u, "0 where no bit is set");
+    const usize i = any_bit();
+    __CPROVER_assume(i < a.was.capacity && !bit_of(the_words, i));
+    the_words[i / BITSET_BITS_PER_WORD] |= (u64)1 << (i % BITSET_BITS_PER_WORD);
+    __CPROVER_assert(bitset_count(a.bs) == r + 1u, "and one more with one bit more");
+}
+
+void harness_bitset_is_full(void)
+{
+    struct a_bitset a;
+    any_bitset(&a, 1);
+    expect(0);
+    const bool r = bitset_is_full(a.bs);
+    returned();
+    _Bool all = a.live;
+    for (usize k = 0; k < WORDS; k++) {
+        if (a.live && k < a.was.word_count) {
+            const usize past = a.was.capacity % BITSET_BITS_PER_WORD;
+            const u64 whole = k + 1u == a.was.word_count && past != 0u ? ((u64)1 << past) - 1u : ~(u64)0;
+            all = all && a.old[k] == whole;
+        }
+    }
+    __CPROVER_assert(r == all, "true exactly when each bit below the capacity is set; for NULL, or NULL words, false");
+    __CPROVER_assert(untouched(&a, any_word()), "nothing written");
+}
+
+/* What find_first and find_last must give: a set bit, the least or the
+ * greatest, BITSET_NPOS if there is none, and for NULL. */
+static void found_end(const struct a_bitset *a, _Bool last, _Bool some, usize r)
+{
+    const usize j = any_bit();
+    if (!a->live) {
+        __CPROVER_assert(!some, "for NULL, or NULL words, none");
+        return;
+    }
+    __CPROVER_assert(!some || (r < a->was.capacity && bit_of(the_words, r)), "a set bit, below the capacity");
+    __CPROVER_assert(!(j < a->was.capacity && bit_of(the_words, j)) || (some && (last ? j <= r : r <= j)),
+                     "the least, or the greatest: no set bit beyond it, and none only where there is none");
+    __CPROVER_assert(untouched(a, j / BITSET_BITS_PER_WORD), "nothing written");
+}
+
+void harness_bitset_find_first(void)
+{
+    struct a_bitset a;
+    any_bitset(&a, 1);
+    expect(0);
+    const usize r = bitset_find_first(a.bs);
+    returned();
+    found_end(&a, 0, r != BITSET_NPOS, r);
+}
+
+void harness_bitset_find_last(void)
+{
+    struct a_bitset a;
+    any_bitset(&a, 1);
+    expect(0);
+    const usize r = bitset_find_last(a.bs);
+    returned();
+    found_end(&a, 1, r != BITSET_NPOS, r);
+}
+
+void harness_bitset_find_first_option(void)
+{
+    struct a_bitset a;
+    any_bitset(&a, 1);
+    expect(0);
+    const option_usize r = bitset_find_first_option(a.bs);
+    returned();
+    found_end(&a, 0, r.has_value, r.value);
+}
+
+void harness_bitset_find_last_option(void)
+{
+    struct a_bitset a;
+    any_bitset(&a, 1);
+    expect(0);
+    const option_usize r = bitset_find_last_option(a.bs);
+    returned();
+    found_end(&a, 1, r.has_value, r.value);
 }
 
 /* ── The control ─────────────────────────────────────────────────────── */

@@ -57,7 +57,7 @@ A row for each header that a program includes. A generic module's files
 
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
-| `borrow.h` | 24 | `borrow_test` | 36 of 38; `typed_cover` | 1609 of 1621; `borrow` 1953 of 1965 | 2 | — | `borrow` |
+| `borrow.h` | 24 | `borrow_test` | 36 of 38; `typed_cover` | 1609 of 1621; `borrow` 1953 of 1965 | 3 | — | `borrow` |
 | `diag.h` | 13 | `diag_test` | 86 of 88; `callsite_cover` | 3090 of 3090 | — | — | `diag` |
 | `error.h` | 4 | `error_test` and 2 more | 4 of 4 | 67 of 67 | — | — | `error` |
 | `option/option.h` | 16 | `option_test` and 12 more | 32 of 32; `callsite_cover` | 222 of 228; `option` 222 of 228 | 6 | — | `option` |
@@ -67,8 +67,8 @@ A row for each header that a program includes. A generic module's files
 
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
-| `array.h` | 20 | `array_test` and 1 more | 43 of 46; `callsite_cover` | 2018 of 2038 | 3 | — | `array` |
-| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 4314 of 4387 | 12 | — | `bitset` |
+| `array.h` | 20 | `array_test` and 1 more | 43 of 46; `callsite_cover` | 2018 of 2038 | 5 | — | `array` |
+| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 4314 of 4387 | 18 | — | `bitset` |
 | `convenience/dynstring.h` | 23 | `dynstring_test` | 124 of 124 | — | 23 | — | — |
 | `convenience/dynvec.h` | 24 | `dynvec_test` | 120 of 120 | — | 24 | — | — |
 | `convenience/smallvec.h` | 24 | `smallvec_test` | 100 of 100 | — | 24 | — | — |

@@ -60,7 +60,8 @@ there, not from its `ensures` nor its code (each file says how):
                            leaves unproved, each a call through a
                            callback (VERIFY-260)
     tools/cbmc/bitset.c    data/bitset.h's twelve functions whose goals
-                           frama-c-bitset leaves unproved (VERIFY-261)
+                           frama-c-bitset leaves unproved (VERIFY-261), and
+                           six whose answer no contract states (VERIFY-431)
     tools/cbmc/hashmap.c   the hashmap's mask, hm_home (VERIFY-262)
     tools/cbmc/hashmap_typed.c
                            every function of data/hashmap/'s three headers,
@@ -69,8 +70,10 @@ there, not from its `ensures` nor its code (each file says how):
     tools/cbmc/pq_order.c  priority_queue.h's nine functions that keep its
                            order or give its front element, for any
                            comparator, on up to seven elements (VERIFY-416)
-    tools/cbmc/array.c     data/array.h's three at (int, 8) (VERIFY-262)
-    tools/cbmc/borrow.c    semantics/borrow.h's two equalities (VERIFY-262)
+    tools/cbmc/array.c     data/array.h's three at (int, 8) (VERIFY-262),
+                           and its length and its size (VERIFY-431)
+    tools/cbmc/borrow.c    semantics/borrow.h's two equalities (VERIFY-262),
+                           and a borrowed string's cut (VERIFY-431)
     tools/cbmc/vec_fmt.c   data/vec/vec_fmt.h's callback formatter at int
                            (VERIFY-262)
     tools/cbmc/priority_queue.c
@@ -340,6 +343,8 @@ UNITS = {
                       'bitset_toggle', 'bitset_clear_all', 'bitset_set_all',
                       'bitset_find_next', 'bitset_find_next_option', 'bitset_as_bytes',
                       'bitset_as_cbytes', 'bitset_as_borrowed_bytes'],
+        'beside': ['bitset_count', 'bitset_is_full', 'bitset_find_first', 'bitset_find_last',
+                   'bitset_find_first_option', 'bitset_find_last_option'],
         'goals': ('frama-c-bitset', 'bitset_'),
         'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
     },
@@ -384,12 +389,14 @@ UNITS = {
         'header': 'data/array.h',
         'instance': {'type': 'int', 'N': '8'},
         'functions': ['array_int_8_equal', 'array_int_8_as_bytes', 'array_int_8_as_cbytes'],
+        'beside': ['array_int_8_len', 'array_int_8_size_bytes'],
         'goals': ('frama-c-array', 'array_int_8_'),
         'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
     },
     'tools/cbmc/borrow.c': {
         'header': 'semantics/borrow.h',
         'functions': ['borrowed_bytes_eq', 'borrowed_str_eq'],
+        'beside': ['borrowed_str_slice'],
         'goals': ('frama-c-borrow', 'borrowed_'),
         'paths': {'default': []},
     },
@@ -690,7 +697,7 @@ def problems_of(unit):
     run whose record does not name its harness, a SET_ASIDE property or an
     ABSENT function whose record does not name it."""
     header, paths = UNITS[unit]['header'], UNITS[unit]['paths']
-    funcs = UNITS[unit].get('functions') or [
+    funcs = UNITS[unit].get('functions', []) + UNITS[unit].get('beside', []) or [
         fn for h in (header, *UNITS[unit].get('more', []))
         for fn in functions(h, UNITS[unit].get('instance'))]
     found, _ = harnesses(unit)
@@ -830,7 +837,9 @@ def run(unit):
                                 f'{failed} failed')
         slowest = max(rows, key=lambda r: r[2]) if rows else ('none', True, 0)
         minutes = (time.time() - t0) / 60
-        whose = (f'the {len(funcs)} functions whose goals {UNITS[unit]["goals"][0]} leaves unproved'
+        more = len(UNITS[unit].get('beside', []))
+        whose = (f'the {len(funcs) - more} functions whose goals {UNITS[unit]["goals"][0]} leaves unproved'
+                 + (f' and of {more} beside' if more else '')
                  if 'goals' in UNITS[unit] else f'its {len(funcs)} functions')
         one = 'one for each of'
         if len(funcs) == 1 and 'goals' in UNITS[unit]:
@@ -933,8 +942,10 @@ def check():
             problems.append(f'{unit} has no control_ harness')
         if 'goals' in spec:
             problems += goal_problems(unit)
-            lines.append(f'{len(funcs)} function{"" if len(funcs) == 1 else "s"} of '
+            more = len(spec.get('beside', []))
+            lines.append(f'{len(funcs) - more} function{"" if len(funcs) - more == 1 else "s"} of '
                          f'{spec["header"]} whose goals {spec["goals"][0]} leaves unproved, '
+                         + (f'{more} beside, ' if more else '') +
                          f'{len(found)} harness{"" if len(found) == 1 else "es"}')
             continue
         lines.append(f'{len(funcs)} functions of {spec.get("title") or spec["header"]}, {len(found)} harnesses')

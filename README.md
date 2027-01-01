@@ -1395,7 +1395,7 @@ configuration not listed in these documents is not checked.
   each of compare.h's 24 comparators proved a total order, of its code
   (VERIFY-084); Coq for the twelve goals of bits.h that the provers leave; and
   which goals rest on one of the three provers (`13`).
-  CBMC, a bounded model checker, on 536 functions, each against what it is said
+  CBMC, a bounded model checker, on 545 functions, each against what it is said
   to do, for every input that its harness gives; CPAchecker, a second one, on
   CBMC's harnesses, where it holds 308 of the 465 runs that CBMC verifies on
   twelve headers of core/, and 395 free of signed overflow; Eva on a program for

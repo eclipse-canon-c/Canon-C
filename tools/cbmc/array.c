@@ -1,6 +1,6 @@
-/* array.c -- array.h's three functions whose goals WP leaves unproved,
- * under CBMC, each against what data/array.h says it does
- * (tools/cbmc/cbmc.py, VERIFY-262).
+/* array.c -- array.h's three functions whose goals WP leaves unproved, and
+ * the two whose answer no contract states, under CBMC, each against what
+ * data/array.h says it does (tools/cbmc/cbmc.py, VERIFY-262, VERIFY-431).
  *
  * WP's unit frama-c-array instantiates the array at (int, 8) and leaves
  * six goals of its own in three functions: array_int_8_as_bytes and
@@ -19,7 +19,9 @@
  * equal is false if either is NULL, true for the same array, and
  * otherwise true exactly when the two arrays' elements are equal, which
  * for int, without padding, is memcmp's equality; as_bytes and as_cbytes
- * view the array's elements, N * sizeof(type) bytes, 32.
+ * view the array's elements, N * sizeof(type) bytes, 32; len is N, 8, and
+ * size_bytes N * sizeof(type), which their contracts cannot say, for ACSL in
+ * a macro's body does not see the macro's N.
  *
  * as_bytes and as_cbytes check with require_msg that the array is not
  * NULL: on "default" a contract fails exactly there; on "no_require"
@@ -142,6 +144,22 @@ void harness_array_int_8_as_cbytes(void)
     returned();
     __CPROVER_assert(v.ptr == (const u8 *)a->items && v.len == ELEMS * sizeof(int),
                      "its elements, N * sizeof(type) bytes");
+}
+
+void harness_array_int_8_len(void)
+{
+    expect(0);
+    const usize r = array_int_8_len();
+    returned();
+    __CPROVER_assert(r == ELEMS, "N");
+}
+
+void harness_array_int_8_size_bytes(void)
+{
+    expect(0);
+    const usize r = array_int_8_size_bytes();
+    returned();
+    __CPROVER_assert(r == ELEMS * sizeof(int), "N * sizeof(type)");
 }
 
 /* ── The control ─────────────────────────────────────────────────────── */
