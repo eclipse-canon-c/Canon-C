@@ -636,13 +636,19 @@ def models(job, mine):
         ''.join(f'; `{g}` in one run and not in the next' for g in sorted(slow))
 
 
+def holds(cpa, u):
+    """Whether CPAchecker holds anything of a unit of CBMC's, or measures at most."""
+    return u in cpa.UNITS and (any(not cpa.measured_by(u, p) or (u, p) in cpa.OVERFLOW_HELD for p in cpa.UNITS[u]['paths'])
+                               or any(x == u for x, _ in cpa.ANALYZED_HELD))
+
+
 def side():
     """CBMC's and CPAchecker's runs of core/'s harnesses, unit by unit and path
     by path; the letters are the page's."""
     cbmc, cpa = script('tools/cbmc/cbmc.py'), script('tools/cpachecker/cpachecker.py')
     rows, all_, more, why = [], [0] * 5, [0] * 3, collections.Counter()
     for u, c in cbmc.UNITS.items():
-        if not c['header'].startswith('core/') or u not in cpa.UNITS:
+        if not c['header'].startswith('core/') or not holds(cpa, u):
             continue
         first = True
         for path in cpa.UNITS[u]['paths']:
@@ -716,7 +722,7 @@ def beyond():
     cbmc, cpa = script('tools/cbmc/cbmc.py'), script('tools/cpachecker/cpachecker.py')
     rows = []
     for u, c in cbmc.UNITS.items():
-        if c['header'].startswith('core/') and u in cpa.UNITS:
+        if c['header'].startswith('core/') and holds(cpa, u):
             continue
         names = cpa.entries(u)[0]
         runs = sum(len([h for h in names if h[8:] not in cbmc.ABSENT.get((u, p), {})]) for p in c['paths'])

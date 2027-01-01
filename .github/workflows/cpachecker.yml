@@ -104,6 +104,10 @@ name: "19 · CPAchecker"
 # measured again, and held since VERIFY-398 but for five; the other claims, which
 # CPAchecker does not decide, no longer run, nor log.c, whose list of arguments
 # it does not read. One job.
+# VERIFY-434: cpachecker-more, seven legs that measure: saturating.h; the
+# functions of semantics/ and data/ that CBMC checks; and those, algo/ and seven
+# of util/'s headers by k-induction, which unwinds loops as CBMC does, for of
+# algo/'s and util/'s claims the default decides few. Each run has 300 s of CPU.
 # Runs when tools/cpachecker/, the harnesses it takes, the headers they
 # check, the headers those include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -145,6 +149,21 @@ on:
       - 'tools/cbmc/str_split.c'
       - 'tools/cbmc/str_view.c'
       - 'util/**'
+      - 'tools/cbmc/saturating.c'
+      - 'tools/cbmc/option.c'
+      - 'tools/cbmc/result.c'
+      - 'tools/cbmc/borrow.c'
+      - 'tools/cbmc/array.c'
+      - 'tools/cbmc/bitset.c'
+      - 'tools/cbmc/vec.c'
+      - 'tools/cbmc/vec_slice.c'
+      - 'tools/cbmc/vec_fmt.c'
+      - 'tools/cbmc/hashmap.c'
+      - 'tools/cbmc/priority_queue.c'
+      - 'tools/cbmc/pq_typed.c'
+      - 'core/primitives/saturating.h'
+      - 'semantics/borrow.h'
+      - 'data/**'
       - 'semantics/option/**'
       - 'semantics/result/**'
       - 'semantics/error.h'
@@ -194,6 +213,21 @@ on:
       - 'tools/cbmc/str_split.c'
       - 'tools/cbmc/str_view.c'
       - 'util/**'
+      - 'tools/cbmc/saturating.c'
+      - 'tools/cbmc/option.c'
+      - 'tools/cbmc/result.c'
+      - 'tools/cbmc/borrow.c'
+      - 'tools/cbmc/array.c'
+      - 'tools/cbmc/bitset.c'
+      - 'tools/cbmc/vec.c'
+      - 'tools/cbmc/vec_slice.c'
+      - 'tools/cbmc/vec_fmt.c'
+      - 'tools/cbmc/hashmap.c'
+      - 'tools/cbmc/priority_queue.c'
+      - 'tools/cbmc/pq_typed.c'
+      - 'core/primitives/saturating.h'
+      - 'semantics/borrow.h'
+      - 'data/**'
       - 'semantics/option/**'
       - 'semantics/result/**'
       - 'semantics/error.h'
@@ -773,6 +807,75 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cpachecker-algo
+          path: cpachecker_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cpachecker-more:
+    name: "cpachecker: ${{ matrix.what }}, measured (VERIFY-434)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
+    # Ubuntu 24.04 or later.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        # What a leg asks of each of its units: the signed-overflow analysis
+        # and the default configuration's claims check ("default"), or the
+        # claims check under an analysis of cpachecker.py's ANALYSES.
+        include:
+          - { leg: saturating, what: "saturating.h", units: "tools/cbmc/saturating.c", ask: default, budget: 90 }
+          - { leg: semantics, what: "semantics/", units: "tools/cbmc/option.c tools/cbmc/result.c tools/cbmc/borrow.c", ask: default, budget: 30 }
+          - { leg: data, what: "data/", units: "tools/cbmc/array.c tools/cbmc/bitset.c tools/cbmc/vec.c tools/cbmc/vec_slice.c tools/cbmc/vec_fmt.c tools/cbmc/hashmap.c tools/cbmc/priority_queue.c tools/cbmc/pq_typed.c", ask: default, budget: 25 }
+          - { leg: above-kinduction, what: "semantics/ and data/ by k-induction", units: "tools/cbmc/option.c tools/cbmc/result.c tools/cbmc/borrow.c tools/cbmc/array.c tools/cbmc/bitset.c tools/cbmc/vec.c tools/cbmc/vec_slice.c tools/cbmc/vec_fmt.c tools/cbmc/hashmap.c tools/cbmc/priority_queue.c tools/cbmc/pq_typed.c", ask: kinduction, budget: 20 }
+          - { leg: algo-kinduction, what: "algo/ by k-induction", units: "tools/cbmc/algo.c tools/cbmc/algo_typed.c", ask: kinduction, budget: 90 }
+          - { leg: algo-predicate, what: "algo/ by predicate analysis", units: "tools/cbmc/algo.c tools/cbmc/algo_typed.c", ask: predicate, budget: 90 }
+          - { leg: util-kinduction, what: "util/ by k-induction", units: "tools/cbmc/crc.c tools/cbmc/file.c tools/cbmc/intern.c tools/cbmc/str.c tools/cbmc/str_join.c tools/cbmc/str_split.c tools/cbmc/str_view.c", ask: kinduction, budget: 30 }
+    env:
+      # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
+      # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
+      # record's (VERIFY-229's run 1), its SHA-256 pinned (VERIFY-230).
+      CPACHECKER_URL: https://zenodo.org/records/24339049/files/CPAchecker-4.3-unix.zip?download=1
+      CPACHECKER_SHA256: f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38
+    steps:
+      - uses: actions/checkout@v6
+      - name: Cache CPAchecker 4.3's archive
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/CPAchecker-4.3-unix.zip
+          key: cpachecker-${{ env.CPACHECKER_SHA256 }}
+      - name: Fetch CPAchecker 4.3, its checksum checked
+        timeout-minutes: 15
+        run: |
+          pkg="$RUNNER_TEMP/CPAchecker-4.3-unix.zip"
+          [ -f "$pkg" ] || curl -fsSL --retry 3 -o "$pkg" "$CPACHECKER_URL"
+          echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/cpachecker"
+          unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
+      - name: "Signed overflow, measured"
+        # Nothing is held: the next record holds what this one finds.
+        if: matrix.ask == 'default'
+        timeout-minutes: 100
+        continue-on-error: true
+        run: |
+          for u in ${{ matrix.units }}; do
+            python3 tools/cpachecker/cpachecker.py overflow "$u" --tool "$RUNNER_TEMP/cpachecker" --limit 300 --budget 20 || echo "$u: stopped"
+          done
+      - name: "The claims, measured"
+        timeout-minutes: 220
+        continue-on-error: true
+        run: |
+          how=()
+          [ "${{ matrix.ask }}" = default ] || how=(--analysis "${{ matrix.ask }}")
+          for u in ${{ matrix.units }}; do
+            python3 tools/cpachecker/cpachecker.py run "$u" --tool "$RUNNER_TEMP/cpachecker" "${how[@]}" --limit 300 --budget ${{ matrix.budget }} || echo "$u: stopped"
+          done
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cpachecker-more-${{ matrix.leg }}
           path: cpachecker_out/
           if-no-files-found: warn
           retention-days: 90

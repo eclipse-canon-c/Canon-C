@@ -59,6 +59,18 @@ is CPAchecker's entry function in turn:
                           held, eight harnesses left out, and parse.c's
                           claims (VERIFY-394); random.c's and stopwatch.c's
                           claims, five left out (VERIFY-398)
+    tools/cbmc/saturating.c, option.c, result.c, borrow.c, array.c,
+    bitset.c, vec.c, vec_slice.c, vec_fmt.c, hashmap.c,
+    priority_queue.c, pq_typed.c
+                          core/primitives/saturating.h's, and semantics/'s
+                          and data/'s where CBMC checks a function that WP
+                          leaves a goal, on CBMC's paths, bitset.c on
+                          bits.h's own code for GCC's builtins, measured
+                          (VERIFY-434). Not taken: hashmap_typed.c and
+                          pq_order.c, whose hash and order are any function,
+                          which SV-COMP has no word for; nor dynvec.c,
+                          smallvec.c and dynstring.c, most of whose claims
+                          ask for an object's size
 
     tools/cbmc/memory.c, arena.c, pool.c, region.c, slice.c, ownership.c
                           core/memory.h's, core/arena.h's, core/pool.h's,
@@ -175,11 +187,15 @@ author's choice). A unit ANALYZED_HELD names is held there as the
 default configuration's are, each harness TRUE and the control FALSE at
 its claim, but the harnesses UNDECIDED_UNDER names, not run, and those
 SET_ASIDE_UNDER names, each held FALSE at its claim (VERIFY-247, the
-author's choice).
+author's choice). "--analysis kinduction" is --kInduction, told of memcpy
+as the other is: it unwinds a program as deep as its loops turn, which is
+a proof where they end (VERIFY-434). "--limit SECONDS" gives each run of a
+measurement that much CPU time, not SV-COMP's 900 s.
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/slice.c --tool DIR --analysis predicate
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/region.c --tool DIR --path default --budget 180
+    python3 tools/cpachecker/cpachecker.py run tools/cbmc/algo.c --tool DIR --analysis kinduction --limit 300
     python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/bits.c --tool DIR
     python3 tools/cpachecker/cpachecker.py check
 
@@ -289,6 +305,22 @@ UNITS = {
         'paths': {'default': []},
         'measured': 'VERIFY-375',
     },
+    # saturating.h's thirty, and above core/ the functions that WP leaves a goal
+    # of its own (VERIFY-434).
+    'tools/cbmc/saturating.c': {'header': 'core/primitives/saturating.h', 'paths': {'portable': []},
+                                'measured': 'VERIFY-434'},
+    **{f'tools/cbmc/{u}.c': {'header': h, 'title': u, 'paths': {'default': []}, 'measured': 'VERIFY-434'}
+       for u, h in (('option', 'semantics/option/option.h'), ('result', 'semantics/result/result.h'),
+                    ('borrow', 'semantics/borrow.h'), ('vec_slice', 'data/vec/vec.h'),
+                    ('vec_fmt', 'data/vec/vec_fmt.h'), ('hashmap', 'data/hashmap/hashmap_impl.h'),
+                    ('priority_queue', 'data/priority_queue.h'), ('pq_typed', 'data/priority_queue.h'))},
+    **{f'tools/cbmc/{u}.c': {'header': h, 'title': u, 'measured': 'VERIFY-434',
+                             'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']}}
+       for u, h in (('array', 'data/array.h'), ('vec', 'data/vec/vec.h'))},
+    # On bits.h's own code: of what GCC's builtins give CPAchecker is wrong (SET_ASIDE).
+    'tools/cbmc/bitset.c': {'header': 'data/bitset.h', 'title': 'bitset', 'measured': 'VERIFY-434',
+                            'paths': {'default': ['-DCANON_BITS_FORCE_FALLBACK'],
+                                      'no_require': ['-DCANON_BITS_FORCE_FALLBACK', '-DCANON_NO_REQUIRE']}},
     # util/'s, a unit a header, as built (VERIFY-391): parse.c held, both
     # checks (VERIFY-394), and random.c and stopwatch.c, but for five claims
     # (VERIFY-398); the others' overflow check (OVERFLOW_HELD). Their claims it
@@ -450,10 +482,21 @@ CLAIMS_UNDECIDED = {
 # told, as its own error on memory.c says (VERIFY-245, the author's
 # choice). Measured, every harness but those of CBMC's own primitives,
 # under SV-COMP's 900 s.
-ANALYSES = {'predicate': ('--predicateAnalysis', '--option', 'cpa.predicate.enableMemoryAssignmentFunctions=true')}
+# K-induction first unwinds a program as far as its loops turn, as CBMC does,
+# and needs no more where they end, as every loop here does; it is told of
+# memcpy too. It is asked where the default decides nothing, algo/ and seven
+# of util/'s, and where that is not known, semantics/ and data/; algo/'s two
+# are asked of the predicate analysis as well (VERIFY-434).
+MEMCPY = ('--option', 'cpa.predicate.enableMemoryAssignmentFunctions=true')
+ANALYSES = {'predicate': ('--predicateAnalysis', *MEMCPY), 'kinduction': ('--kInduction', *MEMCPY)}
 ANALYZED = {
     ('tools/cbmc/slice.c', 'predicate'): 'VERIFY-244',
     ('tools/cbmc/memory.c', 'predicate'): 'VERIFY-244',
+    **{(f'tools/cbmc/{u}.c', 'predicate'): 'VERIFY-434' for u in ('algo', 'algo_typed')},
+    **{(f'tools/cbmc/{u}.c', 'kinduction'): 'VERIFY-434'
+       for u in ('algo', 'algo_typed', 'crc', 'file', 'intern', 'str', 'str_join', 'str_split', 'str_view',
+                 'option', 'result', 'borrow', 'array', 'bitset', 'vec', 'vec_slice', 'vec_fmt', 'hashmap',
+                 'priority_queue', 'pq_typed')},
 }
 # The paths a unit measures whose signed-overflow check is held all the
 # same, each harness TRUE and the control FALSE at its line: (unit, path)
@@ -992,11 +1035,11 @@ def run(unit, tool_dir, report_only, analysis=None):
     print(f'its preprocessor: {output_lines(["gcc", "--version"], env)[0]}', flush=True)
     held_under = ANALYZED_HELD.get((unit, analysis)) if analysis else None
     if analysis:
-        print(f'Options: {" ".join(options())} {" ".join(config)}, the default specification; '
+        print(f'Options: {" ".join(options(LIMIT))} {" ".join(config)}, the default specification; '
               + (f'held ({held_under})' if held_under else f'measured ({ANALYZED[(unit, analysis)]})'),
               flush=True)
     else:
-        print(f'Options: {" ".join(options())}, the default configuration and specification', flush=True)
+        print(f'Options: {" ".join(options(LIMIT))}, the default configuration and specification', flush=True)
         print(f'::notice title=cpachecker tool::{version}; Java: {jvm} ({java_from})', flush=True)
     stem = os.path.splitext(os.path.basename(unit))[0]
     short = UNITS[unit].get('title', os.path.basename(header))
@@ -1173,7 +1216,7 @@ def overflow(unit, tool_dir):
     names = entries(unit)[0]
     tool = launcher(tool_dir)
     env = java_env()[0]
-    print(f'Options: {" ".join(OVERFLOW + options())}, the configuration\'s own specification', flush=True)
+    print(f'Options: {" ".join(OVERFLOW + options(LIMIT))}, the configuration\'s own specification', flush=True)
     stem = os.path.splitext(os.path.basename(unit))[0]
     short = UNITS[unit].get('title', os.path.basename(UNITS[unit]['header']))
     os.makedirs(OUT, exist_ok=True)
@@ -1265,6 +1308,13 @@ def overflow(unit, tool_dir):
 
 
 def main(argv):
+    # "--limit SECONDS": a measurement's own limit, each run's CPU time; what is
+    # held has SV-COMP's (VERIFY-434).
+    global LIMIT
+    if '--limit' in argv:
+        i = argv.index('--limit')
+        LIMIT = f'{int(argv[i + 1])}s'
+        argv = argv[:i] + argv[i + 2:]
     global DEADLINE
     if '--budget' in argv:
         i = argv.index('--budget')

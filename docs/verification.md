@@ -731,7 +731,8 @@ pull requests.
 `tools/cbmc/`'s, one for each function of the twelve headers below, but for Visual C++'s
 loop in `lifetime.h`, and the two can read as two tools over the same ground. They are
 not (VERIFY-253): CPAchecker checks less of each run than CBMC does, on the same
-inputs, and holds a part of the runs. `saturating.h`'s harnesses CBMC alone reads.
+inputs, and holds a part of the runs. `saturating.h`'s harnesses CBMC alone decides so
+far: CPAchecker is measured on them since VERIFY-434.
 
 **What each checks.**
 
@@ -911,8 +912,8 @@ under its default configuration, TRUE for `slice.h`'s and UNKNOWN for
 - **A second check of memory safety, shifts and division by zero**: of
   the two, CBMC alone checks them. WP's run-time-error goals check them in
   the proof configuration ("What "no run-time error" covers", above).
-- **`saturating.h`, and most of the layers above `core/`**, by CPAchecker. What the two do
-  there:
+- **`saturating.h`, and most of the layers above `core/`**, by CPAchecker, which is
+  measured there since VERIFY-434 and holds nothing yet. What the two do there:
 
 **Beside the twelve.** CBMC verifies each run but those marked. CPAchecker's column of claims
 counts the functions whose claims it holds; its column of sums, those that it holds free of

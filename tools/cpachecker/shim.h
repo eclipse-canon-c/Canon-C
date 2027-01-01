@@ -44,8 +44,9 @@
  * lifetime.c and the allocators' units use, but contract.c's
  * nondet_handler, which returns a handler and has no SV-COMP name: it
  * stays a function without a body; and CBMC's own pointer primitives,
- * __CPROVER_OBJECT_SIZE, __CPROVER_POINTER_OFFSET, __CPROVER_same_object
- * and __CPROVER_memory_leak, which memory.c's claims use and SV-COMP has
+ * __CPROVER_OBJECT_SIZE, __CPROVER_POINTER_OFFSET, __CPROVER_same_object,
+ * __CPROVER_memory_leak and, vec.c's (VERIFY-434), __CPROVER_DYNAMIC_OBJECT,
+ * which memory.c's claims and vec.c's use and SV-COMP has
  * no counterpart for: cpachecker.py does not run an entry that uses one,
  * and they are declared here, with their types at x86_64's LP64, only so
  * that CPAchecker reads a source that names them, which it refuses while
@@ -63,6 +64,7 @@ extern int __isnan(double x);
 extern unsigned long __CPROVER_OBJECT_SIZE(const void *p);
 extern long __CPROVER_POINTER_OFFSET(const void *p);
 extern _Bool __CPROVER_same_object(const void *p, const void *q);
+extern _Bool __CPROVER_DYNAMIC_OBJECT(const void *p);
 extern const void *__CPROVER_memory_leak;
 
 #define __CPROVER_assert(cond, desc) \
