@@ -5,11 +5,11 @@ and contains no locks. This document states what that means for a caller
 who has threads of their own, because "no locks" is a design fact and not
 a contract — the contract is below.
 
-Scope: this is a *documentation* record, not an evidence record. Nothing
-here is machine-checked. Frama-C/WP has no concurrency model: every
-obligation the project discharges assumes sequential semantics, so no
-statement in this file is backed by the proof stream. Where a claim is
-enforced by something, that is named explicitly.
+Scope: this is a *documentation* record, not an evidence record. Frama-C/WP
+has no concurrency model: every obligation the project discharges assumes
+sequential semantics, so nothing here that speaks of threads is backed by the
+proof stream. Where something does hold a claim, a test, a job or a proof of
+sequential code, it is named explicitly.
 
 ---
 
@@ -157,10 +157,10 @@ profile, and it is why this is written up rather than quietly patched.
    synchronisation, exactly as it is for every other Canon-C object.
 
 3. Two of the eleven copies carried the ACSL contract `assigns \nothing`,
-   which is **false** — the function writes the counter. No contract
-   replaces it. The block is excluded from every verified configuration, so
-   an annotation there would be unchecked decoration; that the falsehood
-   survived unnoticed is the argument. See §5.
+   which is **false** — the function writes the counter. No proof read it then,
+   and so nothing noticed. The one function that replaced them has a contract
+   since VERIFY-021, on the path that WP can read ("What is machine-checked",
+   below).
 
 ### The residual contract
 
@@ -294,10 +294,10 @@ those modules on several threads.
 
 ## 5. What is *not* claimed
 
-- **No proof covers any statement in this document.** WP has no concurrency
+- **No proof covers what this document says of threads.** WP has no concurrency
   model. The sequential library's residual sets, roll-calls and pins say
-  nothing about concurrent execution, and no gate in CI checks any claim
-  here.
+  nothing about concurrent execution, and what CI checks of it is the one test
+  that §3 names.
 - **TSan covers exactly one thing.** The `lifetime-token-concurrency` job
   runs ThreadSanitizer over `test/concurrency/lifetime_token_test.c` — token
   generation, and nothing else. The rest of the suite is sequential, so TSan

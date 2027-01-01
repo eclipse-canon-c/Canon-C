@@ -53,6 +53,7 @@ without a message; of the 80 headers, 30 compile, 49 are refused by Tier
 1, and `util/time.h` (`util/stopwatch.h` since VERIFY-143) did not
 compile, the check's `-I util` making its `<time.h>` itself (VERIFY-110
 dropped it). `probe.pinned` is run 1's
-output. VERIFY-108 enforces both: a difference fails the job. Since
-VERIFY-141, which took `checked.h` to Tier 0, 33 compile and 47 are
-refused.
+output. VERIFY-108 enforces both: a difference fails the job. VERIFY-141
+took `checked.h` to Tier 0, and headers have come since: on 2027-01-01, 36 of
+83 compile, 47 are refused by Tier 1, and no other fails. The job's notice says
+how many.

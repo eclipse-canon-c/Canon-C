@@ -73,8 +73,8 @@ reads the same in both.
 **What Aorai cannot instrument.** It stops at a call through a function
 pointer that has no `calls` clause. `core/region.h`'s `region_end` calls
 each hook so, and a library cannot name its callers' hooks, so no rule of
-region.h is here. Of `tools/eva/programs/`, Frama-C 25's Aorai
-instruments 21 of 27.
+region.h is here. Of the 27 programs that `tools/eva/programs/` had
+then, Frama-C 25's Aorai instrumented 21 (VERIFY-085).
 
 ## The cases
 

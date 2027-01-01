@@ -123,7 +123,7 @@ at `-O2` in VLE: `random_test.c` fails there, at each run since run 1.
 
 **The compiler's failure.** At `-O2` in VLE, the e200z0, the e200z4
 and the e200z4 with its floating-point unit, NXP's VLE back end gives
-`random_bool`'s rotate and mask (`util/random.h:237`) the insn
+`random_bool`'s rotate and mask (`util/random.h`) the insn
 `*rotlsi3_internal4`, whose constraints it then does not satisfy: "insn
 does not satisfy its constraints", then "internal compiler error: in
 extract_constrain_insn_cached, at recog.c:2117". The code is C99, and

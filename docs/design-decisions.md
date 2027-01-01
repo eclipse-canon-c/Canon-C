@@ -468,8 +468,8 @@ substrate end-to-end across all four borrow types (`borrowed_ptr`,
 `borrowed_str`, `borrowed_bytes`, `borrowed_slice_int`), every Phase 3
 container (vec, deque, pq, hashmap), every Phase 5 view container
 (bitset, stringbuf), the type-erasure path (`as_bytes` inheritance),
-and the opt-out path (untracked `_from` constructors). It runs in all
-16 CI configs under both the standard build and
+and the opt-out path (untracked `_from` constructors). It runs in each
+build of `1 · Build & test`, in the standard ones and with
 `CANON_LIFETIME=debug`, with ASan + UBSan enabled on Linux and macOS
 debug builds. This is the substrate's current verification evidence;
 it remains the evidence for macro-templated bodies indefinitely, and
@@ -519,6 +519,13 @@ sits alongside formal proof for the non-macro headers once they land.
   documented in §4 by migrating Arena and Pool from XOR-with-constant
   restamp to the per-TU counter pattern used by every Phase 3+
   container.
+
+> **Note (2027-01-01).** The list is of its day. The VERIFY- and MCDC- records
+> are in `docs/deviations.md`; what holds today of each header, its goals, its
+> conditions and its checks, is in `docs/verification.md` and
+> `docs/traceability.md`. And the builds with `CANON_LIFETIME=debug`, which WP
+> does not read, CBMC does: `arena.h`'s, `pool.h`'s, `region.h`'s and those of the
+> three containers that grow (VERIFY-220 to VERIFY-222, VERIFY-387).
 
 <!--
   ============================================================================
@@ -646,8 +653,8 @@ for the closure. If anyone reverts the change or accidentally
 reintroduces the XOR-with-constant pattern, the regression tests fail
 the build. This is the same pattern used for the verified substrate
 (named unproved-goal lists in the WP wrappers) and the runtime
-substrate generally (the lifetime-debug job's ASan + UBSan coverage on
-all 16 configs).
+substrate generally (the lifetime-debug job's ASan + UBSan coverage in
+each of its builds).
 
 ### 4. Alternatives considered
 
@@ -677,8 +684,8 @@ implementation to maintain.
 OWN-002 is a runtime-substrate change, validated by the same evidence
 stream as OWN-001: `test/semantics/borrow_test.c` plus the new
 regression tests in `test/core/arena_test.c` and
-`test/core/pool_test.c`, running across all 16 CI configs under both
-the standard build and `CANON_LIFETIME=debug`, with ASan + UBSan
+`test/core/pool_test.c`, running in each build of `1 · Build & test`, in
+the standard ones and with `CANON_LIFETIME=debug`, with ASan + UBSan
 enabled on Linux and macOS debug builds.
 
 The migration is mechanical (the per-TU counter helper is already
@@ -694,6 +701,11 @@ to be proved when WP coverage reaches these headers; the helper
 function bodies are amenable to the same ACSL annotation approach as
 the rest of the substrate. When those VERIFY-NNN entries land, this
 entry will gain cross-references to them.
+
+> **Note (2027-01-01).** They landed: VERIFY-009 for `arena.h` and VERIFY-010 for
+> `pool.h`, of the default build, in which these helpers are nothing. In the build
+> that tracks lifetimes CBMC checks that a reset draws the generator's next ID
+> (VERIFY-220, VERIFY-221).
 
 ### 6. Cross-references
 
@@ -861,9 +873,8 @@ backed by three evidence streams: the manual proof argument in
 VERIFY-011 category 1, the documented hook contract in region.h, and
 runtime testing (`test/core/region_test.c` exercises LIFO dispatch,
 arena auto-reset after hooks, and the hook-table-full path) plus ASan +
-UBSan across all 16 CI configs. When VERIFY-011's count stabilizes and
-its CI step flips to enforced, this decision's residuals are pinned by
-the named-goal enforcement.
+UBSan in the builds of `1 · Build & test`. The residuals are pinned by name
+since CI #1022.
 
 > **Note (2026-10-20, VERIFY-039).** Enforced since CI #1022 (VERIFY-011).
 > Since 9d35881, the ratchet for G19's and G20's repair (642ad8a), the job
@@ -872,6 +883,12 @@ the named-goal enforcement.
 
 > **Note (2026-11-03).** Since the VERIFY-008 overlap fix (6fb8442, held at
 > CI #1380) the job pins 3685 / 3724, with the same 39.
+
+> **Note (2027-01-01).** region.h's own residuals are three now, one in
+> `region_begin` and two in `region_end` (`docs/verification.md`). And the
+> priority queue's comparators are no longer listed, since VERIFY-427: a `calls`
+> clause names one function without a body, whose contract each comparator has
+> to keep.
 
 ### 5. Cross-references
 
@@ -1260,7 +1277,10 @@ order. A program that made one itself defines the guard too.
 
 ### Verification
 
-`util/` is tested, not proved. The tests of the headers above state the new
+`util/` was tested and not proved when this was decided. 81 of its 98 functions
+have a contract since, which WP proves but for the goals that are pinned
+(VERIFY-390, VERIFY-406), and CBMC checks all 98 (VERIFY-389). The tests of the
+headers above state the new
 behaviour, and each decision has one that fails without it: a line of more
 parts than room, a file with zero bytes in it, a file that is missing and
 one too long for the arena, a full table and a full arena, "010" and
@@ -1351,7 +1371,9 @@ the input, and a NULL array, as above.
 
 ### Verification
 
-`algo/` is tested, not proved. Each decision but the last has a test that
+`algo/` was tested and not proved when this was decided. Each of its functions has
+a contract since, which WP proves but for the goals that are pinned (VERIFY-370,
+VERIFY-374). Each decision but the last has a test that
 fails without it: the context at each of map's six forms, two maps from one
 type in one file, a shorter and a longer output, a search that finds
 nothing, a fold that stops as the body of an `if`, and a NULL array of

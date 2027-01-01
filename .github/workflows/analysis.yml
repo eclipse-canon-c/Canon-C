@@ -1397,8 +1397,12 @@ jobs:
           echo "  Canon-C Branch Coverage Summary"
           echo "==============================================="
           lcov --summary coverage.info \
-            --rc branch_coverage=1
+            --rc branch_coverage=1 2>&1 | tee lcov_summary.txt
           echo "==============================================="
+      - name: "The lines, functions and branches against their pins (VERIFY-429)"
+        # As the conditions above: tools/coverage/totals.txt holds the three
+        # sums, and docs/traceability.md gives them.
+        run: python3 tools/coverage/coverage.py totals lcov_summary.txt
       - name: Enforce coverage threshold
         run: |
           BRANCH_COV=$(lcov --summary coverage.info \

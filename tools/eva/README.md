@@ -93,8 +93,8 @@ why, in Frama-C's own words. A pin changes only with a record that says why; `ev
 DIR` writes the files from a run's summaries.
 
 Open at x86_64: 8 alarms; three of Canon-C's own assertions; 66 calls the
-programs make, and 25 the library makes, whose precondition Eva cannot
-decide; 43 checks it cannot confirm. None is invalid. The other nine models leave the same open, but for
+programs make, and 32 the library makes, whose precondition Eva cannot
+decide; 44 checks it cannot confirm. None is invalid. The other nine models leave the same open, but for
 `borrow.c`'s four calls, open at x86_64 only, and `ptr.c`'s two
 preconditions, whose text names the model's largest `usize`. Each holds,
 for the reason given below.
@@ -120,7 +120,6 @@ the pointers made from them, are ranges.
 | `region.c` | 1: `region_end`'s `region_hook_rule`, for each hook | `region_hook_rule` has no definition: its meaning is its comment in `core/region.h`, which no tool reads. The program's two hooks write `order` and `ran` only: they do not end the region, move its storage, or touch its arena or its slots. |
 | `ptr.c` | 1: `ptr_align_up`'s `fits`, at line 36 | `odd` is one byte into `words`, 64 bytes long: its address plus 7 is an address inside `words`, so it does not pass the largest `usize`. |
 | `borrow.c` | 4, at x86_64 only: `source_live`, `\object_pointer(b->ptr)`, at lines 19 and 22 | The pointers are `&value` and `NULL`, both object pointers. At Frama-C's own `x86_64` and `x86_32` models, Eva does not decide `\object_pointer` of a pointer read from a structure returned by value; the other nine models do, and so does x86_64 for the same pointer read directly (a 15-line program, with Frama-C 25 here). |
-
 | `util.c` | 2: `intern_pool_ok`, at lines 110 and 111 | `intern_pool_init` ensures it when it succeeds, and the program returns otherwise; `intern_string` ensures it, whatever it answers. WP proves both (VERIFY-406). That every slot is reached from the one where its text is looked for first is a property of every element of an array, which Eva's domains do not confirm (above). |
 
 ### Calls the library makes
@@ -174,14 +173,15 @@ pool of a few slots and every text of a few bytes (VERIFY-389).
 ### Checks Eva cannot confirm
 
 Each holds when the program runs (`native`, under AddressSanitizer and
-UndefinedBehaviorSanitizer). Eva cannot confirm the 43 because:
+UndefinedBehaviorSanitizer). Eva cannot confirm the 44 because:
 
 | cause | checks |
 |-------|--------|
-| A result of a C library function Eva reads by its specification, which does not give it: `memcmp`'s; `vsnprintf`'s or `snprintf`'s and the lengths that follow from them; and where `strtod` stopped | `array.c` 29, 31, 33; `memory.c` 26, 27, 41; `slice.c` 22, 26, 47, 48, 50; `stringbuf.c` 26, 27, 28, 29, 34; `vec_fmt.c` 28, 29, 31, 32, 34; `diag.c` 42, 44; `util.c` 47, 76 |
+| A result of a C library function Eva reads by its specification, which does not give it: `memcmp`'s; `vsnprintf`'s or `snprintf`'s and the lengths that follow from them; and where `strtod` stopped | `array.c` 29, 31, 33; `memory.c` 26, 27, 41; `slice.c` 22, 26, 52, 53, 55; `stringbuf.c` 26, 27, 28, 29, 34; `vec_fmt.c` 28, 29, 31, 32, 34; `diag.c` 42, 44; `util.c` 47, 76 |
 | An address: whether two objects overlap, an address's alignment, a pointer made from an integer, an id mixed with its owner's address (WP proves the id is not 0) | `memory.c` 20, 23; `ptr.c` 38, 39; `lifetime.c` 17 |
 | A relation between values Eva keeps as ranges, an arena's offsets | `arena.c` 35, 40, 42, 43, 45, 46; `pool.c` 35; `util.c` 112 |
 | Zeros written through a pointer whose offset is a range: Eva keeps the bytes' earlier values among the possible ones. WP leaves the zeroing postconditions too, argued in VERIFY-009's Category 2c (VERIFY-039, G2 and G3) | `arena.c` 27, 29; `pool.c` 26 |
+| Two regions exchanged piece by piece, at an offset that is a range: for Eva each byte may be what either held. WP proves `mem_swap`'s contract | `memory.c` 67 |
 | Zeros written through a `volatile` pointer, as secure zeroing does so that the compiler keeps the writes: Eva does not keep a value written through `volatile` | `memory.c` 35, 46 |
 
 Enforced since VERIFY-066's third run (`ENFORCE` in `eva.py`): a program
@@ -288,10 +288,10 @@ passing (with no limit on the stack, `option.c`'s instrumentation was not
 done in 600 s of CPU). With Frama-C 29, 10 programs run, all their
 annotations holding, 1624 checks in all; 6 stop on `mkBinOp`; 10 do not
 finish (VERIFY-083's run 1c). VERIFY-084's run 2 adds `compare_order.c`,
-pinned to run. Since VERIFY-398 the pins are what VERIFY-396's push gave: 12 of
-the 30 programs run, 2476 checks in all, none failing; 5 stop on `mkBinOp`; 3 on
-a term that E-ACSL gives no type, `stops: typing`; and 10 do not finish. Since
-VERIFY-083's run 2 a result not as
+pinned to run. Today, of the 30 programs, 12 run, with 2658 checks in VERIFY-419's push, none
+failing; 6 stop on `mkBinOp`; 2 on a term that E-ACSL gives no type, `stops:
+typing`; 9 do not finish; and the priority queue's, whose contracts are new, is
+measured once (VERIFY-427). Since VERIFY-083's run 2 a result not as
 pinned fails the job, as does a program compiled and not as E-ACSL runs
 it, which is never pinned.
 

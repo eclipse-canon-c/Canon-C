@@ -160,18 +160,9 @@ onto those.
 
 - **`autosar_test` and `autosar_bool_test`**
   (`test/integrations/autosar/autosar_test.c`) run in every job that runs
-  the tests: Linux on x86-64, AArch64, i386, 32-bit Arm, s390x and 32-bit
-  PowerPC, with glibc and musl; Cortex-M0+, Cortex-M4 and Cortex-M7 under
-  QEMU, and
-  Cortex-R5F and Cortex-R52 on QEMU's models of them (VERIFY-113),
-  bare-metal RISC-V 32 and 64 on QEMU's `virt` machine (VERIFY-211), and
-  SPARC LEON3 on QEMU's (VERIFY-207) and ERC32 on GDB's simulator of it
-  (VERIFY-208), MIPS's M4K and R3000 on QEMU's `malta` (VERIFY-209), and
-  ESP8266's LX106 on QEMU's `sim` machine (VERIFY-210), and AVR's
-  ATmega1284P under simavr (VERIFY-213); macOS;
-  Windows with MSVC and MinGW-w64's GCC, and under Cygwin with Cygwin's
-  (VERIFY-126); FreeBSD with its Clang, at x86-64 (VERIFY-133) and at
-  i386 on its 32-bit libraries (VERIFY-137). The first gives
+  the tests, and pass in each: every target under "Tested on" in
+  [`architectures.md`](architectures.md), with an operating system and without,
+  from AVR's 16-bit `size_t` to 64-bit PowerPC. The first gives
   `boolean` AUTOSAR 4.3.1's form and sets every DET ID; the second gives it R22-11's
   and leaves the IDs at their defaults. Each checks
   `canon_autosar_std_return` for `ERR_OK` and every other code

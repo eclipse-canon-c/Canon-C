@@ -1,0 +1,6 @@
+# What the tests and the cover TUs take of the library's headers, as the coverage
+# job's lcov counts it, covered and all: compared by `coverage.py totals`
+# (VERIFY-429). The conditions are in pins.txt, file by file.
+lines 4026 4033
+functions 1057 1058
+branches 2335 2359

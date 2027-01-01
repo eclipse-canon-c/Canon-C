@@ -80,8 +80,10 @@ included, came to include no other header of `util/` (VERIFY-329). Since
 VERIFY-347 (2026-12-24) `8 · Records` runs the self-test on every push that
 changes a file it reads, as the author chose, so that a change to what a
 proof job's unit is made of carries the catalogue rebuilt, by the command
-above. At ddd6794 it covers 29 jobs and 57 files, with 44 ACSL, 22 C and 9
-family features: saturating.h's unit added no kind.
+above. At ddd6794 it covered 29 jobs and 57 files, with 44 ACSL, 22 C and 9
+family features: saturating.h's unit added no kind. What the later contracts
+wrote added to the first: as committed it covers 29 jobs and 65 files, with 48
+ACSL, 22 C and 9 family features.
 
     python3 tools/idioms/extract.py crosscheck
 

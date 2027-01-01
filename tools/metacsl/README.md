@@ -104,7 +104,7 @@ name or one they name proved.
 A rule that holds of every unit has been seen to hold, not to refuse. Two
 programs, `breakers/`, break the rules on purpose, each break in a
 function of its own, and keep them elsewhere (VERIFY-250). The fourth
-part, `breakers`, runs each as a unit is run, its three runs, at core's
+part, `breakers`, runs each as a unit is run, its four runs, at core's
 options and the memory unit's model (`BREAKERS`), and the pins name the
 functions MetAcsl and WP must refuse:
 

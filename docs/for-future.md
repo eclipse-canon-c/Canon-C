@@ -167,7 +167,7 @@ What a check for the target found (2026-11-11):
 
 - **The headers need only the repository's root on the include path.** Of
   the 116 headers in `core/`, `semantics/`, `data/`, `algo/` and `util/`,
-  101 compile alone that way (counted again on 2026-12-29; gcc, `-std=c99 -Wall
+  101 compile alone that way (counted again on 2027-01-01; gcc, `-std=c99 -Wall
   -Wextra -Wpedantic -Werror`). The other 15 refuse by design, with an
   `#error`: `algo/`'s nine `_impl.h` and `data/hashmap/hashmap_impl.h`, which
   only their module's header includes, and five more of `data/hashmap/`'s,

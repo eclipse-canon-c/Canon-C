@@ -206,8 +206,10 @@ run's page. Keep each workflow file under GitHub's 500 KB limit; the
 
 A figure that CI holds to a pin, a proof's goals or a header's size, stands
 in the documents too. Where a change moves it, the pin and the pages change
-in the same push: `python3 tools/doc_tables.py check` names each figure that
-differs, and `8 · Records` runs it.
+in the same push: `python3 tools/trace/trace.py write` makes the tables that a
+script makes, `docs/traceability.md`'s and `docs/history.md`'s among them, and
+`python3 tools/doc_tables.py check` names each other figure that differs.
+`8 · Records` runs both.
 
 ## Submission Process
 

@@ -14,18 +14,20 @@ reads both:
   roadmap; the row of each -CC family, algo/'s nine among them; and, since
   VERIFY-407, what each unit's own section says to expect, and its Summary
   where that gives the figures of now;
-- docs/traceability.md: the proof table's rows and total, and its rows of
-  the families that prove macros' contracts, and those of util/'s headers;
+- docs/traceability.md's tables are made and held by tools/trace/trace.py since
+  VERIFY-429, from the same pins;
 - docs/vmacros.md: the status table's row of each driver;
 - docs/code-size.md: the rows of its two tables, as `size.py table` prints
   them, and docs/stack-use.md's, as `stack.py table` does (VERIFY-425);
-- MC/DC, since VERIFY-382: the table by file of docs/traceability.md, its
-  totals, the row of each unit's Summary in docs/verification.md, algo/'s
-  and util/'s there, and each cover TU's in docs/vmacros.md;
+- MC/DC, since VERIFY-382: the row of each unit's Summary in
+  docs/verification.md, algo/'s and util/'s there, and each cover TU's in
+  docs/vmacros.md;
 - counts that other pages give in a sentence (FACTS, below): headers a
   freestanding build can use, tests, Eva's programs, functions measured,
   MISRA's findings and suppressions, and, since VERIFY-406, util/'s
-  functions and those of them that have a contract.
+  functions and those of them that have a contract; and since VERIFY-429 what
+  Eva leaves open, E-ACSL's results, the examples in the headers' comments
+  and the idioms catalogue.
 
 The figures come from where CI holds them: the proved line in each job of
 the three proof workflows, the matrix of proofs-cc.yml, tools/size/pins.txt,
@@ -44,6 +46,7 @@ text says beside the figures.
 import collections
 import glob
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -327,33 +330,6 @@ def sections(unit):
             same(page, f"{name}'s Summary, the pin", pair(k), (p, n))
 
 
-def traceability(unit, count, fam):
-    page = 'docs/traceability.md'
-    table = tables(page, '## Formal verification status', 'Header')
-    for job, (p, n) in unit.items():
-        name = UNITS[job][0]
-        r = one_row(page, table, name)
-        if r:
-            same(page, f"{name}'s row", r[1:5],
-                 [str(count[job]) if count[job] else '—', str(n), f'{p} ({percent(p, n)})', str(n - p)])
-    p, n = (sum(v[k] for v in unit.values()) for k in (0, 1))
-    r = one_row(page, table, 'Total')
-    if r:
-        same(page, 'the total', r[1:5],
-             [str(sum(count.values())), str(n), f'{p} ({percent(p, n)})', str(n - p)])
-    table = tables(page, '## Formal verification status', 'Family')
-    for name, (pin, fct) in fam.items():
-        if fct is None:        # a macro that a unit of the first table instantiates
-            continue
-        r = one_row(page, table, f'-CC, {name}')
-        if r and pin:
-            p, n = pin
-            same(page, f"-CC, {name}'s row", r[1:5],
-                 [str(len(fct)), str(n), f'{p} ({percent(p, n)})', str(n - p)])
-        elif r:
-            same(page, f"-CC, {name}'s row", [r[1], r[2].split(':')[0]], [str(len(fct)), 'measured'])
-
-
 def vmacros(unit, fam):
     page = 'docs/vmacros.md'
     table = tables(page, '## Status', 'Module')
@@ -399,28 +375,6 @@ def mcdc():
             return None
         return tuple(sum(pins[f][k] for f in files) for k in (0, 1))
 
-    page = 'docs/traceability.md'
-    text = read(page)
-    i = text.find('### MC/DC by file')
-    part = text[i:text.find('\n### ', i + 1)]
-    rows = {m[0]: (int(m[1]), int(m[2]), int(m[3])) for m in re.findall(
-        r'^\| `([^`]+)` \| (\d+) \| (\d+) \| (\d+) \|$', part, re.M)}
-    whole = {m[0]: int(m[1]) for m in re.findall(r'`([^`]+)`\s+\((\d+)\)', part)}
-    for f, (a, b) in pins.items():
-        if a == b:
-            same(page, f'MC/DC, {f}, covered whole', whole.get(f, 'not in the list'), b)
-        else:
-            same(page, f"MC/DC, {f}'s row", rows.get(f, 'not there'), (a, b, b - a))
-    for f in sorted((set(rows) | set(whole)) - set(pins)):
-        problems.append(f'{page}: MC/DC, {f} has no pin')
-    a, b = (sum(v[k] for v in pins.values()) for k in (0, 1))
-    files = (str(len(pins)), str(sum(1 for v in pins.values() if v[0] == v[1])))
-    for pattern, pin in ((r'MC/DC (\d+) / (\d+) \([\d.]+%\), lines', (str(a), str(b))),
-                         (r'\| MC/DC +\| [\d.]+% +\| (\d+) +\| (\d+) +\|', (str(a), str(b))),
-                         (r'(\d+) files, (\d+) of them with every outcome covered', files)):
-        found = re.findall(pattern, ' '.join(text.split()))
-        same(page, f'MC/DC, the totals ({pattern[:18]}...)', found[0] if found else 'not there', pin)
-
     page = 'docs/verification.md'
     for section in re.split(r'^## ', read(page), flags=re.M)[1:]:
         name = section.split('\n', 1)[0].split(' (')[0].strip()
@@ -437,6 +391,35 @@ def mcdc():
         m = re.search(r'`(?:vmacros/coverage/)?(\w+_cover\.c)`[^|`]*?(\d+)/(\d+)', row)
         if m:
             same(page, f"{m[1]}'s MC/DC", (int(m[2]), int(m[3])), of(m[1], f'vmacros/coverage/{m[1]}'))
+
+
+def eva_open():
+    """What Eva leaves open at x86_64, from its pins: the alarms, the assertions,
+    the calls the programs make and those the library makes, and by program the
+    lines of the checks that it does not confirm. And E-ACSL's results."""
+    rows = [ln for ln in read('tools/eva/pins/x86_64.txt').split('\n') if not ln.startswith('#')]
+    heads = [ln for ln in rows if re.match(r'\w+ @ x86_64: ', ln)]
+
+    def total(pattern):
+        return sum(int(m[1]) for m in (re.search(pattern, ln) for ln in heads) if m)
+    lines = {ln.split(' @ ')[0]: {int(n) for n in m[1].split(',')}
+             for ln in heads for m in [re.search(r'not confirmed at lines ([\d,]+)', ln)] if m}
+    runs = collections.Counter(' '.join(ln.split()[1:]) for ln in read('tools/eva/eacsl_pins.txt').split('\n')
+                               if ln and not ln.startswith(('#', 'program ')))
+    return (total(r'; alarms (\d+);'), sum('user assertion' in ln for ln in rows if ln not in heads),
+            total(r'program calls: 0 invalid, (\d+) unknown'), total(r'library calls: 0 invalid, (\d+) unknown'),
+            lines, runs)
+
+
+def checks_said(lines):
+    """The checks that tools/eva/README.md's table explains, program by program."""
+    page = 'tools/eva/README.md'
+    part = read(page).split('### Checks Eva cannot confirm', 1)[1].split('\n## ', 1)[0]
+    said = collections.defaultdict(set)
+    for name, ns in re.findall(r'`(\w+)\.c` ((?:\d+(?:, )?)+)', part):
+        said[name] |= {int(n) for n in re.findall(r'\d+', ns)}
+    for name in sorted(set(said) | set(lines)):
+        same(page, f'the checks of {name}.c', sorted(said.get(name, ())), sorted(lines.get(name, ())))
 
 
 def facts(func, fam):
@@ -459,6 +442,14 @@ def facts(func, fam):
             quiet.update(re.findall(r'cppcheck-suppress misra-c2012-([0-9.]+)',
                                     read(os.path.relpath(h, ROOT))))
     n = str(len(free))
+    alarms, asserts, ours, theirs, lines, acsl = eva_open()
+    checks = str(sum(map(len, lines.values())))
+    ex = script('tools/header_examples/examples.py')
+    blocks = [len(ex.blocks(h)) for h in ex.headers()]
+    examples = (str(sum(blocks)), str(sum(1 for b in blocks if b)))
+    shapes = json.loads(read('tools/idioms/catalogue.json'))
+    words = ('no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine')
+    of_tests = r'\d+ of (?:the )?(\d+)(?= at | pass\b| tests\b| \(| \||, |;|\.)'
     # util/'s functions: each has a harness, which cbmc.py's own check holds,
     # and those with a contract stand in a family of the -CC proofs.
     cbmc = script('tools/cbmc/cbmc.py')
@@ -480,6 +471,21 @@ def facts(func, fam):
         ('docs/verification.md', r"Nor are `util/`'s eleven units, its (\d+) functions, which `18` "
          r'verifies on two paths, (\d+) runs', (whole, str(2 * util))),
         ('.github/workflows/README.md', r'every function of `util/`, (\d+), on two paths', (whole,)),
+        ('tools/eva/README.md', r"Open at x86_64: (\d+) alarms; (\w+) of Canon-C's own assertions; (\d+) calls the programs "
+         r'make, and (\d+) the library makes, whose precondition Eva cannot decide; (\d+) checks',
+         (str(alarms), words[asserts], str(ours), str(theirs), checks)),
+        ('tools/eva/README.md', r'of the (\d+) are calls inside one', (str(theirs),)),
+        ('tools/eva/README.md', r'Eva cannot confirm the (\d+) because', (checks,)),
+        ('tools/eva/README.md', r'Today, of the (\d+) programs, (\d+) run, .*?; (\d+) stop on `mkBinOp`; (\d+) on a term .*?; '
+         r'(\d+) do not finish', (programs, *(str(acsl[k]) for k in ('runs', 'stops: mkBinOp', 'stops: typing', 'stops: does not finish')))),
+        ('docs/frama-c.md', r'Of the (\d+) programs, (\d+) run to their end', (programs, str(acsl['runs']))),
+        ('docs/using-eva.md', r'open, at x86_64, (\d+) alarms, (\d+) calls whose precondition Eva does not decide and (\d+) checks',
+         (str(alarms), str(ours + theirs), checks)),
+        ('docs/status.md', r'the (\d+) blocks of code in their comments', examples[:1]),
+        ('.github/workflows/README.md', r"every block of code in the headers' comments, (\d+) in (\d+) headers", examples),
+        ('tools/idioms/README.md', r'as committed it covers (\d+) jobs and (\d+) files, with (\d+) ACSL, (\d+) C and (\d+) family',
+         tuple(str(len(shapes[k])) for k in ('verified_units', 'verified_closure', 'A', 'B', 'C'))),
+        ('docs/power-of-ten.md', r'refuses the (\d+) headers that need the hosted C library', (str(len(free) - int(can)),)),
         ('README.md', r'(\d+) of the (\d+) compile: all of', (can, n)),
         ('docs/status.md', r'(\d+) of (\d+) compile, with no heap', (can, n)),
         ('docs/architectures.md', r'(\d+) of the (\d+) public headers', (can, n)),
@@ -493,6 +499,11 @@ def facts(func, fam):
         ('docs/power-of-ten.md', r'(\d+) have up to 10 statements, (\d+) from 11 to 20, (\d+) '
          r'from 21 to 40, (\d+) from 41 to 60, and (\d+) more than 60', tuple(bands)),
         ('docs/traceability.md', r'ctest registers (\d+) tests', (tests,)),
+        ('docs/status.md', r'flags all (\d+) tests compile and run', (tests,)),
+        ('tools/codeql/README.md', r'as the (\d+) tests compile it', (tests,)),
+        *((page, of_tests, (tests,)) for page in (
+            'README.md', 'docs/status.md', 'docs/architectures.md', 'tools/arc/README.md',
+            'tools/renesas/README.md', 'tools/tricore/README.md')),
         ('docs/misra-campaign.md', r'\*\*Current count: (\d+)\*\*, and (\d+) as a 32-bit platform',
          (str(sum(int(p[2]) for p in misra if len(p) == 4 or p[4] == 'unix64')),
           str(sum(int(p[2]) for p in misra if len(p) == 4 or p[4] == 'unix32')))),
@@ -532,11 +543,11 @@ def main(argv):
     else:
         verification(unit, count, fam)
         sections(unit)
-        traceability(unit, count, fam)
         vmacros(unit, fam)
         printed_tables('docs/code-size.md', 'tools/size/size.py')
         printed_tables('docs/stack-use.md', 'tools/stack/stack.py')
         mcdc()
+        checks_said(eva_open()[4])
         sentences(func, fam)
     for p in problems:
         print(f'::error title=documents check::{p}')

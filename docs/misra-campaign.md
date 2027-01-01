@@ -457,7 +457,7 @@ each was established after a specific failure:
 |---|---|
 | Why is finding X acceptable? | `deviations.md` — MISRA-DEV-001..029, MISRA-TOOL-001..007, MISRA-SCAN-001, MISRA-CFG-001 |
 | What does WP prove, and what does it not? | `verification.md`, and the VERIFY records of `deviations.md` |
-| What is the coverage, and when did it move? | `traceability.md` — including the History table |
+| What is the coverage, and when did it move? | `traceability.md`; `history.md` has what was done, and when |
 | Why is the API shaped this way? | `design-decisions.md` — API-001..005, OWN-001..004 |
 | What happened across the campaign? | this file |
 

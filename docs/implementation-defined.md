@@ -28,44 +28,26 @@ behaviour turned out to be one of three kinds:
   unchanged, so the program depends on it, not the library.
 
 `test/integration/impl_defined_test.c` checks each assumption a running
-program can check. It runs wherever CI runs the tests: Linux on x86-64,
-AArch64, i386, 32-bit Arm, and big-endian s390x and 32-bit PowerPC, with
-glibc and with musl; macOS; Windows with MSVC, at x64 and since VERIFY-179
-at x86, and with MinGW-w64's GCC, and under Cygwin with Cygwin's
-(VERIFY-126); FreeBSD with its Clang, at x86-64 (VERIFY-133) and at i386
-on its 32-bit libraries (VERIFY-137);
-with GCC, Clang and CompCert; and Windows with Clang too, clang-cl, since
-VERIFY-349: until then CI's Windows jobs named `clang` built with MSVC
-(VERIFY-074). On Cortex-M0+, Cortex-M4
-and Cortex-M7 it runs under QEMU with newlib, where its five checks of `rename` fail
-through QEMU's semihosting, and is not built with picolibc, which has no
-`rename` (`tools/cortexm/pins.txt`), nor on bare-metal AArch64,
-Cortex-R and RISC-V, with picolibc too (`tools/aarch64/pins.txt`,
-`tools/cortexr/pins.txt`, `tools/riscv/pins.txt`, VERIFY-211), nor on
-ESP8266's LX106, with picolibc too (`tools/xtensa/pins.txt`,
-VERIFY-210); on Renesas RH850 it runs under
-GDB's V850 simulator and passes, `rename` among its checks, each test
-linked there with the `_open` that newlib's V850 port gets wrong
-(`tools/renesas/open.c`); on Renesas RX it runs under GDB's RX
-simulator, which carries no `link` or `unlink`, of which newlib makes
-`rename`: there `rename` returns 0 and does nothing, and the four checks
-of what it leaves fail, and with the FPU, under the finite math GCC then
-compiles with, its five checks of NaN (`tools/renesas/pins.txt`); on
-SPARC LEON3 and ERC32 it runs under QEMU and GDB's simulator, with no
-file system, where its six lines of a file written and renamed fail
-(`tools/leon/pins.txt`, VERIFY-207, VERIFY-208); on MIPS's M4K and R3000
-it runs under QEMU, through its semihosting, whose `link`, of which
-newlib makes `rename`, QEMU 8.2 does not have: its five lines of a
-rename fail (`tools/mips/pins.txt`, VERIFY-209); on ARC's ARCv2 EM and
-HS, under Synopsys's QEMU for ARC, it is not built, as libgloss's nSIM
-system calls have no `_link`, of which newlib makes `rename`
-(`tools/arc/pins.txt`, VERIFY-307); on TriCore 1.6.1 and 1.6.2, under
-QEMU, it passes: newlib makes `rename` of `link`, which the toolchain's
-libos makes an `abort()`, and `tools/tricore/sys.c` gives POSIX's
-`rename`, the host's, through QEMU's GDB stub (VERIFY-308, VERIFY-309);
-RV32 and RV64 compile it and do not run it; on MSP430X and AVR it is not
-built, since it includes Tier 1 headers, which refuse those targets'
-`size_t` (`tools/msp430/pins.txt`, `tools/avr/pins.txt`).
+program can check. It runs wherever CI runs the tests
+([`architectures.md`](architectures.md), "Tested on"). Under an operating system,
+Linux, macOS, Windows, Cygwin or FreeBSD, and under WebAssembly's WASI, it
+passes. On bare metal the C library or the simulator may have no files, or no
+`rename`, and each target's `pins.txt` says what the test does there:
+
+| target | the test |
+|--------|----------|
+| Cortex-M, with newlib | its five checks of `rename` fail, through QEMU's semihosting |
+| Cortex-M, Cortex-R, AArch64, RISC-V and ESP8266's LX106, with picolibc | not built: picolibc has no `rename` there |
+| RISC-V with Gaisler's NCC, whose C library is newlib | passes |
+| Renesas RH850 | passes, `rename` among its checks, linked with the `_open` that newlib's V850 port gets wrong (`tools/renesas/open.c`) |
+| Renesas RX | the simulator has no `link` or `unlink`, of which newlib makes `rename`: it returns 0 and does nothing, and the four checks of what it leaves fail; with the FPU, under the finite math that GCC then compiles with, the five checks of NaN too |
+| 32-bit PowerPC, and ARC's EM and HS | not built: nothing there gives `link`, which newlib's `rename` needs |
+| SPARC LEON3 and ERC32 | no file system: the six lines of a file written and renamed fail |
+| MIPS's M4K and R3000 | QEMU 8.2's semihosting has no `link`: the five lines of a rename fail |
+| TriCore 1.6.1 and 1.6.2 | passes: `tools/tricore/sys.c` gives the host's `rename`, through QEMU's GDB stub |
+| MSP430X and AVR | not built: it includes Tier 1 headers, which refuse those targets' `size_t` |
+
+With CompCert it runs where CompCert's jobs run the tests, but on bare metal.
 
 Clauses are C99's. "GCC says" quotes GCC's manual, "C Implementation-Defined
 Behavior"; "MSVC says" quotes Microsoft's C language and C runtime
@@ -169,11 +151,9 @@ address.
 **Checked**: `impl_defined_test`'s `flat_addresses`, `address_to_pointer`,
 `alignment_divides` (on static objects, which 32-bit MSVC aligns as their
 types ask) and `objects_disjoint`; at 32-bit MSVC, `hashmap_test` checks
-that a buffer at 4 past a multiple of 8 is taken (VERIFY-180). **Not proved**: the contracts
-state these functions' results in the converted addresses, and take the
-conversion as this section describes it. WP cannot prove that the round
-trip through `uintptr_t` keeps an address's bounds, and leaves those goals
-unproved (VERIFY-006's third category, `docs/verification.md`).
+that a buffer at 4 past a multiple of 8 is taken (VERIFY-180). **Not proved**: that
+the conversion is as this section describes it. The contracts state these functions'
+results in the converted addresses, and take it so.
 
 ### 4. `uintptr_t` exists, as wide as `size_t`
 
@@ -290,14 +270,14 @@ generates.
 
 | behaviour (C99 Annex J.3) | why Canon-C does not depend on it |
 |---------------------------|-----------------------------------|
-| right shift of a negative value, and bitwise operators on signed values (J.3.5; 6.5.7p5) | Every shift in the library acts on an unsigned operand (read for this page), and Cppcheck's MISRA rule 10.1 check, which flags a bitwise operator on a signed operand, reports none (`tools/misra/pins.txt`). Cppcheck shows one finding per line, and none of the 57 lines with another finding has a bitwise operator. |
+| right shift of a negative value, and bitwise operators on signed values (J.3.5; 6.5.7p5) | Every shift in the library acts on an unsigned operand (read for this page), and Cppcheck's MISRA rule 10.1 check, which flags a bitwise operator on a signed operand, reports none (`tools/misra/pins.txt`). Cppcheck shows one finding per line; of the lines with another finding two have a bitwise operator, `lifetime.h`'s and the hash map's `hm_home`, and both act on unsigned operands. |
 | how signed integers are represented (J.3.5) | The exact-width types are two's complement by definition (7.18.1.1), and nothing depends on how `int`, `long` or `ptrdiff_t` are represented. |
 | whether plain `char` is signed (J.3.4) | Characters become integers only through `unsigned char`: intern's hash, `cstr_compare` and `cstr_ncompare`; `str_compare` compares with `memcmp`, which reads `unsigned char`s. Measured: signed on x86-64 and the V850 (RH850), unsigned on Arm, RISC-V, PowerPC, MSP430 and RX; on ARC, compiled only, GCC defines `__CHAR_UNSIGNED__` (VERIFY-106); on dsPIC's and PIC24's core, compiled only, XC-DSC's is signed (VERIFY-107, `tools/dspic/probe.pinned`). |
 | the execution character set's values (J.3.4) | Characters are compared for equality only, with `'\0'`, the whitespace characters, `'+'`, `'-'`, `'0'`, `'x'` and `'X'`, all of the basic character set. `cstr_compare` and `str_compare` order by byte value, as `strcmp` and `memcmp` do. |
 | the integer type of an enumeration (J.3.9; 6.7.2.2p4) | `Error` is `unsigned int`, 4 bytes, on x86-64 and RISC-V, and `unsigned short`, 2 bytes, on arm-none-eabi, whose ABI makes enumerations short ("On some targets, -fshort-enums is the default", GCC says). `error_in_range` compares through `int`, and no code reads an enumeration's bytes. |
 | bit-fields (J.3.9) | There are none. |
 | padding and the alignment of members (J.3.9) | hashmap's alignment test uses the offset of a member after one `char`, a multiple of the alignment whatever the padding. `mem_equal_type` and the arrays' `_equal` compare objects byte for byte: on a type with padding, whose bytes C leaves unspecified (6.2.6.1p6), they can find equal values unequal, as `data/array.h` says. |
-| significant characters in identifiers (J.3.3; 5.2.4.1) | C guarantees 63 significant characters in an internal name and 31 in an external one. No function in the tests' objects has a name longer than 54. The separate-compilation headers make names external: the tests' 170 differ within their first 31 characters. A program's own type names lengthen them; GCC says that for internal names "all characters are significant". |
+| significant characters in identifiers (J.3.3; 5.2.4.1) | C guarantees 63 significant characters in an internal name and 31 in an external one. No function of the library in the tests' objects has a name longer than 37. GCC says that for internal names "all characters are significant". The separate-compilation headers make names external, and a program's own type names lengthen them: a Result's `unwrap_err` and `unwrap_or` are the same in their first 31 where the names of its two types have more than 14 characters together, as two in `separate_compilation_test` do. Every toolchain that CI links with tells them apart. |
 | `malloc(0)` and `realloc(p, 0)` (J.3.12; 7.20.3) | Every call asks for at least one byte, and `mem_alloc(0)` returns `NULL` without calling `malloc`. |
 | whether `abort` flushes open streams (J.3.12; 7.20.4.1) | The default contract handler flushes `stderr` before it calls `abort`. |
 | byte order (J.3.13; 6.2.6.1) | No code reads an object's bytes as another type; bits.h's byte swaps are arithmetic. `2 · Platforms` runs every test on big-endian s390x and 32-bit PowerPC. |

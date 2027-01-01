@@ -373,7 +373,8 @@ through VERIFY-014, and VERIFY-020 and VERIFY-021 for the last two.
 obligations that no automated prover closes, with a written
 mathematical argument standing in for the proof. VERIFY-002
 (checked.h's two u64-add-overflow goals, discharged by a
-modular-arithmetic argument) is the canonical instance. The defining
+modular-arithmetic argument, until VERIFY-399, since when the provers
+close them too) is the canonical instance. The defining
 feature is that the goal is *true and provable by hand* but outside
 the SMT solvers' default integer theory; CI enforces that exactly the
 named goals time out and no others.
@@ -539,17 +540,21 @@ the expected proved/unproved counts per header.
 
 ## MCDC-NNN — MC/DC coverage gaps and their dispositions
 
-MCDC-NNN entries live in `docs/traceability.md`. They record
+MCDC-NNN entries live in `docs/deviations.md`, and
+`docs/traceability.md` has a line for each outcome that is left, with its entry
+("What no test takes"). They record
 MC/DC coverage gaps measured by GCC 14 `-fcondition-coverage` and
 classify each gap by its disposition: reachable-and-untested,
 API-unreachable, WP-discharged-unreachable, or
 defensively-redundant.
 
-Twenty-three to date: MCDC-001 (the coverage-flags methodology), then one
-for each header or module whose conditions were read, the last two for
-`algo/`'s macros (VERIFY-374). Since MCDC-015 each is written before its
+Twenty-eight to date: MCDC-001 (the coverage-flags methodology), then one
+for each header or module whose conditions were read, the last five for
+macros (VERIFY-382). Since MCDC-015 each is written before its
 run, or within the VERIFY- record of its change. The shapes below were seen
-in the first six. MCDC-002 through MCDC-005 are one per
+in the first six, and are history: of those outcomes only two of
+`arena.h`'s are left, for the tests take the others since VERIFY-400 and
+VERIFY-402. MCDC-002 through MCDC-005 are one per
 verified `core/` header that carries an unreachable defensive shape —
 slice.h (`!ptr` branches), arena.h (overflow-guard subconditions),
 pool.h (`!pool->arena` disjunct), and region.h (`!h->fn` hook guard).

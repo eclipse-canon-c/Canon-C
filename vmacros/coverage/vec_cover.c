@@ -47,11 +47,11 @@
  *   U2. arena_alloc: same condition, same argument. Justified-infeasible.
  *       (Upstream may instead choose to drop one of the two redundant
  *       guards; until then these are permanent justification rows.)
- *   U3. alloc:       `!buf` true-outcome — heap OOM is not deterministically
- *       forcible from a portable cover TU. Justified-environment row unless
- *       memory.h grows a failure-injection hook. NOTE the arena analogue IS
- *       covered below (exhausted arena makes arena_alloc return NULL
- *       deterministically) — U3 is heap-only.
+ *   U3. alloc:       `!buf` true-outcome, where malloc has no memory. Until
+ *       VERIFY-429 this said that no cover TU can make it so, and that it
+ *       was the environment's. dynvec_cover.c has done it since VERIFY-382:
+ *       malloc is a name that this file gives (test/support/
+ *       memory_failures.h). Covered.
  *   All other conditions in the measured set are driven to both outcomes.
  *
  * KNOWN EXCLUSION: slice_init on an items==NULL vec with [0,0) is pedantic
@@ -72,11 +72,15 @@
  * still needs a home. */
 #define CANON_CONTRACT_IMPL
 
+#include "test/support/memory_failures.h"
+#define malloc(size) g_malloc(size)    /* mem_alloc's in core/memory.h: U3 */
+
 #include "semantics/option/option.h"
 #include "data/vec/vec.h"      /* facade: pulls vec_defn.h + slice.h + ptr.h */
 #include "core/slice.h"
 #include "core/arena.h"
 #include "core/primitives/sizes.h"    /* CANON_VEC_MAX_CAPACITY; CANON_USIZE_MAX by types.h */
+#undef malloc
 
 CANON_OPTION(int)
 DEFINE_VEC(static inline, int)
@@ -263,9 +267,12 @@ int main(void)
         vec_int hb = vec_int_alloc(
             CANON_VEC_MAX_CAPACITY / sizeof(int) + 1);     /* too-big leg */
         vec_int h  = vec_int_alloc(16);                    /* ok leg
-                                     (U1 !checked_mul: infeasible;
-                                      U3 !buf: not forcible — see header) */
-        observe(&h0); observe(&hb); observe(&h);
+                                     (U1 !checked_mul: infeasible)      */
+        (void)g_realloc;                                   /* vec moves no block */
+        g_malloc = no_memory;
+        vec_int hn = vec_int_alloc(16);                    /* U3: !buf  */
+        g_malloc = some_memory;
+        observe(&h0); observe(&hb); observe(&h); observe(&hn);
         (void)vec_int_try_push(&h, 1);
         vec_int_free(NULL);                                /* !v        */
         vec_int_free(&h0);                                 /* items==NULL leg */

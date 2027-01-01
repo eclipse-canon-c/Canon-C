@@ -270,8 +270,10 @@ For current numbers, see:
   arguments, and reproduction commands.
 - **`docs/deviations.md`** — every unproved goal documented by ID, with
   category, rationale, and mitigation.
-- **`docs/traceability.md`** — coverage record (lines, branches, MC/DC),
-  per-header coverage results, and history of measurements.
+- **`docs/traceability.md`** — what checks each header: its tests, its
+  coverage (MC/DC), its proofs, and the argument for each goal and each
+  outcome that is left; made by a script and held to CI's pins.
+- **`docs/history.md`** — what was done, and when, a line for each record.
 - **`docs/thread-safety.md`** — the concurrency contract. Canon-C is a
   single-threaded library with exactly one global mutable object; this
   states what a caller with threads of their own must do, and is explicit
@@ -1057,8 +1059,8 @@ For what Canon-C intentionally omits, established C libraries exist:
 > run under Node.js's WASI at the four build types (job `wasm`,
 > VERIFY-266); `tools/wasm/pins.txt` names those that do not pass. On ARC
 > (ARCv2 EM and HS, and ARCompact) they are compiled with GCC 13.3 built
-> from Ubuntu's source packages (job `arc`, VERIFY-106); neither GDB nor
-> QEMU simulates ARC, and at the EM and the HS they run on Synopsys's QEMU
+> from Ubuntu's source packages (job `arc`, VERIFY-106); GDB and Ubuntu's
+> QEMU do not simulate ARC, and at the EM and the HS they run on Synopsys's QEMU
 > for ARC, built from its source (job `arc-qemu`, VERIFY-305 to
 > VERIFY-307); `tools/arc/pins.txt` names those that do not pass. On
 > TriCore 1.6.1 and 1.6.2, the cores of Infineon's AURIX TC2x and TC3x,
@@ -1148,14 +1150,14 @@ For what Canon-C intentionally omits, established C libraries exist:
 > atomics, and GCC compiles the counter to one instruction (`ldadd`).
 >
 > **stdio**
-> stdio enters Canon-C in exactly two ways. The default contract panic
+> stdio enters Canon-C in three ways. The default contract panic
 > handler in `core/primitives/contract.h` uses `fprintf` — replace it
 > once at startup with `contract_set_handler()` pointing to your UART
 > or fault handler, and stdio is never reached again from the entire
 > core layer; with no C library at all, define `CANON_FREESTANDING`
-> (**Freestanding**, below). The second entry point is rendering
-> functions that use `FILE*`. `diag_print()` and `log.h` use `fprintf` —
-> avoid these on bare-metal. Use `diag_render()` instead: it writes the same output
+> (**Freestanding**, below). The second is `util/file.h`, which reads and
+> writes files. The third is what prints to a `FILE*`, `diag_print()` and
+> `log.h`: avoid these on bare-metal. Use `diag_render()` instead: it writes the same output
 > into a caller-supplied `char[]` buffer with no `FILE*` dependency,
 > and the caller sends that buffer to UART, CAN, flash, or whatever
 > the platform provides. Everything else in Canon-C that includes

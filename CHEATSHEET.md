@@ -2373,14 +2373,13 @@ int my_cmp(const void* a, const void* b, void* ctx) {
 > existing two-arg comparator, add the third parameter and ignore it — the body
 > is otherwise unchanged.
 >
-> Verification scope (honesty note): the `algo_cmp_*` ACSL contracts prove
-> *memory safety* (`\valid_read` on the byte ranges) and bound the *result*
-> (`-1 <= \result <= 1`); they assign `\nothing` (pure). The full three-way
-> *semantics* (that the sign matches the ordering) rests on the branchless
-> pattern plus tests, not on an ACSL functional spec — Frama-C WP can't take a
-> `void*`→typed-pointer cast inside the contract clauses without "incompatible
-> pointer cast" warnings that block all goals, so the contracts reason at the
-> byte level. See the header's ACSL note for the detail.
+> Verification scope: the contract of each `algo_cmp_*` says what it returns,
+> below 0 exactly where `*a` comes before `*b`, above 0 exactly where `*b` comes
+> before `*a`, and with that 0 where neither does; of `f32` and `f64` too, where
+> a NaN comes after every number. WP proves it, and that each is a total order
+> (VERIFY-005, VERIFY-084, VERIFY-362). A comparator of your own is inside the
+> proofs of the sorts, the searches and the priority queue if it writes nothing
+> and its answers are those of an order.
 
 </details>
 
@@ -2716,8 +2715,9 @@ if (dynvec_Sample_get(&samples, 0, &first)) {
 }
 ```
 > Buys you: a position that survives growth. Canon-C's `vec` (a fixed
-> capacity, in the caller's buffer) never moves its elements; `dynvec` and
-> `smallvec` may, at any push, insert, reserve or shrink.
+> capacity, in the caller's buffer) keeps its buffer; `dynvec` and `smallvec` may
+> move theirs, at any push, insert, reserve or shrink. An insert or a remove moves
+> the elements behind it, in each of them.
 
 [↑ Back to constructs](#table-of-c-constructs)
 
@@ -3002,7 +3002,7 @@ usize idx = 0;
 const void* hit = NULL;
 bool found = algo_find(vals, n, sizeof vals[0], is_negative, NULL, &idx, &hit);
 ```
-> Buys you: a loop written and tested once, not again at each use.
+> Buys you: a loop written, tested and proved once, not again at each use.
 > Cases 4 to 7 show the others of `algo/`; `sort` and `search` are
 > [`Function pointers`](#c-fn-ptr)' cases 3 and 4.
 
@@ -3123,7 +3123,7 @@ DEFINE_ALGO_UNIQUE(i32)
 usize left = algo_unique_slice_i32(vals, algo_cmp_i32, NULL);
 algo_reverse_slice_i32(slice_i32_from(vals.ptr, left));
 ```
-> Buys you: loops already tested. `unique` drops an element equal to the
+> Buys you: loops already tested and proved. `unique` drops an element equal to the
 > one before it: sort first
 > ([`Function pointers`](#c-fn-ptr)' case 3) to drop every repeat. It
 > returns how many are left, at the front.
@@ -3962,9 +3962,10 @@ printf("%d of %u\n", count, total);    /* count: u64, total: usize */
 printf("%" PRIu64 " of %zu\n", count, total);
 ```
 > Buys you: a format that matches on every target. `-Wformat`, in `-Wall`,
-> checks `printf`'s; nothing checks a function's that does not declare
-> its format, Canon-C's `log_fmt` (`LOG_INFO_FMT` and the rest) among
-> them. Its `LOG_INFO(msg)` takes one string, and nothing to match.
+> checks `printf`'s, and that of each of Canon-C's functions that take one,
+> `log_fmt` (`LOG_INFO_FMT` and the rest) and `stringbuf_append_fmt` among
+> them, which tell GCC and Clang so. `LOG_INFO(msg)` takes one string, and
+> nothing to match.
 
 </details>
 
@@ -4007,8 +4008,8 @@ result_bool_Error r = log_fmt(LOG_LEVEL_ERROR, "disk %s is full", name);
 if (result_bool_Error_is_err(r)) { /* the line was not written */ }
 ```
 > Buys you: `[WARN]` or `[ERROR]` before each line, its end added, and, by
-> `log.h`'s `log_fmt`, whether it was written. Nothing checks the format
-> against its arguments (case 1): `LOG_WARN(msg)` takes a text that needs
+> `log.h`'s `log_fmt`, whether it was written. GCC and Clang check the format
+> against its arguments (case 1); `LOG_WARN(msg)` takes a text that needs
 > none.
 
 </details>
@@ -4880,8 +4881,9 @@ static_require(BUFFER_SIZE >= 1024,   buffer_too_small);
 ```
 > Buys you: the assumption is enforced where it can still be fixed — at
 > compile time — and can never be compiled out. `static_require(cond, msg)`
-> expands to C11 `_Static_assert` where available and a negative-size-array
-> trick on C99. The `msg` is an **identifier**, not a string: no spaces or
+> expands to C11's `_Static_assert` where available, and at C99 to a structure
+> that no compiler takes where `cond` is false, for a bit-field of it then has a
+> negative width. The `msg` is an **identifier**, not a string: no spaces or
 > punctuation (`header_must_be_64_bytes`, not `"must be 64 bytes"`) — it shows
 > up verbatim in the compiler error. The condition must be a compile-time
 > constant expression; for runtime values, use `require` (see

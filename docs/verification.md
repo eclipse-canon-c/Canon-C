@@ -655,9 +655,9 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   -wp-prover alt-ergo,z3,cvc5 -wp-timeout 120` on every function of its unit
   (none sets `-wp-fct`), with the memory model Typed (checked, saturating,
   bits, lifetime, error, option, result, deque, range) or Typed+Cast (the other
-  units). `7`'s eighteen families run the same, some with 180 or 300 s a goal,
-  and the eleven of them that prove what no other job does, `vec_slice`, `pq`
-  and `algo/`'s nine, on their own functions alone (`-wp-fct`). `frama-c-diag`
+  units). `7`'s families run the same, two of them with 300 s a goal, and those
+  that prove what no other job does on their own functions alone (`-wp-fct`).
+  `frama-c-diag`
   adds `-variadic-no-translation`, without which diag.h's stdio declarations do
   not bind. A goal counts as proved if WP's simplifier, Qed, closes it or one
   prover proves it. No goal needs a second prover to agree, and WP's statistics
@@ -738,7 +738,7 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `CANON_ARENA_MAX_SIZE`, succeeds exactly when the slots fit after the
   arena's padding, the size rounded and the product as `mem_align` and
   `checked_mul` give them, its count then at most `CANON_USIZE_MAX` over
-  its slot size, the one goal of pool.h's own WP leaves unproved; the
+  its slot size, the goal of pool.h's own that WP left until VERIFY-386; the
   other twenty for any pool of up to 32 slots of up to 512 bytes, an
   allocation the next slot or `NULL` for a full pool, `pool_get` the slot
   at an index, a reset emptying the pool and reserving its region again,
@@ -747,8 +747,8 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   five paths, for any Region its invariant allows and two hooks that keep
   `region_hook_rule`: `region_end` calls each hook below `num_hooks`, last
   first, with its context, clears its slot and ends, and resets the arena
-  attached when it was called, whatever a hook stores, what the six goals
-  of region.h's own WP leaves stand for, for those hooks; the id
+  attached when it was called, whatever a hook stores, what the two goals
+  of `region_end` that WP leaves stand for, for those hooks; the id
   `region_begin` gives is the Region's address, or under
   `CANON_LIFETIME_DEBUG` the generator's next (VERIFY-384); and a contract
   fails exactly where a precondition it checks is broken. slice.h's on
@@ -812,7 +812,7 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   choice), `bitset_init`, `_clear_padding`, `_set`, `_clear`, `_toggle`,
   `_clear_all`, `_set_all`, `_find_next`, `_find_next_option`,
   `_as_bytes`, `_as_cbytes` and `_as_borrowed_bytes`, are the functions in
-  which `frama-c-bitset` leaves its 21 own goals. CBMC checks them on two
+  which `frama-c-bitset` leaves its 22 own goals. CBMC checks them on two
   paths, as built and under `CANON_NO_REQUIRE`, for `NULL`, a Bitset
   whose words are `NULL`, and any live one of 1 to 192 bits, its padding
   zero where the function requires it: what `bitset.h` says each does,
@@ -1542,7 +1542,7 @@ and keeps `ptr_align_up`'s and `ptr_align_down`'s capability there.
 | `23 · Mutation tests` (`mutation.yml`), by hand before a release | TinyCC and GCC 13.3, on x86-64 Linux: one small wrong change at a time in each header, and its own tests built and run with it in up to five builds (`tools/mutation/`, VERIFY-419) | whether a test fails where the code is wrong, which coverage does not say; each change that none notices is explained in `tools/mutation/left.txt` |
 | `20 · ThreadX` (`threadx.yml`) | Canon-C's adapter, `integrations/threadx/canon_threadx.h`, and the guide's two examples, with Eclipse ThreadX v6.5.2.202603's own code, fetched at its tag's commit and checked file by file: on ThreadX's Linux port at x86-64 and i386; under QEMU on its ports for the Cortex-M0, M4, M7, M33 and M55, the Cortex-R5 and R52, and 32-bit and 64-bit RISC-V; on its ports for several cores, Linux's and the Cortex-A9's; and on its Windows ports with Visual C++ | that the adapter does on ThreadX what its guide says (`docs/threadx/README.md`): each status becomes the `Error` named there, a call ThreadX refuses reaches the contract handler, a failed check stops its own thread or, outside one, everything, and an arena fits its byte pool (VERIFY-320 to VERIFY-327, VERIFY-341, VERIFY-343, VERIFY-345); and what the static analyzers find in it, MISRA C:2012's addon among them (VERIFY-332). No proof covers it |
 | `embedded` | Cortex-M, RV32, RV64 and AVR, bare metal | that the headers and tests compile there; nothing runs |
-| `arc` | ARCv2 EM (`em4`), ARCv2 HS (`hs38`) and ARCompact ARC700, bare metal: GCC 13.3 and newlib 4.4 built from Ubuntu's source packages | that the headers and tests compile there; this job runs nothing, since neither GDB nor QEMU simulates ARC |
+| `arc` | ARCv2 EM (`em4`), ARCv2 HS (`hs38`) and ARCompact ARC700, bare metal: GCC 13.3 and newlib 4.4 built from Ubuntu's source packages | that the headers and tests compile there; this job runs nothing: GDB and Ubuntu's QEMU do not simulate ARC, and the next one builds Synopsys's |
 | `arc-qemu` | ARCv2 EM (`em4`) and HS (`hs38`), bare metal: the `arc` job's toolchain, on Synopsys's QEMU for ARC, built from its source (VERIFY-305) | the tests at the four build types, through semihosting with newlib's nSIM system calls and `tools/arc/exit.c`'s exit, after a probe that QEMU carries a program's output and exit status and that a halt counts as one (VERIFY-306): held to `tools/arc/pins.txt` since VERIFY-307, 60 of 63 passing at each |
 | `tricore` | TriCore 1.6.1 (`tc161`, `-mcpu=tc27xx`) and 1.6.2 (`tc162`, `-mcpu=tc39xx`), the AURIX TC2x's and TC3x's cores, bare metal: the community's GCC 13.4.1, binutils 2.40.50 and newlib 4.2.0 with libgloss's libos, built from the three commits its tag 13.4.1 pins (`tools/tricore/build-toolchain.sh`), on Ubuntu's QEMU 8.2's `tricore_testboard` (VERIFY-308) | the tests at the four build types, each test's output and exit status read from its memory through QEMU's GDB stub, its files served from the host's there (VERIFY-309), a trap ending it as one, never as a pass (`tools/tricore/tricore.py`), after a probe that the stub carries a program's output, exit status and files, and two controls, `abort()` and a trap: held to `tools/tricore/pins.txt` since VERIFY-310, 62 of 63 passing at each core and build type |
 | `dspic` | XC-DSC's virtual devices `generic-16dsp` and `generic-16bit`, dsPIC's and PIC24's core: Microchip's XC-DSC 4.00, fetched from Microchip, its SHA-256 pinned | the platform tiers at a 16-bit `size_t`, as at AVR, and the compiler's version, devices, type sizes and optimization levels as pinned (`tools/dspic/probe.pinned`); measured at VERIFY-107's run 1, enforced since VERIFY-108 |
@@ -1617,8 +1617,8 @@ function where it must hold:
 `tools/metacsl/README.md` gives each rule's meta-properties and checks.
 
 `15 · MetAcsl` runs MetAcsl on each of the 28 proof units, and WP proves
-the checks at the unit's model: 3446 checks, all but 103 proved. Each of
-the 103 is in a function that `tools/metacsl/pins.txt` names, with why. A
+the checks at the unit's model, 3680 at the run of VERIFY-422's push, all but
+103. Each of the 103 is in a function that `tools/metacsl/pins.txt` names, with why. A
 function not proved and not pinned, or pinned and proved, fails the
 workflow, as does a unit whose run gives no result.
 
@@ -1707,16 +1707,13 @@ not reach `memcmp`: a null operand, operands that differ in length or a
 prefix longer than its string, an operand compared with itself, a length
 0. On the path through the call it proves nothing:
 
-- **The result.** Two of the nine contracts state the result of the
-  comparison: `array_<T>_<N>_equal`'s behavior `compare`
-  (`\result == \true <==> memcmp{Pre,Pre}(...) == 0`), and
-  `borrowed_bytes_eq`'s `content_eq_def` (the result is non-zero exactly
-  when the lengths agree and every byte does). On that path WP's proof of
-  each is of nothing. The other seven say nothing of the result there:
-  their postconditions hold of any value or speak of other paths, and
-  the behaviors of `mem_compare`, `mem_equal` and `mem_equal_bytes` for
-  that path have none. That the comparison is right rests on the C
-  library's `memcmp` and on the tests:
+- **The result.** Each of the nine contracts states it, seven of them since
+  VERIFY-396: yes if and only if the bytes are the same,
+  `array_<T>_<N>_equal`'s in `memcmp`'s own terms. On that path WP's proof of
+  each is of nothing. What shows that the answer is right is CBMC, which checks
+  each of the nine against a comparison byte by byte, on ranges of up to 16
+  bytes (`tools/cbmc/slice.c`, `memory.c`, `borrow.c`, `array.c`), with its own
+  model of `memcmp`; and the tests, with the C library's:
   `test/core/slice_test.c`, `test/core/memory_test.c`,
   `test/semantics/borrow_test.c`, `test/data/array_test.c`.
 - **The code after the call**, in these nine functions: any run-time
@@ -1761,8 +1758,8 @@ pull requests.
 have functions but MSVC's loop in `lifetime.h`, and the two can read as
 two tools over the same ground. They are not (VERIFY-253): CPAchecker
 checks less of each run than CBMC does, on the same inputs, and holds a
-part of the runs. The counts below are those of the last run of each, `18` #20 and `19` #19, on
-the code and the runners' tables as they stand. `18` also runs
+part of the runs. The counts below are those of the runners' tables as they
+stand, which `8 · Records` compares with this page. `18` also runs
 `tools/cbmc/vec.c`, the vector's six functions whose goals `frama-c-vec`
 leaves unproved, on two paths, twelve runs (VERIFY-259), and
 `tools/cbmc/option.c` and `tools/cbmc/result.c`, Option's six and
@@ -5291,8 +5288,8 @@ The verified configuration is the **default build** (`CANON_LIFETIME`
 off, `-DCANON_NO_REQUIRE -DNDEBUG`): the `BORROW_LT_*` macros expand
 to nothing, so WP sees the exact shipped bodies of the v1.2.x ABI
 guarantee. The lifetime-debug path is runtime-only by construction
-(OWN-001 §7), validated by `test/semantics/borrow_test.c` across all
-16 CI configs.
+(OWN-001 §7), validated by `test/semantics/borrow_test.c` in each build of
+`1 · Build & test`.
 
 ### Function inventory
 
@@ -5686,7 +5683,7 @@ unproved goal from VERIFY-073; `3050 / 3058` with 8 from VERIFY-039 G14;
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast` |
 | **CI enforcement**     | Yes — pinned `5285 / 5473` (5271 / 5467 before VERIFY-023) + zero-Failed + exact count 188 + by-name roll-call (set equality); ratcheted at CI #1247 (43a46b1) |
-| **MC/DC coverage**     | 98.1% (157/160 condition outcomes since VERIFY-062; 155/158 before — see MCDC-010) |
+| **MC/DC coverage**     | 98.8% (158/160 condition outcomes since VERIFY-429, whose cover program makes `malloc` fail; 157/160 since VERIFY-062; see MCDC-010) |
 | **CI artifact**        | `wp-proof-vec` (full per-goal breakdown)        |
 
 > **Correction (2026-10-20, VERIFY-039).** The table and the sections below

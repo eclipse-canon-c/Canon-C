@@ -3,8 +3,8 @@
 The `cheri` job in `2 · Platforms` compiles every public header, as is and
 with `CANON_NO_GNU_EXTENSIONS`, and every test, for CheriBSD on
 CHERI-RISC-V under its pure-capability ABI, CheriABI, with CHERI Clang,
-in Cambridge's CHERI SDK image. Nothing is linked or run yet
-(VERIFY-297).
+in Cambridge's CHERI SDK image (VERIFY-297). The job `cheri-run` links the
+tests and runs them in CheriBSD (VERIFY-300).
 
 **CHERI.** CHERI extends an instruction set with capabilities: a pointer
 that carries its bounds and permissions, and a tag, kept apart from
@@ -12,11 +12,10 @@ memory's data, that only a capability derived from a valid one keeps.
 Under the pure-capability ABI every pointer is one, 128 bits on 64-bit
 RISC-V, and `uintptr_t` is one too; `size_t` and `ptrdiff_t` stay
 addresses' 64 bits. An integer converted to a pointer has no tag, and
-using it faults. Canon-C does not support such targets
-(`docs/implementation-defined.md`, sections 3 and 4): it converts
-pointers to addresses and back, `ptr_align_up` and `ptr_align_down` among
-them, and wants `uintptr_t` as wide as `size_t`. The to-do list's '29
-asks for CHERI as the strictest test of `ptr.h`, of alignment and of code
+using it faults. Since VERIFY-302 Canon-C makes no pointer of an address
+there (below, and `docs/implementation-defined.md`, sections 3 and 4); before,
+`ptr_align_up` and `ptr_align_down` did. The to-do list's '29
+asked for CHERI as the strictest test of `ptr.h`, of alignment and of code
 that depends on provenance.
 
 **The image.** Cambridge's CTSRD group publishes, on Docker Hub,

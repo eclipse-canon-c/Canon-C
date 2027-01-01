@@ -11,7 +11,7 @@ where the library falls short, what and why.
 It covers the library: the headers of `core/`, `semantics/`, `data/`,
 `algo/`, `util/` and `integrations/`. The tests are not assessed. Written for
 VERIFY-249 (2026-12-13) and revised for VERIFY-250; what CI holds is said with
-each rule, and the rest was counted again for VERIFY-385 (2026-12-29), on the
+each rule, and the rest was counted again for VERIFY-429 (2027-01-01), on the
 code at that record, so a later change can move it. The last section but one
 says how a program held to the rules can use the library.
 
@@ -71,13 +71,13 @@ stack each needs (`docs/stack-use.md`).
 The rule asks that a tool can prove an upper bound on each loop's
 iterations, and that a loop meant not to end can be proved not to.
 
-The library's headers have 122 loops, the `do { } while (0)` of macros aside:
+The library's headers have 119 loops, the `do { } while (0)` of macros aside:
 
-- **96 carry a `loop variant`**: every loop of a function that WP proves, in
-  `core/memory.h`, `core/region.h`, `semantics/diag.h`, and `data/`'s array,
-  bitset, hashmap, priority queue, string buffer and vector (`vec_fmt.h` and
-  `vec_range.h` with it), since VERIFY-370 31 in `algo/`, and since VERIFY-390
-  28 in `util/`. WP proves that 95 of them decrease, `region_end`'s since
+- **94 carry a `loop variant`**: every loop of a function that WP proves, 4 in
+  `core/memory.h` and `core/region.h`, 4 in `semantics/diag.h`, 27 in `data/`'s
+  array, bitset, hashmap, priority queue, string buffer and vector (`vec_fmt.h`
+  and `vec_range.h` with it), 29 in `algo/` and 30 in `util/`. WP proves that 93
+  of them decrease, `region_end`'s since
   VERIFY-394, which asks for it where the call is claimed to end. The other is
   `vec_fmt.h`'s in `to_stringbuf_cb`: its body calls through a pointer, and WP
   loses the loop's variables across the call (VERIFY-039's G19, VERIFY-042).
@@ -92,10 +92,10 @@ The library's headers have 122 loops, the `do { } while (0)` of macros aside:
   `ALGO_FOLD_RESULT`'s, which count up to a length, `DEFER`'s, which runs once,
   and `lifetime.h`'s compare-and-swap retry on MSVC, in a build with
   `CANON_LIFETIME_DEBUG`.
-- **10 have none**: 7 in functions without a contract, one each of
-  `util/file.h`, `util/str/intern.h`, `util/str/str_join.h` and `dynstring.h`,
-  and three of the hashmap's formatting and ranges, which count up to a length,
-  a capacity or a count; and 3 are `util/random.h`'s rejection loops
+- **9 have none**: 6 in functions without a contract, one each of
+  `util/file.h`, `util/str/str_join.h` and `dynstring.h`, and three of the
+  hashmap's formatting and ranges, which count up to a length, a capacity or a
+  count; and 3 are `util/random.h`'s rejection loops
   (`random_range`, `random_f32_range`, `random_f64_range`), which draw again
   until a value falls in range and end with probability one, under no bound at
   all.
@@ -104,7 +104,7 @@ The rule holds where WP proves the loops, and every other loop is bounded
 by its data, but for `random.h`'s three and the compare-and-swap retry,
 which break it by design: an unbiased draw, and an atomic increment.
 
-**What CI holds**: WP's proof jobs prove the 95 variants each time they run
+**What CI holds**: WP's proof jobs prove the 93 variants each time they run
 their units, `algo/`'s and `util/`'s in `7 · Proofs: -CC`; the one left is
 pinned by name.
 
@@ -169,9 +169,9 @@ effects, each with a recovery when it fails.
   `core/`'s and `algo/`'s functions against their harnesses' claims as well.
 - **Checks at run time**: `require` and `require_msg`, on in the code as
   shipped, and `ensure` and `ensure_msg`, on in a debug build. As GCC compiles
-  the 939 functions, they call the contract handler from 447 places as shipped,
-  0.48 a function, and from 510 in a debug build; 674 functions have none, and
-  90 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
+  the 939 functions, they call the contract handler from 446 places as shipped,
+  0.47 a function, and from 509 in a debug build; 679 functions have none, and
+  89 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
   like), the recovery Holzmann asks for, are not counted.
 - 81 functions of `util/` have a contract, 77 since VERIFY-390 and four since
   VERIFY-406, proved but for a few
@@ -194,9 +194,8 @@ check the harnesses' claims. At run time, a test breaks each `require_msg` and
   `CANON_CONTRACT_IMPL`. In a build with `CANON_LIFETIME_DEBUG`, one more,
   `lifetime.h`'s region counter, static in its function. No unit's object,
   with or without `NDEBUG`, defines another.
-- **Three locals could be narrower**, by Cppcheck's `variableScope` check
-  in the `misra` job: `region_end`'s `h` (`core/region.h:517`) and
-  `diag_push`'s `len` and `i` (`semantics/diag.h:434` and `:435`), each
+- **Two locals could be narrower**, by Cppcheck's `variableScope` check
+  in the `misra` job: `diag_push`'s `len` and `i` (`semantics/diag.h`), each
   declared at the head of its function.
 
 **What CI holds**: nothing: the `misra` job runs the check, with
@@ -227,7 +226,7 @@ The rule keeps the preprocessor to including headers and simple macros:
 no token pasting, no variable arguments, every macro a complete
 syntactic unit, and little conditional compilation.
 
-The library's 116 headers define 955 macros. They depart from the rule in
+The library's 116 headers define 963 macros. They depart from the rule in
 four ways, each for a reason of its own:
 
 - **Token pasting, which C forces**: 157 macros paste tokens (`##`), in 39
@@ -235,15 +234,15 @@ four ways, each for a reason of its own:
   vector, deque, hashmap and algorithms, through their `_mangle.h`
   headers) build each instance's names that way: C has no generics, and
   the families are how Canon-C gives typed containers, options and
-  results without `void*` at the user's side. 37 macros stringize (`#`),
+  results without `void*` at the user's side. 26 macros stringize (`#`),
   `require` among them, to name the failed condition in its message.
-- **Variable arguments, for formatting**: fourteen definitions, of nine names,
+- **Variable arguments, for formatting**: sixteen definitions, of ten names,
   take them. `diag.h`'s `DIAG_PUSH_FMT` and `log_macros.h`'s formatted macros
   pass a format and its arguments on to `snprintf` or to `log_fmt`, itself a
   function with variable arguments; the unformatted forms, `DIAG_PUSH` and
   `LOG_INFO` and the like, take none. `CANON_VALUE_` takes a structure's
-  members, for C and for C++ (VERIFY-335), and `CANON_WP_SAYS_` an annotation,
-  which is nothing where WP does not read it.
+  members, for C and for C++ (VERIFY-335), and `CANON_WP_SAYS_` and
+  `CANON_WP_STEP_` an annotation, which is nothing where WP does not read it.
 - **Half a statement, for convenience**: six expand to a `for` header for
   the caller's block: `ARRAY_FOR`, `ARRAY_FOR_PTR`, `BITSET_FOR_EACH`,
   `HASHMAP_FOR_EACH`, `RANGE_FOR` and `DEFER`. Nothing forces them: each
@@ -251,9 +250,9 @@ four ways, each for a reason of its own:
   (`bitset_find_first` and `bitset_find_next`, `range_has_next` and
   `range_next`, the hashmap's `iter_next`), and `DEFER`'s cleanup can be
   written out.
-- **Conditional compilation, for configurations and targets**: 556 directives.
+- **Conditional compilation, for configurations and targets**: 568 directives.
   285 are `#ifndef`/`#define` pairs, include guards and defaults a program can
-  override; 271 choose a configuration (`NDEBUG`, `CANON_FREESTANDING`,
+  override; 283 choose a configuration (`NDEBUG`, `CANON_FREESTANDING`,
   `CANON_STRICT`, `CANON_NO_REQUIRE`, `CANON_NO_GNU_EXTENSIONS` and the like),
   a language, a compiler or a platform: the cost of one source for many targets
   and configurations.
@@ -291,8 +290,8 @@ Not by design, two small deviations, known and kept for now:
 - **A `typedef` hides a pointer**: `charp`, `char*` (`util/str/str.h`), so
   that the `Option` family, which pastes its names from one word, can make
   an `Option` of a string.
-- **Member access goes two levels deep** at 16 lines: 12 of them
-  `pool.h`'s `pool->arena->buffer`, two `borrow.h`'s `b->source_lt`, and
+- **Member access goes two levels deep** at 21 lines: 17 of them
+  `pool.h`'s `pool->arena->buffer` and its like, two `borrow.h`'s `b->source_lt`, and
   two `vec_impl.h`'s iterator, `it->vec`. A local pointer to the arena, the
   lifetime or the vector would make each one level. `pool.h` is proved by
   WP, CBMC and CPAchecker, so its change waits for a record of its own.
@@ -334,7 +333,7 @@ A program held to the Power of Ten can use Canon-C this way, and keep
 its deviations to the ones it documents:
 
 - **Build freestanding** (`CANON_FREESTANDING`): the library then reaches
-  no heap (rule 3), and refuses the 12 headers that need the hosted C
+  no heap (rule 3), and refuses the 11 headers that need the hosted C
   library, `data/convenience/`'s three among them. Allocate from the
   arena, the pool and the region, given their memory once, at
   initialization.
@@ -362,8 +361,8 @@ its deviations to the ones it documents:
 
 ## How the counts were made
 
-For VERIFY-249, and again for VERIFY-381, each on the code at that record, by
-the same rules:
+For VERIFY-249, and again for VERIFY-381, VERIFY-385 and VERIFY-429, each on the
+code at that record, by the same rules:
 
 - **The call graph and the checks at run time**: each unit compiled by GCC
   13.3 with `-O0 -fkeep-inline-functions -fkeep-static-functions

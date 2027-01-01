@@ -21,7 +21,7 @@ its own preprocessing flags (`-cpp-extra-args`) at its machine model
 
 | plugin | what it does here | on what | where |
 |--------|-------------------|---------|-------|
-| WP | proves each function's contract, with the memory model Typed or Typed+Cast, and Alt-Ergo, Z3 and CVC5 through Why3 | the 28 proof units at x86_64; `7`'s eighteen families of contracts in macros' bodies there too, `algo/`'s nine modules among them; the ten units of `core/` and `compare.h`'s order at eleven more models (nine until VERIFY-368); twelve units below Tier 1 at MSP430X's small model and sixteen at Cortex-M4 | `4` to `7`, `10`, `11`; `13` proves each unit once with each prover alone (VERIFY-065); `12` adds Coq for `bits.h`'s twelve goals the provers leave (VERIFY-061) |
+| WP | proves each function's contract, with the memory model Typed or Typed+Cast, and Alt-Ergo, Z3 and CVC5 through Why3 | the 28 proof units at x86_64, and there too the families of `7`: contracts in macros' bodies, `algo/`'s nine modules and nine headers of `util/`; the ten units of `core/` and `compare.h`'s order at eleven more models (nine until VERIFY-368); twelve units below Tier 1 at MSP430X's small model and sixteen at Cortex-M4 | `4` to `7`, `10`, `11`; `13` proves each unit once with each prover alone (VERIFY-065); `12` adds Coq for `bits.h`'s twelve goals the provers leave (VERIFY-061) |
 | WP's smoke tests | a goal of `\false` where WP's hypotheses may contradict each other (`-wp-smoke-tests`), the failures pinned | the 28 proof units | `16` (VERIFY-088) |
 | RTE | a goal at each operation that can go wrong, through WP's `-wp-rte` | every unit WP proves | as WP |
 | Variadic | translates the calls of variadic functions; turned off for `diag.h`, whose stdio declarations do not bind otherwise (`-variadic-no-translation`) | all Frama-C parses here | every job; off in `diag.h`'s WP jobs and in MetAcsl's |
@@ -57,15 +57,18 @@ MetAcsl's results to the scripts and to code scanning.
   plumbing. CBMC checks the builtins and lifetime's levels 1, 2 and 4
   ("CBMC and CPAchecker, side by side").
 - **Other types, other options, other models.** Generic code is proved at
-  the types its drivers instantiate, and a comparator, hash or equality
-  function of the caller's own is outside the proof; `CANON_STRICT`,
+  the types its drivers instantiate. A comparator, a predicate, a mapping or a
+  hash function of the caller's own is inside the proof where it writes nothing
+  and answers by what it is given (VERIFY-370, VERIFY-414, VERIFY-427), and
+  outside it otherwise, as an equality of a map's keys other than `==` is.
+  `CANON_STRICT`,
   `CANON_ARENA_DEBUG`, `CANON_NO_REGION_PARENT`,
   `CANON_RESULT_ANON_UNION` and `CANON_NO_GNU_EXTENSIONS` are set by no
   proof job, and overridable bounds are proved at their defaults; every
   unit is proved at x86_64, all but saturating.h's at Cortex-M4 too,
   `core/`'s ten at ten more models, and twelve units at MSP430X's small
   model: at no other. `7`'s families are proved at x86_64 alone.
-- **675 goals unproved** in the 28 units, and in `7`'s families those that
+- **641 goals unproved** in the 28 units, and in `7`'s families those that
   `vmacros/vdrivers/cc_pins/` names, each argued in `docs/deviations.md`, the
   goal at a call through a function pointer among them, `\valid_function`,
   which WP 29 does not implement.
@@ -99,11 +102,10 @@ open is pinned, read, and fixed or argued there. It takes
 proves.
 
 **E-ACSL** (`tools/eva/README.md`, "E-ACSL"): the values a program takes,
-not all it could, at x86_64. Of the 29 programs, 12 run to their end, 6
-stop in its translation (`mkBinOp`) and 11 do not finish, its stack
-overflowing or 300 s passing (VERIFY-083, VERIFY-084, VERIFY-372;
-`saturating.c`, VERIFY-316's, runs). It never checks an
-`assigns` clause.
+not all it could, at x86_64. Of the 30 programs, 12 run to their end. The
+others stop in its translation, or do not finish, its stack overflowing or
+300 s passing: `tools/eva/eacsl_pins.txt` says which, and why. It never checks
+an `assigns` clause.
 
 **Aoraï** (`docs/verification.md`, "Call-order rules (Aorai)"): an
 automaton knows calls, not objects, so it reads a program's maps, buffers
@@ -205,8 +207,8 @@ is 0 after it (`harness_mem_secure_zero`).
 prototype, proves relational properties, which relate several calls
 ([its page](https://frama-c.com/fc-plugins/rpp.html)); its example, a
 comparator's antisymmetry and transitivity, WP proves here of `compare.h`'s
-24 comparators (`frama-c-compare-order`), and a comparator of the
-caller's own would be outside RPP's proof as it is outside WP's.
+24 comparators (`frama-c-compare-order`), and a program can prove it so of a
+comparator of its own.
 Frama-Clang parses C++: Canon-C is C, and what its headers say otherwise to
 a C++ compiler (`core/primitives/types.h`, "C++") the tests check, compiled
 as C++ (`21 · C++`, VERIFY-335). LTest's tools serve test coverage, which

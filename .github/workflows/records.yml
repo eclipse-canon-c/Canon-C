@@ -23,7 +23,9 @@ name: "8 · Records"
 # workflow's list against what its jobs read (VERIFY-168, VERIFY-169), the
 # idioms catalogue against the proof jobs it is built from (VERIFY-347), the
 # documents' tables against the pins they repeat (VERIFY-381), RELEASES.md
-# against the names that v1.3.0 had (VERIFY-409) and the workflow-size guard.
+# against the names that v1.3.0 had (VERIFY-409), the traceability tables and
+# the history against what they are made from (VERIFY-429), and the
+# workflow-size guard.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -163,6 +165,13 @@ jobs:
         # that hold them: a change that moves a pin moves the page in the
         # same push.
         run: python3 tools/doc_tables.py check
+      - name: "Each header's evidence, and the history, as the tree has them (VERIFY-429)"
+        # docs/traceability.md's tables and docs/history.md are made from the
+        # pins, the tests, the harnesses and docs/deviations.md; a page that
+        # is not as they are made now fails, and so does a function that a
+        # program may call (tools/metrics/pins.txt has each) and no test
+        # calls. `trace.py write` makes them.
+        run: python3 tools/trace/trace.py check
       - name: "RELEASES.md names what a program of v1.3.0 has to change (VERIFY-409)"
         # The headers' public names against v1.3.0's, which
         # tools/since/v1.3.0.tsv holds: each function, macro, type, field,

@@ -326,7 +326,7 @@ measured where the list says so:
 
 | machine model | data model, byte order | what is proved | job |
 |---------------|------------------------|----------------|-----|
-| x86-64 (Frama-C's default) | LP64, little | all 28 units, and the eighteen families of contracts in macros' bodies, `algo/`'s nine modules among them (since VERIFY-374) | `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml`, `proofs-cc.yml` |
+| x86-64 (Frama-C's default) | LP64, little | all 28 units, and the families of `7`: contracts in macros' bodies, `algo/`'s nine modules (since VERIFY-374) and nine headers of `util/` (since VERIFY-390) | `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml`, `proofs-cc.yml` |
 | Cortex-M4, short enums | ILP32, little | 27 of the 28 units: the ten `core/` units and compare.h's order, and the sixteen of `semantics/` and `data/`, on their pins since VERIFY-212; not `saturating.h`'s, proved at x86-64 since VERIFY-316 | `proofs-machdeps.yml`; `wp-cortex-m4` (`machdeps.yml`), weekly and when they change |
 | RISC-V 32, bare metal | ILP32, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
 | RISC-V 64, bare metal | LP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
@@ -354,8 +354,8 @@ Proofs by data model, as the author chose on 2026-11-23: a 16-bit model,
 `int` and `size_t` of 16 bits as MSP430's, where `size_t` arithmetic
 differs most from x86-64's, then every unit at one ILP32 model. At the
 16-bit model, the units below Tier 1, as the author chose on 2026-12-06,
-since Tier 1 refuses a `size_t` below 32 bits by design (the units of 15
-of the 27 proof jobs, five of the ten `core/` ones: `ptr.h`, `memory.h`,
+since Tier 1 refuses a `size_t` below 32 bits by design (five of the ten
+`core/` units: `ptr.h`, `memory.h`,
 `arena.h`, `pool.h`, `region.h`); Tier 1's units have ILP32 as their
 smallest model. Done (VERIFY-191 to VERIFY-197): the model is MSP430X's
 small memory model, generated from TI's GCC, and the twelve units below
