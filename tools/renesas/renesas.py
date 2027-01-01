@@ -3,8 +3,10 @@
 renesas.py -- the test suite under GDB's simulators, with GCC and newlib
 built from Ubuntu's source packages: on Renesas cores (VERIFY-101,
 VERIFY-102), and on 32-bit PowerPC (VERIFY-119), whose job is powerpc;
-and, with the compiler, the C library and the simulator that Ubuntu
-packages, on SuperH (VERIFY-447), whose job is superh.
+with the compiler, the C library and the simulator that Ubuntu packages, on
+SuperH (VERIFY-447), whose job is superh; and, with the first's toolchains
+under QEMU's Linux user mode, on the PowerPC 405 and on ColdFire (VERIFY-448),
+whose job is qemu-newlib.
 
 tools/renesas/build.sh builds the toolchain of a target from the release
 tarballs of Ubuntu's binutils-source, gcc-13-source, newlib-source and
@@ -53,10 +55,20 @@ exit status through newlib's system calls. The variants:
                 -z muldefs, that newlib defining errno twice.
     sh2a        the same with -m2a: the SH-2A, with its FPU of double
                 precision.
+    ppc405      powerpc-eabi, -mcpu=405: the PowerPC 405, big-endian, with no
+                FPU; ppc-soft's libraries, start file and script; on QEMU's
+                405 (qemu-ppc -cpu 405), psim modelling a 604 and not the
+                instructions that the 4xx cores add; with linux_sys.c,
+                newlib's system calls through QEMU's Linux.
+    cf5208      m68k-elf, -mcpu=5208: a ColdFire V2, big-endian, with no FPU;
+                on QEMU's m5208 (qemu-m68k), with linux_sys.c and the start
+                file of linux_start.S.
+    cf5475      the same with -mcpu=5475: a ColdFire V4e with its FPU, on
+                QEMU's cfv4e.
 
 Each is built at the four build types of CMake: Debug (-O0), Release
 (-O3), RelWithDebInfo (-O2) and MinSizeRel (-Os), with
-CANON_LIFETIME_NO_ATOMICS defined: none of the four GCC ports has a 64-bit
+CANON_LIFETIME_NO_ATOMICS defined: none of the five GCC ports has a 64-bit
 atomic, and their libgcc no __atomic_fetch_add_8, which 32-bit PowerPC's
 calls (the V850's has no atomic at all). At
 RX, Debug's flags are -O0 without -g: GCC 13.3's RX port stops with an
@@ -155,6 +167,12 @@ SH = {'target': 'sh-elf', 'family': 'superh', 'link': ['-Wl,-z,muldefs'],
       'machine': 'SuperH', 'data': 'big endian', 'fpu': None, 'float_abi': None,
       'open_c': False, 'tmpfile_c': False, 'crt_fixed': False, 'psim': False,
       'nofpu_libs': False, 'fpu_insns': None, 'debug': None, 'defines': ''}
+# No simulator of GDB's: GDB has none for the 68000 family.
+CF = {'target': 'm68k-elf', 'family': 'coldfire', 'link': ['-nostartfiles'],
+      'machine': 'MC68000', 'data': 'big endian', 'fpu': None, 'float_abi': None,
+      'open_c': False, 'tmpfile_c': False, 'crt_fixed': False, 'psim': False,
+      'nofpu_libs': False, 'fpu_insns': None, 'debug': None, 'defines': '',
+      'linux_sys': True, 'linux_start': True}
 VARIANTS = {
     'rh850': {**V850, 'flags': '-mv850e3v5', 'fpu': 'FPU-3.0'},
     'rh850-soft': {**V850, 'flags': '-mv850e3v5 -msoft-float', 'fpu': 'not set'},
@@ -173,6 +191,12 @@ VARIANTS = {
     'ppc-soft': {**PPC, 'flags': '-msoft-float', 'float_abi': 'soft float'},
     'sh2': {**SH, 'flags': '-m2', 'e_flags': 'sh2'},
     'sh2a': {**SH, 'flags': '-m2a', 'e_flags': 'sh2a'},
+    'ppc405': {**PPC, 'flags': '-mcpu=405', 'float_abi': 'soft float', 'tmpfile_c': False,
+               'linux_sys': True, 'run': ['qemu-ppc', '-cpu', '405']},
+    'cf5208': {**CF, 'flags': '-mcpu=5208', 'e_flags': 'cf, isa A+',
+               'run': ['qemu-m68k', '-cpu', 'm5208']},
+    'cf5475': {**CF, 'flags': '-mcpu=5475', 'e_flags': 'cf, isa B',
+               'run': ['qemu-m68k', '-cpu', 'cfv4e']},
 }
 DEFINES = '-DCANON_LIFETIME_NO_ATOMICS'
 
@@ -182,7 +206,8 @@ def defines(variant):
     return (DEFINES + ' ' + VARIANTS[variant]['defines']).strip()
 
 BUILDS = cortexm.BUILDS
-SUPPORT = ('build.sh', 'toolchain.cmake', 'open.c', 'psim_start.S', 'pins.txt', 'README.md')
+SUPPORT = ('build.sh', 'toolchain.cmake', 'open.c', 'psim_start.S', 'linux_sys.c',
+           'linux_start.S', 'pins.txt', 'README.md')
 CRT_ARRAYS = ('.init_array', '.fini_array')
 # The linker's emulation at -msim (GCC's link_os_sim spec), and the sections
 # of its script that psim_script ends on a multiple of 4: those of data
@@ -272,8 +297,14 @@ def tool(variant, name):
     return VARIANTS[variant]['target'] + '-' + name
 
 
+def runner(variant):
+    """The command before a binary: GDB's simulator of the target, or QEMU."""
+    return VARIANTS[variant].get('run') or [tool(variant, 'run')]
+
+
 def family(variant):
-    """What the variant's notices are titled by: renesas, powerpc or superh."""
+    """What the variant's notices are titled by: renesas, powerpc, superh or
+    coldfire."""
     return VARIANTS[variant]['family']
 
 
@@ -320,13 +351,13 @@ def expected(pins, test, variant, build):
 
 def versions(variant):
     out = []
-    for name in ('gcc', 'run'):
-        r = sh([tool(variant, name), '--version'])
+    for name in (tool(variant, 'gcc'), runner(variant)[0]):
+        r = sh([name, '--version'])
         text = (r.stdout or r.stderr).strip()
         if r.returncode != 0 and text:
             # RX's simulator has no --version: GDB's, as build.sh built it
-            text = f'{tool(variant, name)}: no --version'
-        out.append(text.splitlines()[0] if text else f'{tool(variant, name)}: not found')
+            text = f'{name}: no --version'
+        out.append(text.splitlines()[0] if text else f'{name}: not found')
     r = sh(['sh', '-c', 'command -v ' + tool(variant, 'gcc')])
     out.append(tool(variant, 'gcc') + ': ' + (r.stdout.strip() or 'not on the PATH'))
     return out
@@ -345,7 +376,7 @@ def facts(variant):
            input='#include <stdio.h>\n')
     macros = dict(re.findall(r'^#define (\w+)(?: (.*))?$', r.stdout, re.M))
     version = macros.get('_NEWLIB_VERSION', '?').strip('"')
-    keys = [k for k in sorted(macros) if re.match(r'__(v850|V850|RH850|RX|SH[1-5_])\w*__$|_ARCH_PPC\w*$'
+    keys = [k for k in sorted(macros) if re.match(r'__(v850|V850|RH850|RX|SH[1-5_]|mcf)\w*__$|_ARCH_PPC\w*$'
                                                   r'|_SOFT_FLOAT$|__NO_FPRS__$', k)]
     multi = sh([tool(variant, 'gcc'), *flags, '-print-multi-directory']).stdout.strip()
     libs = multi or '?'
@@ -373,13 +404,13 @@ def probe(variant, out, link):
     if r.returncode != 0:
         shown(r.stdout + r.stderr)
         raise RuntimeError(f'{variant}: the probe does not build')
-    got = run_test({'command': [tool(variant, 'run'), elf], 'cwd': d}, 60)
+    got = run_test({'command': runner(variant) + [elf], 'cwd': d}, 60)
     lines = [line for line in got['tail'] if line.startswith(f'{family(variant)} probe:')]
     if got['outcome'] == 'times-out' or got['rc'] != PROBE_STATUS or not lines:
         shown('\n'.join(got['tail']))
-        raise RuntimeError(f'{variant}: under the simulator the probe exits with '
-                           f'{got["rc"]}, not {PROBE_STATUS}, or prints no line: the '
-                           f'simulator does not carry a program\'s output and exit status')
+        raise RuntimeError(f'{variant}: under {runner(variant)[0]} the probe exits with '
+                           f'{got["rc"]}, not {PROBE_STATUS}, or prints no line: it '
+                           f'does not carry a program\'s output and exit status')
     return lines[0]
 
 
@@ -403,7 +434,8 @@ def support(variant, out):
     """What each test of the variant is linked with besides its own objects:
     the variant's link flags; open.c's object (open_c); tmpfile.c's, with
     -Wl,--wrap=tmpfile, which puts its tmpfile() in place of newlib's
-    (tmpfile_c); the folder of the corrected crt files (crt_fixed); and
+    (tmpfile_c); linux_start.S's and linux_sys.c's (linux_start, linux_sys);
+    the folder of the corrected crt files (crt_fixed); and
     that of the libraries built without the FPU (nofpu_libs), after it, so
     that the corrected files come first. Returns the arguments of the
     link."""
@@ -415,6 +447,10 @@ def support(variant, out):
         link.append(compiled(variant, os.path.join(HERE, 'open.c'), d))
     if v['tmpfile_c']:
         link += [WRAP_TMPFILE, compiled(variant, msp430.TMPFILE, d)]
+    if v.get('linux_start'):
+        link.append(compiled(variant, os.path.join(HERE, 'linux_start.S'), d))
+    if v.get('linux_sys'):
+        link.append(compiled(variant, os.path.join(HERE, 'linux_sys.c'), d))
     nofpu = nofpu_libs(variant, d) if v['nofpu_libs'] else None
     if v['crt_fixed']:
         link.append('-B' + crt_fixed(variant, d, nofpu) + os.sep)
@@ -606,7 +642,7 @@ def file_probe(variant, out, link):
             shown(r.stdout + r.stderr)
             lines.append(f'file probe, {label}: does not build')
             continue
-        got = run_test({'command': [tool(variant, 'run'), elf], 'cwd': d}, FILE_PROBE_LIMIT,
+        got = run_test({'command': runner(variant) + [elf], 'cwd': d}, FILE_PROBE_LIMIT,
                        keep=20)
         steps = [x[len('file probe: '):] for x in got['tail'] if x.startswith('file probe:')]
         end = (f'stopped at {FILE_PROBE_LIMIT} s' if got['outcome'] == 'times-out'
@@ -620,7 +656,7 @@ def environment(variant, link):
     env['CANON_RS_TARGET'] = VARIANTS[variant]['target']
     env['CANON_RS_FLAGS'] = (VARIANTS[variant]['flags'] + ' ' + defines(variant)).strip()
     env['CANON_RS_LINK'] = ' '.join(link)
-    env['CANON_RS_RUN'] = tool(variant, 'run')
+    env['CANON_RS_RUN'] = ';'.join(runner(variant))
     return env
 
 
@@ -947,9 +983,10 @@ def main(argv):
     os.makedirs(OUT, exist_ok=True)
     all_diffs = list(problems)
     try:
-        for name in ('gcc', 'run', 'readelf', 'objcopy', 'objdump', 'ld'):
-            if not shutil.which(tool(variant, name)):
-                raise RuntimeError(f'{tool(variant, name)} must be on the PATH: '
+        for name in [tool(variant, t) for t in ('gcc', 'readelf', 'objcopy', 'objdump', 'ld')] \
+                + runner(variant)[:1]:
+            if not shutil.which(name):
+                raise RuntimeError(f'{name} must be on the PATH: '
                                    f'tools/renesas/build.sh builds it, and Ubuntu\'s '
                                    f'gcc-sh-elf has SuperH\'s')
         link = support(variant, OUT)

@@ -313,3 +313,26 @@ packages':
   Arm's GCC 13.2, and which 13.3 no longer has: pinned, by its name.
 
 The SH-4, little-endian, runs under Linux in another job, `older-linux`.
+
+**The PowerPC 405 and ColdFire, under QEMU: `qemu-newlib`** (VERIFY-448,
+measured first). GDB has no simulator of the 68000 family, and psim models a
+604: it has none of the multiply-accumulate instructions that the 4xx cores
+add, which GCC may use at `-mcpu=405`. QEMU models both, and carries the system
+calls of a Linux program. So the job builds `powerpc-eabi` (the `powerpc` job's entry of
+the cache) and `m68k-elf` with `build.sh`, unchanged, and runs each test under
+QEMU's user mode, as if it were a Linux program:
+
+| variant | flags | QEMU's CPU | what it is |
+|---------|-------|------------|------------|
+| `ppc405` | `-mcpu=405` | `405` | the PowerPC 405: no FPU, `ppc-soft`'s libraries |
+| `cf5208` | `-mcpu=5208` | `m5208` | a ColdFire V2: no FPU |
+| `cf5475` | `-mcpu=5475` | `cfv4e` | a ColdFire V4e, with its FPU of double precision |
+
+`linux_sys.c` gives newlib its system calls there, with the numbers that Linux
+has on both (`write`, `open`, `link`, `unlink` and the others), so that files
+can be renamed and removed; the heap is 8 MB of the program's own memory.
+`linux_start.S` starts a ColdFire test, GCC's `m68k-elf` leaving that to a
+board's linker script; a PowerPC one starts with `psim_start.S`. What holds is
+GCC's code for each core, run on QEMU's model of its instructions: not a
+board, nor its interrupts. ColdFire's ABI is the 68000's: an `int`, a pointer
+and a `double` are aligned to 2, no more.

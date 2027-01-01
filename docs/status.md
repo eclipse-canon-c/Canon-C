@@ -167,5 +167,5 @@ or a test that starts passing, is seen at once.
   growing and every change has to be re-checked.
 - **Not supported**: targets whose bytes are not 8 bits (TI C28x and
   C55x, MIL-STD-1750A, SHARC addressing words); and those with no 64-bit
-  `double` (8051, STM8, RL78) until `f64` is optional. `architectures.md`
+  `double` (8051, STM8, RL78, H8) until `f64` is optional. `architectures.md`
   says why.

@@ -21,7 +21,8 @@ name: "2 · Platforms"
 # ARM7TDMI's Armv4T since VERIFY-447, and on
 # bare-metal RISC-V 32 and 64 under QEMU, on Renesas RH850 and RX,
 # bare-metal 32-bit PowerPC and, since VERIFY-447, SuperH's SH-2 and SH-2A
-# under GDB's simulators, on SPARC LEON3 under
+# under GDB's simulators, on the PowerPC 405 and two ColdFire cores under
+# qemu-user (measured by VERIFY-448), on SPARC LEON3 under
 # QEMU and ERC32 under GDB's simulator, LEON3 with Gaisler's BCC2 too
 # since VERIFY-271 (Gaisler's own toolchains for LEON and NOEL-V probed,
 # report only, since VERIFY-270; in BCC2's own board support package, as
@@ -97,7 +98,7 @@ on:
       - 'tools/microblaze/**'               # microblaze
       - 'tools/mips/**'                     # mips
       - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, riscv.py, renesas.py, leon.py, mips.py, xtensa.py, avr.py, wasm.py, arc.py and tricore.py import msp430.py; tricore links its tmpfile.c
-      - 'tools/renesas/**'                  # renesas, powerpc, superh; arc, arc-qemu, leon and mips build their GCC with build.sh
+      - 'tools/renesas/**'                  # renesas, powerpc, superh, qemu-newlib; arc, arc-qemu, leon and mips build their GCC with build.sh
       - 'tools/riscv/**'                    # riscv; gaisler runs riscv.py with NCC
       - 'tools/size/**'                     # embedded; metrics.py and stack.py import size.py
       - 'tools/stack/**'                    # embedded
@@ -3014,6 +3015,87 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: superh-${{ matrix.variant }}
+          path: |
+            renesas_out/*.json
+            renesas_out/*.build.log
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # 1p3. The PowerPC 405 and ColdFire, with GCC and newlib, under qemu-user
+  #      (VERIFY-448, measured first)
+  #
+  #    GDB has no simulator of the 68000 family, and its PowerPC one models a
+  #    604; QEMU models both cores' instructions, and carries a Linux
+  #    program's system calls. tools/renesas/build.sh, unchanged, builds
+  #    powerpc-eabi, the powerpc job's entry of the cache, and m68k-elf,
+  #    GCC 13.3.0 and newlib 4.4.0 for the 68000 family, ColdFire's cores
+  #    among its multilibs, with no simulator. tools/renesas/renesas.py
+  #    builds each test at the four build types: ppc405 (-mcpu=405, no FPU)
+  #    on QEMU's 405, cf5208 (-mcpu=5208, a V2, no FPU) on its m5208 and
+  #    cf5475 (-mcpu=5475, a V4e with its FPU) on its cfv4e, linked with
+  #    tools/renesas/linux_sys.c, newlib's system calls through Linux's.
+  #    Report only: no pins for the three yet.
+  # -------------------------------------------------------------------------
+  qemu-newlib:
+    name: qemu-newlib (${{ matrix.target }}, measured)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: powerpc-eabi
+            variants: ppc405
+          - target: m68k-elf
+            variants: cf5208 cf5475
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's sources of binutils, GCC, newlib and GDB, GCC's libraries, and qemu-user
+        # Without the packages apt recommends, from the Actions cache first
+        # (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: qemu-newlib
+          packages: binutils-source gcc-13-source newlib-source gdb-source libgmp-dev libmpfr-dev libmpc-dev flex bison qemu-user
+      - name: The toolchain's cache key
+        id: key
+        run: |
+          versions=$(dpkg-query -W -f='${Package} ${Version}\n' binutils-source gcc-13-source newlib-source gdb-source)
+          echo "$versions"
+          echo "versions=$(echo "$versions" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Cache the toolchain
+        # powerpc-eabi's is the powerpc job's entry, by the same key.
+        id: toolchain
+        uses: actions/cache@v5
+        with:
+          path: ~/gcc-toolchain/${{ env.TARGET }}
+          key: gcc-${{ env.TARGET }}-${{ steps.key.outputs.versions }}-${{ hashFiles('tools/renesas/build.sh') }}
+      - name: Build the toolchain from the sources
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        timeout-minutes: 120
+        run: |
+          mkdir -p "$RUNNER_TEMP/gcc-build"
+          cd "$RUNNER_TEMP/gcc-build"
+          sh "$GITHUB_WORKSPACE/tools/renesas/build.sh" "$TARGET" "$HOME/gcc-toolchain/$TARGET"
+      - name: "The tests under qemu-user: ${{ matrix.variants }}"
+        timeout-minutes: 90
+        env:
+          VARIANTS: ${{ matrix.variants }}
+        run: |
+          export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
+          failed=0
+          for variant in $VARIANTS; do
+            python3 tools/renesas/renesas.py run "$variant" --report-only || failed=1
+          done
+          exit "$failed"
+      - name: Upload the builds' logs and summaries
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: qemu-newlib-${{ matrix.target }}
           path: |
             renesas_out/*.json
             renesas_out/*.build.log

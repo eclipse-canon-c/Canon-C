@@ -319,6 +319,10 @@ Cortex-A9's for several cores; and Windows at x64 and x86 with Visual C++
 measured where the list says so:
 
 - Xtensa (ESP32).
+- The PowerPC 405, and ColdFire's V2 and V4e, run: `qemu-newlib`
+  (`platforms.yml`, `tools/renesas/`) builds GCC 13.3 and newlib for them and
+  runs the tests on QEMU's models of the cores since VERIFY-448, reported only
+  until its first run is read.
 - 8051 and STM8, with SDCC: Tier 0, once `f64` is optional. SDCC has no
   64-bit `double` (it reads `double` as `float`), so `types.h` refuses it
   today.
@@ -408,7 +412,7 @@ target compiled only, as AVR is.
 
 | architecture | its C compilers | what holds it back | what would let it in, and what it would check |
 |--------------|-----------------|--------------------|-----------------------------------------------|
-| NXP S12, S12X and S12Z (16-bit, MagniV) | NXP's CodeWarrior and Cosmic's, both commercial and for Windows | no free C compiler: GCC's 68HC11 and 68HC12 port, which covered HCS12, was declared obsolete in GCC 4.6 and removed; S12X and S12Z were never in GCC, and GNU binutils assembles S12Z with no compiler behind it | a licence for one of them, and a Windows runner. A 16-bit `int`; where `size_t` has 16 bits, Tier 0 only, as on AVR |
+| NXP S12 (the HC12 and the HCS12), S12X and S12Z (16-bit, MagniV; Motorola's and Freescale's before) | NXP's CodeWarrior and Cosmic's, both commercial and for Windows | no free C compiler: GCC's 68HC11 and 68HC12 port, which covered HCS12, was declared obsolete in GCC 4.6 and removed; S12X and S12Z were never in GCC, and GNU binutils assembles S12Z with no compiler behind it | a licence for one of them, and a Windows runner. A 16-bit `int`; where `size_t` has 16 bits, Tier 0 only, as on AVR |
 | Analog Devices SHARC+ addressing bytes (`-char-size-8`: ADSP-SC58x, ADSP-2158x) | Analog Devices' CrossCore Embedded Studio, commercial | no free C compiler: GCC has no SHARC port | a licence for it, and a runner it installs on. Its type sizes are not yet checked; the SHARC+ built for words is not supported (below) |
 
 PowerPC e200 and TriCore left this table on 2026-11-23 (VERIFY-117).
@@ -473,6 +477,7 @@ target materializes".
 | MIL-STD-1750A (the US Air Force's sixteen-bit instruction set architecture) | word-addressed: its 16-bit logical addresses reach 65,536 words of 16 bits (the standard, 4.5.1), and GCC's port made the word its byte, `char` 16 bits (`BITS_PER_UNIT` and `CHAR_TYPE_SIZE` 16 in its `1750a.h`), so `uint8_t` cannot exist, as on the C28x. Its floating point is the standard's 32- and 48-bit formats, each a two's-complement mantissa and exponent, not IEEE 754 (4.1.5, 4.1.6), and the port's `double` is the 48-bit one (`DOUBLE_TYPE_SIZE` 48), so there is no 64-bit `double` either. GCC obsoleted the port in 3.1 and removed it in 3.3: 3.2.3 is its last release. |
 | 8051 and STM8, for now | SDCC, their free compiler, has no 64-bit `double`; planned above, Tier 0 once `f64` is optional (issue #14) |
 | Renesas RL78, for now | GCC 13.3's RL78 port has a 32-bit `double` and no option to change it: `rl78.h` fixes `DOUBLE_TYPE_SIZE` at 32, and the `-m64bit-doubles` that GCC's manual documents for RL78 is "unrecognized" (VERIFY-104). So `types.h` refuses it at its `f64` check, as it refuses 8051 and STM8. The toolchain builds from Ubuntu's source packages (`tools/renesas/build.sh rl78-elf`), and GDB's RL78 simulator carries a program's output and exit status; but in a scratch copy with only the `f64` check removed, nine tests do not link (newlib's `printf` alone is 64 KB of code, and RL78's 16-bit function pointers reach no further: "relocation truncated to fit: R_RL78_DIR16U"), files do not open under the simulator, and `log_test` does not end. Tier 0 once `f64` is optional, with that work to do (issue #14) |
+| Renesas H8 (H8/300, H8/300H, H8S and H8SX), for now | GCC 13.3's H8 port has a 32-bit `double` and no option to change it: `h8300.h` fixes `DOUBLE_TYPE_SIZE` at 32, for every one of them, so that `types.h` would refuse it at its `f64` check, as it refuses the RL78 (read in GCC's source for VERIFY-448, not compiled). GCC 13.3's toolchain would build as the RX's does (`tools/renesas/build.sh h8300-elf`), and GDB has a simulator, for when `f64` is optional (issue #14) |
 | Analog Devices SHARC before SHARC+ (ADSP-2106x to ADSP-2148x), and SHARC+ built with `-char-size-32` | word-addressed: `char` has 32 bits, as `short`, `int` and `long` do, each of `sizeof` 1, so `uint8_t` cannot exist, as on the C28x, nor `uint16_t`, so a subset would lose `u16` and `i16` too (issue #14). SHARC+ processors that address bytes (ADSP-SC58x and ADSP-2158x among them) do so by default, with `-char-size-8`, their `char` 8 bits: this row does not exclude them; they wait for a compiler (above). |
 
 Sources for the compilers named here: [SDCC's
