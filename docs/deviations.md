@@ -89324,3 +89324,65 @@ on a comparator are the priority queue's too, since VERIFY-427.
 
 Contracts that could say what the page says they do not: where an arena's free
 bytes start, that its blocks are aligned, what the pool's four views give.
+
+---
+
+## VERIFY-431: Pre-registration — Nine Answers That No Contract States, Checked by CBMC
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-431 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427 to VERIFY-430; none has run in CI. |
+| **Baseline**   | VERIFY-430's change, pushed with it. |
+| **Scope**      | `tools/cbmc/bitset.c`, `borrow.c` and `array.c`, nine harnesses; `tools/cbmc/cbmc.py`, which names functions beside those whose goals a proof leaves; its README, and five pages that count or name what CBMC checks. |
+| **Category**   | What VERIFY-430 found. |
+
+### What was missing
+
+CBMC reads, of the headers in `data/` and `semantics/` that WP proves, the
+functions in which WP leaves a goal. Nine others have every goal proved and a
+contract that does not say what they answer:
+
+- **The bitset's** `count`, `is_full`, `find_first`, `find_last` and the two
+  `_option` forms. `bits.h` gives a count of bits and a place in a word their
+  range, and no more, so that the bitset's contracts cannot say more either.
+- **`borrowed_str_slice`**, whose contract says whose its result is.
+- **An array's `len` and `size_bytes`**: ACSL in a macro's body does not see
+  the macro's `N`.
+
+Their tests check the answers, for the values that the tests choose.
+
+### What changes
+
+A harness for each, against what the header says, for every set of up to 192
+bits, every string of up to 8 bytes and every cut of it. That a count is right
+is said in two parts: 0 where no bit is set, and one more where one bit more
+is.
+
+`cbmc.py` names such functions under `beside`; the others it still holds to the
+goals that the proof's job pins.
+
+### Measured here
+
+- **All nine are verified**, `bitset.c` and `array.c` on both paths, in two
+  minutes; `count` takes 37 seconds of them.
+- **Each fails on a mistake** put into the header: a count that forgets a bit
+  of one word of one value, a set called full that lacks one bit, the last bit
+  of a word taken for the first and the other way round, a cut that is one
+  longer, a length of one less.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **`18`**: `bitset.c` 18 of 18 and `array.c` 5 of 5, each on both paths, `borrow.c` 3 of 3; the controls refuted. | another verdict | H: run here |
+| T2 | **`8`**: `cbmc.py check` names six functions beside the bitset's twelve, two beside the array's three and one beside `borrow.h`'s two. | a problem | H: run here |
+| T3 | **All else** as VERIFY-428 says. | another outcome | H |
+
+**Not predicted**: the minutes of the jobs.
+
+### What follows
+
+`bits.h`'s contracts could say what its five functions count and find, by
+definitions that Coq's proofs would carry; then the bitset's could too.
