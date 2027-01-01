@@ -31,13 +31,13 @@ A row for each header that a program includes. A generic module's files
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
 | `bits.h` | 18 | `bits_test` | 52 of 52 | 745 of 757 | 18 | 18 | `bits` |
-| `checked.h` | 35 | `checked_test` and 1 more | 92 of 92; `callsite_cover` | 768 of 768 | 35 | 31 | `checked` |
+| `checked.h` | 35 | `checked_test` and 1 more | 92 of 92; `callsite_cover` | 768 of 768 | 33 | 31 | `checked` |
 | `compare.h` | 24 | `compare_test` and 9 more | 8 of 8 | 268 of 268; their order 3156 of 3156 | 24 | 24 | `compare`, `compare_order` |
 | `contract.h` | 2 | `contract_test` and 45 more | 4 of 4 | — | 3 | 3 | — |
 | `lifetime.h` | 2 | `lifetime_test` | 1 of 2 | 4 of 4 | 1 | 1 | `lifetime` |
 | `memops.h` | — | — | — | — | — | — | — |
 | `ptr.h` | 21 | `ptr_test` and 1 more | 42 of 42 | 981 of 985 | 21 | 21 | `ptr` |
-| `saturating.h` | 30 | `saturating_test` | 190 of 190 | 963 of 963 | 30 | — | `saturating` |
+| `saturating.h` | 30 | `saturating_test` | 190 of 190 | 963 of 963 | 26 | — | `saturating` |
 | `sizes.h` | — | `sizes_test` and 3 more | — | — | — | — | — |
 | `types.h` | — | `types_test` and 44 more | `callsite_cover` | — | — | — | — |
 

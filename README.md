@@ -241,23 +241,12 @@ those of `util/`, but for 17 of its 98, which allocate, write to a stream or
 take a list of arguments; CBMC checks all of them.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
-for twelve goals, Coq), and CBMC, which checks the functions of
-`core/primitives/` for every input, but one only MSVC builds, those of
-`core/memory.h` on ranges of up to 16 bytes, those of `core/arena.h` for
-any arena, those of `core/pool.h` for any pool of up to 32 slots of up to
-512 bytes, those of `core/region.h` for any Region, those of
-`core/slice.h` on views of up to 16 bytes, those of
-`core/ownership.h` for wrappers of `NULL` or of a pointer into an object,
-the six of `data/vec/vec.h` whose goals WP leaves unproved, on vectors
-of up to 8 elements, an allocation's of any capacity, the combinators
-of Option and Result whose goals WP leaves unproved, each a call through
-a callback, the twelve of `data/bitset.h` whose goals WP leaves
-unproved, on bitsets of up to 192 bits, the nine left in `data/` and
-`semantics/` whose goals WP leaves unproved, vec.h's byte view and six
-of the priority queue's typed functions, and `algo/`'s functions on arrays
-of up to 5 elements, and CPAchecker, which checks
-CBMC's harnesses of `core/` again by other methods and holds 285 of the
-442 runs CBMC verifies there true, are trusted, not themselves proved.
+for twelve goals, Coq) are trusted, not themselves proved. So are two that
+check functions by other methods. CBMC takes a function with every input that
+a harness gives it, bit by bit, where it reads memory a few bytes or elements
+of it: every function of `core/`, but one that only MSVC builds, of `algo/`,
+of `util/`, of the hash map and of the containers that grow in the heap, and
+each other one in which WP leaves a goal. CPAchecker reads the same harnesses.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
 CompCert. `docs/for-future.md` lists what was checked and waits, with why:
@@ -265,9 +254,11 @@ Verasco, SparrowBerry, foundational verification (issue #12) and others.
 
 For current numbers, see:
 
-- **`docs/verification.md`** — per-header proof obligation counts,
-  prover breakdowns, manually discharged goals with their proof
-  arguments, and reproduction commands.
+- **`docs/verification.md`** — what is proved of each header, what its
+  contracts say and what they do not, what is left and why it is true, what
+  else checks it, and the command that proves it. Its figures are made by a
+  script and held to CI's pins; how they came to be so is in
+  `docs/verification-notes.md`.
 - **`docs/deviations.md`** — every unproved goal documented by ID, with
   category, rationale, and mitigation.
 - **`docs/traceability.md`** — what checks each header: its tests, its
@@ -356,8 +347,9 @@ function's entry.
 The proofs cover the code as Frama-C sees it, which is close to a
 shipped build but not the same. They are made at Frama-C's x86_64 machine
 model, and the ten core/ units, and the order of compare.h's comparators,
-also at nine more: Cortex-M4, 32-bit Arm, RV32 and RV64, AArch64,
-big-endian 32-bit PowerPC and LLP64 (arena.h also at `gcc_x86_32`); the
+also at eleven more: Cortex-M4, 32-bit Arm, RV32 and RV64, AArch64,
+big-endian 32-bit PowerPC, SPARC LEON3, TriCore and LLP64 (arena.h also at
+`gcc_x86_32`); the
 sixteen units of semantics/ and data/ also at Cortex-M4 (on their pins
 since VERIFY-212), and the units below Tier 1 at MSP430X's 16-bit small
 model (VERIFY-197); elsewhere the library is tested or compiled, not
@@ -1397,49 +1389,18 @@ configuration not listed in these documents is not checked.
   with the job that shows it, and which are not supported and why:
   [`docs/architectures.md`](docs/architectures.md).
 - **Formal verification**: Frama-C/WP on every verified unit, the ten core/
-  units at ten machine models, and with memory safety that the hash map finds
+  units at twelve machine models, and with memory safety that the hash map finds
   what was stored in it (VERIFY-414) and that no element of a priority queue
   comes before its front, by any comparator that is an order (VERIFY-427);
-  each of compare.h's 24 comparators proved a
-  total order, of its code (VERIFY-084); Coq for the twelve goals of bits.h
-  the provers leave; CBMC on core/primitives/'s functions, bits.h's
-  eighteen, checked.h's thirty-five, saturating.h's thirty but its four 64-bit
-  products, which no solver tried decides in minutes (VERIFY-311),
-  compare.h's twenty-four, ptr.h's
-  twenty-one, contract.h's three and lifetime.h's ids, each against what
-  it computes, for every input, core/memory.h's twenty-seven on ranges of
-  up to 16 bytes, core/arena.h's twenty-three for any arena,
-  core/pool.h's twenty-one for any pool of up to 32 slots of up to 512
-  bytes, core/region.h's twelve for any Region, core/slice.h's
-  forty-one on views of up to 16 bytes, core/ownership.h's eight for
-  wrappers of NULL or of a pointer into an object (VERIFY-214 to
-  VERIFY-222, VERIFY-227, VERIFY-228), data/vec/vec.h's six whose goals
-  WP leaves unproved, on vectors of up to 8 elements, an allocation's of
-  any capacity (VERIFY-259), Option's six and Result's five combinators
-  whose goals WP leaves unproved, each a call through a callback
-  (VERIFY-260), data/bitset.h's twelve whose goals WP leaves unproved,
-  on bitsets of up to 192 bits (VERIFY-261), and the nine left in data/
-  and semantics/ whose goals WP leaves unproved, the hashmap's mask,
-  array.h's three, borrow.h's two equalities, vec_fmt.h's callback
-  formatter and the priority queue's pq_cmp_ (VERIFY-262), and vec.h's
-  as_bytes and six of the priority queue's typed functions, on queues of
-  up to 4 elements (VERIFY-369), algo/'s functions, on
-  arrays of up to 5 elements (VERIFY-370, VERIFY-374), and those of
-  dynvec, smallvec and dynstring, which grow in the heap, each
-  allocation succeeding or not (VERIFY-387), and util/'s, on short
-  texts, messages and files (VERIFY-389), and data/hashmap/'s sixteen,
-  on any sound map of up to 4 slots (VERIFY-412), and the priority queue's
-  order on up to 7 elements (VERIFY-416); CPAchecker, a
-  second model checker, on CBMC's harnesses of core/, by other methods:
-  of the 442 runs CBMC verifies there, 285 held true again, and 372 free
-  of signed overflow under its own analysis for it; the others left out,
-  where CPAchecker stops at GCC's atomics or does not decide, or whose
-  claims use CBMC's own primitives, or set aside, its false reports: each
-  with why, beside CBMC's, unit by unit and path by path, in
-  docs/verification.md (VERIFY-229 to VERIFY-247, VERIFY-253); the three
-  provers' agreement; Eva on a program for each unit at the ten machine
-  models, every result pinned:
-  [`docs/verification.md`](docs/verification.md).
+  each of compare.h's 24 comparators proved a total order, of its code
+  (VERIFY-084); Coq for the twelve goals of bits.h that the provers leave; and
+  which goals rest on one of the three provers (`13`).
+  CBMC, a bounded model checker, on 536 functions, each against what it is said
+  to do, for every input that its harness gives; CPAchecker, a second one, on
+  CBMC's harnesses, where it holds 308 of the 465 runs that CBMC verifies on
+  twelve headers of core/, and 395 free of signed overflow; Eva on a program for
+  each unit at the ten machine models, every result pinned. Header by header, what each says and
+  leaves: [`docs/verification.md`](docs/verification.md).
 - **Which workflow holds which job**, and where a new one goes:
   [`.github/workflows/README.md`](.github/workflows/README.md).
 

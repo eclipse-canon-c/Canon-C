@@ -10,18 +10,14 @@ functions too many, nine rows of docs/code-size.md were behind, and
 saturating.h and algo/ were missing from docs/traceability.md. This check
 reads both:
 
-- docs/verification.md: the table at the top; the row of each unit in the
-  roadmap; the row of each -CC family, algo/'s nine among them; and, since
-  VERIFY-407, what each unit's own section says to expect, and its Summary
-  where that gives the figures of now;
-- docs/traceability.md's tables are made and held by tools/trace/trace.py since
-  VERIFY-429, from the same pins;
-- docs/vmacros.md: the status table's row of each driver;
+- docs/verification.md: the row of each family of 7, algo/'s nine and util/'s
+  among them. Its other tables, docs/traceability.md's and docs/vmacros.md's of
+  the drivers are made and held by tools/trace/trace.py, from the same pins
+  (VERIFY-429, VERIFY-430);
 - docs/code-size.md: the rows of its two tables, as `size.py table` prints
   them, and docs/stack-use.md's, as `stack.py table` does (VERIFY-425);
-- MC/DC, since VERIFY-382: the row of each unit's Summary in
-  docs/verification.md, algo/'s and util/'s there, and each cover TU's in
-  docs/vmacros.md;
+- MC/DC, since VERIFY-382: algo/'s and util/'s rows in docs/verification.md,
+  and each cover TU's in docs/vmacros.md;
 - counts that other pages give in a sentence (FACTS, below): headers a
   freestanding build can use, tests, Eva's programs, functions measured,
   MISRA's findings and suppressions, and, since VERIFY-406, util/'s
@@ -95,26 +91,14 @@ UNITS = {
     'frama-c-array': ('array.h', 'data/array.h', ''),
     'frama-c-hashmap': ('hashmap', 'data/hashmap/hashmap.h', r'hashmap_|hm_'),
 }
-# Goals that no prover of the job proves and Coq does (12 · Coq: bits.h);
-# the roadmap counts them as proved, the other tables do not.
+# Goals that no prover of the job proves and Coq does (12 · Coq: bits.h).
 BY_COQ = {'frama-c-bits': 12}
-# The files that count the conditions of a unit of verification.md whose own
-# header does not: a macro's are in the file that uses it.
+# The files that count the conditions of a module whose own header does not: a
+# macro's are in the file that uses it.
 COVERED_IN = {
-    'semantics/option': ('vmacros/coverage/option_cover.c',),
-    'semantics/result': ('vmacros/coverage/result_cover.c', 'vmacros/vdrivers/result_verify.h'),
-    'data/vec': ('vmacros/coverage/vec_cover.c',),
-    'data/deque': ('vmacros/coverage/deque_cover.c',),
-    'data/vec/vec_range.h': ('vmacros/coverage/vec_range_cover.c',),
-    'data/vec/vec_fmt.h': ('vmacros/coverage/vec_fmt_cover.c',),
-    'data/stack.h': ('vmacros/coverage/stack_cover.c',),
-    'data/array.h': ('vmacros/coverage/array_cover.c',),
-    'data/hashmap/': ('data/hashmap/hashmap_impl.h',),
     'fold': ('vmacros/coverage/fold_cover.c',),
     'result_cover.c': ('vmacros/coverage/result_cover.c', 'vmacros/vdrivers/result_verify.h'),
 }
-# Not in the top table's sums: see its note.
-APART = ('frama-c-lifetime',)
 NOT_A_HEADER = ('frama-c-compare-order',)
 
 problems = []
@@ -262,88 +246,16 @@ UTIL = {'str/str_view.h': ['str_view'], 'str/str.h': ['str'], 'str/str_split.h':
         'parse.h': ['parse'], 'random.h': ['random'], 'stopwatch.h': ['stopwatch']}
 
 
-def verification(unit, count, fam):
+def verification(fam):
     page = 'docs/verification.md'
-    top = tables(page, '## Overview', 'Metric')
-    summed = [j for j in unit if j not in APART]
-    a, b = (sum(unit[j][k] for j in summed) for k in (0, 1))
-    for name, pin in (
-            ('Headers verified', str(len([j for j in summed if j not in NOT_A_HEADER]))),
-            ('Functions', str(sum(count[j] for j in summed))),
-            ('Total obligations', str(b)),
-            ('Proved automatic', f'{a} ({percent(a, b)})'),
-            ('Unproved', str(b - a))):
-        r = one_row(page, top, name)
-        if r:
-            says = re.match(r'\d+(?: \([\d.]+%\))?', r[1])
-            same(page, f'the top table, {name}', says.group(0) if says else r[1], pin)
-    road = tables(page, '## Verification roadmap', 'Header')
-    for job, (p, n) in unit.items():
-        r = one_row(page, road, UNITS[job][0])
-        if r:
-            same(page, f"the roadmap, {UNITS[job][0]}'s goals", pair(r[2]),
-                 (p + BY_COQ.get(job, 0), n))
-    family_rows(page, tables(page, '### algo/', 'Module'), fam, ALGO)
-    family_rows(page, tables(page, '### The -CC families', 'Family'), fam,
+    family_rows(page, tables(page, '### `algo/`', 'Module'), fam, ALGO)
+    family_rows(page, tables(page, "### The contracts in macros' bodies", 'Family'), fam,
                 [f for f in fam if f not in ALGO and f not in sum(UTIL.values(), [])])
     # A header of util/ that two families prove has their sum, or is measured.
     whole = {h: (None if any(fam[f][0] is None for f in fs)
                  else tuple(sum(fam[f][0][k] for f in fs) for k in (0, 1)),
                  sum((fam[f][1] for f in fs), [])) for h, fs in UTIL.items()}
-    family_rows(page, tables(page, '### util/', 'Header'), whole, UTIL)
-
-
-def sections(unit):
-    """Each unit's section of docs/verification.md: the line it says to expect,
-    and how many goals it says are left. A Summary whose figures are those of
-    the unit's first run says so; one that gives a later record's is held."""
-    page = 'docs/verification.md'
-    parts = re.split(r'^## ', read(page), flags=re.M)[1:]
-    for job, (p, n) in unit.items():
-        name, header, _ = UNITS[job]
-        if job in APART:
-            continue
-        folder = os.path.dirname(header) if header else ''
-        for head in (header or "compare.h's comparators", folder, folder + '/'):
-            mine = [t for t in parts if (t.split('\n')[0] + ' ').startswith(head + ' ')]
-            if mine:
-                break
-        if len(mine) != 1:
-            problems.append(f'{page}: {len(mine)} sections for {name}, not one')
-            continue
-        text = mine[0]
-        m = re.search(r'Expected output: `Proved goals: +(\d+) / (\d+)`,?\s+'
-                      r'(?:with\s+(?:the\s+)?(\d+)\s+(?:documented\s+)?(?:unproved|timeouts))?', text)
-        if m:
-            same(page, f"{name}'s expected output", (int(m[1]), int(m[2])), (p, n))
-            if m[3]:
-                same(page, f"the goals that {name}'s expected output leaves", int(m[3]), n - p)
-        row = dict(re.findall(r'^\| \*\*([^*|]+)\*\* *\| (.*?) *\|$', text, re.M))
-        if 'since VERIFY-' not in row.get('Proof obligations', '').split(',')[0]:
-            continue
-        same(page, f"{name}'s Summary", pair(row['Proof obligations']), (p, n))
-        for cell, pattern in (('Unproved', r'^(\d+)\b'), ('CI enforcement', r'exact count (\d+)'),
-                              ('CI enforcement', r'the (\d+) (?:inherited|unproved) names')):
-            for k in re.findall(pattern, row.get(cell, '')):
-                same(page, f"{name}'s Summary, {cell}", int(k), n - p)
-        for k in re.findall(r'pinned `(\d+ / \d+)`', row.get('CI enforcement', '')):
-            same(page, f"{name}'s Summary, the pin", pair(k), (p, n))
-
-
-def vmacros(unit, fam):
-    page = 'docs/vmacros.md'
-    table = tables(page, '## Status', 'Module')
-    drivers = {'option': 'frama-c-option', 'result': 'frama-c-result', 'vec': 'frama-c-vec',
-               'deque': 'frama-c-deque', 'bitset': 'frama-c-bitset', 'hashmap': 'frama-c-hashmap'}
-    for name in list(drivers) + list(ALGO):
-        r = one_row(page, table, name)
-        if not r:
-            continue
-        pin = unit.get(drivers[name]) if name in drivers else fam[name][0]
-        if pin is None:
-            same(page, f"{name}'s status", 'measured' if 'measured' in r[3] else r[3], 'measured')
-        else:
-            same(page, f"{name}'s goals", pair(r[3]), pin)
+    family_rows(page, tables(page, '### `util/`', 'Header'), whole, UTIL)
 
 
 def printed_tables(page, script):
@@ -376,13 +288,9 @@ def mcdc():
         return tuple(sum(pins[f][k] for f in files) for k in (0, 1))
 
     page = 'docs/verification.md'
-    for section in re.split(r'^## ', read(page), flags=re.M)[1:]:
-        name = section.split('\n', 1)[0].split(' (')[0].strip()
-        for row in re.findall(r'^\| \*\*MC/DC coverage\*\* +\| (.*?) *\|$', section, re.M):
-            same(page, f"{name}'s MC/DC", pair(row), of(name, name))
-    for r in tables(page, '### algo/', 'Module'):
+    for r in tables(page, '### `algo/`', 'Module'):
         same(page, f"algo/{r[0]}'s MC/DC", pair(r[-1]), of(r[0], f'algo/{r[0]}/{r[0]}_impl.h'))
-    for r in tables(page, '### util/', 'Header'):
+    for r in tables(page, '### `util/`', 'Header'):
         if r[3] != '—':
             same(page, f"util/{r[0]}'s MC/DC", pair(r[3]), of(r[0], f'util/{r[0]}'))
 
@@ -442,6 +350,15 @@ def facts(func, fam):
             quiet.update(re.findall(r'cppcheck-suppress misra-c2012-([0-9.]+)',
                                     read(os.path.relpath(h, ROOT))))
     n = str(len(free))
+    cbmc = script('tools/cbmc/cbmc.py')
+    trace = script('tools/trace/trace.py')
+    bounded = str(sum(len(v) for v in trace.harnesses(cbmc, trace.verified(cbmc)).values()))
+    runs = tuple(re.search(r'\*\*(\d+)[^*]*\*\* \| \*\*(\d+) verified[^*]*\*\* \| \*\*(\d+) TRUE\*\* \| \*\*(\d+) TRUE', trace.side()).groups()[1:])
+    smoke = [[ln.split() for ln in read(os.path.relpath(f, ROOT)).split('\n') if ln and not ln.startswith('#')]
+             for f in glob.glob(os.path.join(ROOT, 'tools/smoke/pins/*.txt'))]
+    dark = (str(sum(int(x[1]) for u in smoke for x in u)), str(sum(1 for u in smoke if u)))
+    rules = str(sum(len(ln.split()) - 2 for ln in read('tools/metacsl/pins.txt').split('\n') if ln.startswith('frama-c-')))
+    open_goals = str(sum(b - a for a, b in units().values()))
     alarms, asserts, ours, theirs, lines, acsl = eva_open()
     checks = str(sum(map(len, lines.values())))
     ex = script('tools/header_examples/examples.py')
@@ -452,7 +369,6 @@ def facts(func, fam):
     of_tests = r'\d+ of (?:the )?(\d+)(?= at | pass\b| tests\b| \(| \||, |;|\.)'
     # util/'s functions: each has a harness, which cbmc.py's own check holds,
     # and those with a contract stand in a family of the -CC proofs.
-    cbmc = script('tools/cbmc/cbmc.py')
     util = sum(len(cbmc.harnesses(u)[0]) for u, spec in cbmc.UNITS.items()
                if spec['header'].startswith('util/'))
     said = sum(len(fam[f][1]) for fs in UTIL.values() for f in fs)
@@ -461,15 +377,16 @@ def facts(func, fam):
         ('README.md', r'those of `util/`, but for (\d+) of its (\d+), which', (other, whole)),
         ('RELEASES.md', r"those that (\d+) of `util/`'s (\d+) functions have", (proved, whole)),
         ('RELEASES.md', r'CBMC checks all (\d+) \(', (whole,)),
-        ('docs/status.md', r"Of `util/`'s (\d+) functions, (\d+) have a contract", (whole, proved)),
+        ('docs/status.md', r"of `util/`'s (\d+) functions, (\d+) have a contract", (whole, proved)),
         ('docs/status.md', r"Proofs of `util/`'s other (\d+) functions", (other,)),
-        ('docs/status.md', r'every function of `util/`, (\d+), on short texts', (whole,)),
+        ('docs/status.md', r'CBMC, on (\d+) functions, each against', (bounded,)),
+        ('docs/status.md', r'of the (\d+) runs that CBMC verifies on twelve headers of `core/`, (\d+) held true again and (\d+) free', runs),
+        ('README.md', r'a bounded model checker, on (\d+) functions', (bounded,)),
+        ('README.md', r'holds (\d+) of the (\d+) runs that CBMC verifies on twelve headers of core/, and (\d+) free', (runs[1], runs[0], runs[2])),
         ('docs/power-of-ten.md', r'(\d+) functions of `util/` have a contract', (proved,)),
         ('docs/power-of-ten.md', r'Its other (\d+), `data/convenience/`', (other,)),
         ('docs/verification.md', r"Of `util/`'s (\d+) functions, (\d+) have a contract", (whole, proved)),
         ('docs/verification.md', r'The other (\d+) have none: those that allocate', (other,)),
-        ('docs/verification.md', r"Nor are `util/`'s eleven units, its (\d+) functions, which `18` "
-         r'verifies on two paths, (\d+) runs', (whole, str(2 * util))),
         ('.github/workflows/README.md', r'every function of `util/`, (\d+), on two paths', (whole,)),
         ('tools/eva/README.md', r"Open at x86_64: (\d+) alarms; (\w+) of Canon-C's own assertions; (\d+) calls the programs "
          r'make, and (\d+) the library makes, whose precondition Eva cannot decide; (\d+) checks',
@@ -491,6 +408,9 @@ def facts(func, fam):
         ('docs/architectures.md', r'(\d+) of the (\d+) public headers', (can, n)),
         ('docs/power-of-ten.md', r'`CANON_FREESTANDING`: (\d+) of (\d+) do', (can, n)),
         ('docs/verification.md', r'can use, (\d+) of (\d+)', (can, n)),
+        ('docs/verification.md', r'The pins are (\d+) failures in (\d+) units', dark),
+        ('docs/verification.md', r'push, all but (\d+)\. Each of the (\d+) is in a function', (rules, rules)),
+        ('docs/frama-c.md', r'\*\*(\d+) goals unproved\*\* in the 28 units', (open_goals,)),
         ('docs/status.md', r"Frama-C's Eva, (\d+) programs", (programs,)),
         ('docs/architectures.md', r'Eva runs the (\d+) programs', (programs,)),
         ('docs/power-of-ten.md', r"The library's (\d+) headers define", (headers,)),
@@ -541,9 +461,7 @@ def main(argv):
             print(f'-CC {name:<16} {len(fct) if fct else "":>3}{" functions" if fct else " " * 10}  '
                   + (f'{pin[0]} / {pin[1]}  ({percent(*pin)}, {pin[1] - pin[0]} left)' if pin else 'measured'))
     else:
-        verification(unit, count, fam)
-        sections(unit)
-        vmacros(unit, fam)
+        verification(fam)
         printed_tables('docs/code-size.md', 'tools/size/size.py')
         printed_tables('docs/stack-use.md', 'tools/stack/stack.py')
         mcdc()

@@ -747,7 +747,7 @@ jobs:
         # VERIFY-027, G16) closed.
         # PIN NOTE (2026-07-16): the pin is the FULL-RUN figure 1943/1953,
         # per the documented dual accounting (VERIFY-006 "CI run note";
-        # verification.md ptr.h Baseline note; changelog 2026-04-27):
+        # verification-notes.md, ptr.h, "Baseline note"; changelog 2026-04-27):
         # ptr.h's OWN baseline is 1729/1739; the +214 are checked.h's 12
         # div/mod functions (c3df659, CI #804), counted in checked.h's own
         # row — zero of them residual in this TU, same 10 named goals

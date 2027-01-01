@@ -111,11 +111,12 @@ still there for detail.
   - the proved line and the unproved names pinned;
   - its own annotation.
 
-  Give it a "Result annotation" step like the others. Give it its row in
-  `docs/verification.md`'s roadmap, and its entry in `tools/doc_tables.py`
-  (`UNITS`), which `8 · Records` compares with its pin; then `python3
-  tools/trace/trace.py write` gives it its rows in `docs/traceability.md`. Give
-  it an entry
+  Give it a "Result annotation" step like the others. Give it its entry in
+  `tools/doc_tables.py` (`UNITS`), and in `docs/verification.md` a section with
+  the two comments of its table (`<!-- trace.py: unit frama-c-NAME -->` and
+  `<!-- trace.py: end -->`) and what its contracts say and do not; `python3
+  tools/trace/trace.py write` makes the table, and its rows in
+  `docs/traceability.md`. Give it an entry
   in `tools/agreement/agreement.py` (`UNITS` and `ORDER`), which
   `8 · Records` checks against its job, and its pin file in
   `tools/agreement/pins/` once `13 · Prover agreement` has posted its

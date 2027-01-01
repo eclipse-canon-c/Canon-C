@@ -788,36 +788,71 @@ but infeasible and environmental outcomes can still produce a ceiling
 on a require_msg-only module — do not assume a clean audit from
 routing alone.
 
-## Status
+## The drivers, and what reads each
 
-| Module   | Driver             | Layer      | WP status    | Cover TU (MC/DC)                    | Notes                          |
-|----------|--------------------|------------|--------------|-------------------------------------|--------------------------------|
-| option   | `option_verify.h`  | semantics/ | ✅ Verified 222/228 at CI #1373, since VERIFY-039 G14; 222/230 at CI #1365, after G11; 189/223 when enforced (VERIFY-014, CI #1067; report-only #1065) | ✅ `option_cover.c` — landed, 100% (32/32) since VERIFY-402, 96.7% (29/30) before, MCDC-006 (CI #1072) | First driver; pattern baseline confirmed; Shape B (confirmed) |
-| result   | `result_verify.h`  | semantics/ | ✅ Verified 207/213 at CI #1373, since VERIFY-039 G14; 207/215 at CI #1365, after G11; 185/215 when enforced (VERIFY-015, CI #1090; report-only #1089) | ✅ `result_cover.c` — landed, 100% (28/28), MCDC-007 (CI #1089); attribution confirmed | Second driver; first union-typed module (union-model hypothesis, VERIFY-015); first clean Shape-B audit; Shape B (confirmed) |
-| vec      | `vec_verify.h`     | data/      | ✅ Verified 5042/5133 since VERIFY-428 (mem_swap takes two regions of any size); 5018/5109 since VERIFY-413 (what a call that works leaves); 4903/4994 since VERIFY-407 (what a refused call leaves); 4695/4786 since VERIFY-400 (what a read-only view's five functions do, and three lengths); 4574/4665 since VERIFY-399 (checked.h's at i64 more, at isize fewer, checked_add's two proved); 5559/5652 since VERIFY-396 (what the comparisons say of the bytes, 38 goals, proved); 5521/5614 since VERIFY-390 (`mem_move`'s bytes, four goals, proved); 5517/5610 since VERIFY-376, 5505/5598 since VERIFY-173 (`error_message`'s case for `ERR_EMPTY`, two goals, proved); 5503/5596 at ba39dea and 12ee338, since VERIFY-062 (the pointer NULL exactly when the capacity is 0, eight goals, proved); 5495/5588 at afabc7d and db4509d, since VERIFY-059 (the results of ptr.h's two bounds checks, twelve goals, proved); 5483/5576 at a32639e and 6102084, since VERIFY-058 (ptr.h's and arena.h's `in_object` calls, eight goals, proved); 5475/5568 at CI #1380, since the VERIFY-008 overlap fix; 5481/5574 at CI #1375, since VERIFY-040 round 2; 5475/5569 at CI #1374, since VERIFY-040 round 1; 5474/5569 at CI #1373, since VERIFY-039 G18; 5466/5578 at CI #1365; earlier 5285/5473 — 5271/5467 before VERIFY-023 (VERIFY-018, enforced CI #1154; ratcheted CI #1187 Commit 9/9b, CI #1202 API-001, and CI #1247/43a46b1 for the F4 closure measured at CI #1246/c427548; baseline CI #1152; report-only #1150–#1151) | ✅ `vec_cover.c` — landed, 98.8% (158/160 since VERIFY-062, 155/158 before), MCDC-010 (CI #1146); attribution confirmed (third variant: direct instantiation, conditions on the cover TU) | Third driver; first data/-layer module; first Typed+Cast driver; STRUCTS/FUNCTIONS split (F3) landed first; new macro-body-loop residual class (g) forward-flagged for deque; F4 closed by contract at CI #1247 (198 → 196, fresh-result arm 22 → 20); Shape B (confirmed) |
-| deque    | `deque_verify.h`   | data/      | ✅ Verified 1838/1850 since VERIFY-413 (what a call that works leaves); 1810/1822 since VERIFY-407 (what a refused call leaves); 1655/1667 since VERIFY-173 (`error_message`'s case for `ERR_EMPTY`, two goals, proved); 1653/1665 at CI #1374, since VERIFY-040 round 1; 1656/1673 at CI #1373, since VERIFY-039 G14; 1656/1675 at CI #1365, after G11; 1601/1668 when enforced (VERIFY-019, CI #1238; baseline #1234; name-stable #1237; re-confirmed #1239–#1240) | ✅ `deque_cover.c` — landed, 100% (82/82), MCDC-011 (CI #1234); attribution confirmed (third variant: direct instantiation) | Fourth driver; second data/-layer module; first data/-layer driver on plain Typed; STRUCTS/FUNCTIONS split (F3 checklist) landed first at CI #1225; **zero core-substrate inheritance** — first inherited surface smaller than its predecessor's; class (g) withdrawn (a ring shifts nothing); memory-model invariant (VERIFY-019-M); closed VERIFY-018 F4 by elimination — confirming fix landed in `vec_verify.h`, measured CI #1246 (c427548) and ratcheted CI #1247 (43a46b1), vec 198 → 196; Shape B (confirmed) |
-| bitset   | `bitset_verify.h`  | data/      | ✅ Verified 4314/4387 since VERIFY-428 (mem_swap takes two regions of any size); 4290/4363 since VERIFY-422 (which bits and, or and xor leave); 4255/4327 since VERIFY-413 (what a call that works leaves); 4200/4272 since VERIFY-400 (what a read-only view's five functions do, three lengths, and what borrowed_str_eq compares); 4078/4150 since VERIFY-399 (checked.h's at i64 more, at isize fewer, checked_add's two proved); 5063/5137 since VERIFY-396 (what the comparisons say of the bytes, 38 goals, proved); 5025/5099 since VERIFY-390 (`mem_move`'s bytes, four goals, proved); 5021/5095 since VERIFY-386 (`bitset_or` clears the padding, twenty-three goals, proved); 4998/5072 since VERIFY-376 (`mem_copy`'s and `mem_swap`'s bytes, twelve goals, proved); 4986/5060 at afabc7d and db4509d, since VERIFY-059 (the results of ptr.h's two bounds checks, twelve goals, proved); 4974/5048 at a32639e and 6102084, since VERIFY-058 (ptr.h's two `in_object` calls, proved); 4972/5046 at CI #1380, since the VERIFY-008 overlap fix; 4978/5052 at CI #1375, since VERIFY-040 round 2; 4967/5043 at CI #1374, since VERIFY-040 round 1; 4963/5041 at CI #1373, since VERIFY-039 G18; 4953/5049 at CI #1365; earlier 4845/5008 — 4839/5002 before VERIFY-023; gate wired at CI #1285, see VERIFY-020 reading note (VERIFY-020, enforced CI #1260 at 158; ratcheted CI #1265 to 163 after F2/F5; re-confirmed CI #1266; report-only #1249–#1259) | — not a cover TU; `data/bitset.h` measured directly, 97.1% (134/138) since VERIFY-040 round 2, 97.0% (130/134) before, MCDC-012 | Fifth driver, third data/-layer module; **interposition driver, not Shape B** — contracts none of bitset's functions, exists only to supply a contracted `option_usize`; contracts live in `data/bitset.h` in place; 71 own residuals at CI #1266, the most of any driver-verified module, not the fewest (VERIFY-020's note of 2026-10-16); F4 specification-strength inheritance (new residual shape); E1/F5 both instances of a logically-redundant clause being load-bearing for the prover |
-| hashmap  | `hashmap_verify.h` | data/      | ✅ Verified 3495/3535 since VERIFY-421 (as many as CI counted, and one inherited goal more that no prover finds here); 3509/3548 since VERIFY-414 (the order of the slots, and which element a call finds); 3917/3957 since VERIFY-400 (what a read-only view's five functions do, and three lengths); 3796/3836 since VERIFY-399 (checked.h's at i64 more, at isize fewer, checked_add's two proved); 4781/4823 since VERIFY-396 (what the comparisons say of the bytes, 20 goals, proved); 4761/4803 since VERIFY-356 (`insert` updates a key at the load limit); 4735/4777 at VERIFY-187 (each probe loop's frame counted at the entry; the four frame goals proved); 4731/4777 at VERIFY-176 (VERIFY-175's change, `insert`'s `is_new_key` removed, and the nine parts its dead branch split off, each proved); 4740/4786 at VERIFY-173 (`error_message`'s case for `ERR_EMPTY`, two goals, proved); 4738/4784 (VERIFY-056; runs 1–2 8152928 and 2bad3cd, enforced from run 3); 4585/4640 at VERIFY-055 | — (Shape A; `hashmap_impl.h` measured in place, 75/76 since VERIFY-414, 94/96 at VERIFY-356, 90/92 at VERIFY-175, 91/94 at MCDC-021) | Contracts in place, under `-CC`; a defect in `remove` at capacities 1 and 2, found after VERIFY-055's enforcement, repaired by VERIFY-056; since VERIFY-414 which element a call finds, from the order of the slots; the driver supplies contracted hash and equality functions at `u64 → int`, any hash; 1 own residual, a mask, which CBMC checks |
-| map      | `map_verify.h`     | algo/      | ✅ landed, 113/117 (VERIFY-384) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` | Distinct in/out types          |
-| filter   | `filter_verify.h`  | algo/      | ✅ landed, 144/146 (VERIFY-380) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
-| fold     | `fold_verify.h`    | algo/      | ✅ landed, 49/51 (VERIFY-384) | `fold_cover.c`, 14/14 (MCDC-023) | Infallible & fallible variants; Shape B (absent from MC/DC table) |
-| find     | `find_verify.h`    | algo/      | ✅ landed, 152/159 (VERIFY-375) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
-| any_all  | `any_all_verify.h` | algo/      | ✅ landed, 96/100 (VERIFY-375) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
-| sort     | `sort_verify.h`    | algo/      | ✅ landed, 776/779 (VERIFY-428), with the order it leaves, and the elements, in its contract (VERIFY-388) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
-| search   | `search_verify.h`  | algo/      | ✅ landed, 278/281 (VERIFY-386); 276/279 until both answers were kept before either is stored (VERIFY-385) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
-| unique   | `unique_verify.h`  | algo/      | ✅ landed, 106/107 (VERIFY-380) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
-| reverse  | `reverse_verify.h` | algo/      | ✅ landed, 108/109 (VERIFY-428) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
+<!-- trace.py: drivers -->
 
-> **Correction (2026-10-16, VERIFY-039 batch 3 and G10).** The bitset row's
-> "E1/F5 both instances of a logically-redundant clause being load-bearing
-> for the prover" holds for E1 only. At `bitset_not`, F5's control, 61e1312
-> widened the first precondition to admit `bs->words == \null` as well as
-> deleting the clause, and the five goals F5 recorded as timeouts of a
-> correct specification were a requirement the contracts omitted, that
-> `*bs` be readable. G10 (ec56091) stated it, and they closed.
+| driver | read by | goals proved |
+|:--|:--|:--|
+| `algo_counted_verify.h` | `7`, family `counted` | 16 of 16 |
+| `algo_lemmas_verify.h` | `7`, family `lemmas` | 79 of 81 |
+| `any_all_verify.h` | `7`, family `any_all` | 96 of 100 |
+| `array_verify.h` | `frama-c-array` | 2018 of 2038 |
+| `bitset_verify.h` | `frama-c-bitset` | 4314 of 4387 |
+| `borrow_cc_experiment.h` | `7`, family `borrow` | 1953 of 1965 |
+| `callers_verify.h` | `7`, family `callers` | 338 of 338 |
+| `compare_order_verify.h` | `frama-c-compare-order` | 3156 of 3156 |
+| `crc_verify.h` | `7`, family `crc` | 327 of 328 |
+| `cstr_join_verify.h` | `7`, family `cstr_join` | 289 of 290 |
+| `data_lemmas_verify.h` | `7`, family `data_lemmas` | 52 of 54 |
+| `deque_cc_experiment.h` | `7`, family `deque` | 1838 of 1850 |
+| `deque_verify.h` | `frama-c-deque` | 1838 of 1850 |
+| `filter_verify.h` | `7`, family `filter` | 144 of 146 |
+| `find_verify.h` | `7`, family `find` | 152 of 159 |
+| `fold_verify.h` | `7`, family `fold` | 49 of 51 |
+| `hashmap_callers_verify.h` | `7`, family `hashmap_callers` | 96 of 96 |
+| `hashmap_facts_verify.h` | `7`, family `hashmap_facts`<br>`7`, family `hashmap_facts_lemmas` | 85 of 85<br>4 of 4 |
+| `hashmap_verify.h` | `frama-c-hashmap` | 3495 of 3535 |
+| `intern_alike_verify.h` | `7`, family `intern_alike`<br>`7`, family `intern_alike_lemma` | 15 of 15<br>2 of 2 |
+| `intern_verify.h` | `7`, family `intern` | 348 of 351 |
+| `map_verify.h` | `7`, family `map` | 113 of 117 |
+| `option_cc_experiment.h` | `7`, family `option` | 222 of 228 |
+| `option_verify.h` | `frama-c-option` | 222 of 228 |
+| `parse_verify.h` | `7`, family `parse` | 436 of 439 |
+| `pq_cc_experiment.h` | `7`, family `pq` | 238 of 246 |
+| `priority_queue_callers_verify.h` | `7`, family `pq_callers`<br>`7`, family `pq_callers_lemmas` | 49 of 49<br>4 of 4 |
+| `priority_queue_facts_verify.h` | `7`, family `pq_facts` | 31 of 31 |
+| `priority_queue_verify.h` | `frama-c-priority-queue` | 4210 of 4246 |
+| `queue_verify.h` | `7`, family `queue` | 180 of 180 |
+| `random_verify.h` | `7`, family `random` | 128 of 133 |
+| `range_verify.h` | `frama-c-range` | 1671 of 1677 |
+| `result_cc_experiment.h` | `7`, family `result` | 207 of 213 |
+| `result_verify.h` | `frama-c-result` | 207 of 213 |
+| `reverse_verify.h` | `7`, family `reverse` | 108 of 109 |
+| `search_verify.h` | `7`, family `search` | 278 of 281 |
+| `slice_cc_experiment.h` | `7`, family `slice` | 730 of 738 |
+| `sort_verify.h` | `7`, family `sort` | 776 of 779 |
+| `stack_verify.h` | `frama-c-stack` | 5292 of 5359 |
+| `stopwatch_verify.h` | `7`, family `stopwatch` | 59 of 59 |
+| `str_join_verify.h` | `7`, family `str_join` | 250 of 250 |
+| `str_split_verify.h` | `7`, family `str_split` | 559 of 559 |
+| `str_verify.h` | `7`, family `str` | 270 of 270 |
+| `str_view_verify.h` | `7`, family `str_view` | 241 of 245 |
+| `unique_verify.h` | `7`, family `unique` | 106 of 107 |
+| `util_lemmas_verify.h` | `7`, family `util_lemmas` | 46 of 49 |
+| `vec_cc_experiment.h` | `7`, family `vec` | 5091 of 5158 |
+| `vec_fmt_verify.h` | `frama-c-vec-fmt` | 4678 of 4723 |
+| `vec_range_verify.h` | `frama-c-vec-range` | 4600 of 4643 |
+| `vec_slice_cc_experiment.h` | `7`, family `vec_slice` | 83 of 84 |
+| `vec_struct_cc_experiment.h` | `7`, family `vec_struct` | 5089 of 5156 |
+| `vec_verify.h` | `frama-c-vec` | 5042 of 5133 |
 
-A module's row changes with its pin, in the same push: `8 · Records` compares
-the two (`tools/doc_tables.py`, VERIFY-381). When a driver or a cover TU is
-added, record the module's generated-vs-scaffolding attribution split per the
-attribution-nuance note above. The single-file macro families, whose
-dispositions are listed above, are not part of this table.
+<!-- trace.py: end -->
+
+What each proves, and what is left, is in `docs/verification.md`, and each cover
+TU's conditions are in `docs/traceability.md`. This table is made from the
+workflows and their pins by `tools/trace/trace.py`, which `8 · Records` compares
+with the page (VERIFY-430). When a driver or a cover TU is added, record how its
+conditions split between what is generated and the program around it, as the note
+on attribution above says. The table that stood here until then, with each driver's
+figures day by day, is at the end of `docs/verification-notes.md`.
