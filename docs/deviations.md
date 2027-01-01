@@ -89263,3 +89263,64 @@ here has.
 ### What follows
 
 VERIFY-430, for the longest page of them.
+
+---
+
+## VERIFY-430: Pre-registration — The Verification Page Says What Holds Today
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-430 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427 to VERIFY-429; none has run in CI. |
+| **Baseline**   | VERIFY-429's change, pushed with it. |
+| **Scope**      | `docs/verification.md`, written anew, and `docs/verification-notes.md`, which keeps what it said; `tools/trace/trace.py` and `tools/doc_tables.py`; `docs/vmacros.md`'s table of drivers; the README, `docs/status.md` and the workflows' README; a comment in `proofs-core.yml`. |
+| **Category**   | The documents; VERIFY-429's following step. |
+
+### What was wrong
+
+`docs/verification.md` had grown to 7263 lines: for each header its figures at
+the first run, at each later one, and each correction beside what it corrected.
+Every figure of today was there and was right, and a reader had to find it.
+
+### What changes
+
+- **The page says what holds today**, in a third of the length: what is proved
+  in all; the configuration and what is trusted; for each header a table of its
+  goals, those that are left and why each is true, and what else checks it;
+  then what its contracts say, what they do not, and what stands there instead;
+  then the families of `7`.
+- **Its tables are made** by `tools/trace/trace.py` and held by `8`, as
+  VERIFY-429's are.
+- **What it said until now** is on `docs/verification-notes.md`, whole.
+- **The README's** passages on the proofs, CBMC and CPAchecker are shorter, and
+  hold: it said "285 of the 442 runs", which are 308 of 465 today, and "nine
+  more" machine models, which are eleven.
+
+### What writing it showed
+
+Each header's "Its contracts say" was written from the contracts, clause by
+clause, and not from the page. A first draft claimed more than they state in
+five places. What they do not say is on the page now, header by header, and
+most of it CBMC checks: that an arena's block is aligned, what `pool_init`
+refuses, that a bitset's count is right. Three headers had functions of which
+nothing but tests said what they answer: VERIFY-431.
+
+What is trusted has two lines more. The definitions that WP reads as axioms are
+named, with the families that prove what takes an induction. And the two axioms
+on a comparator are the priority queue's too, since VERIFY-427.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **`8`**: green: 41 tables as `trace.py` makes them, and 309 figures as `doc_tables.py` reads them. | a table or a figure that differs | H: run here on this push's commits |
+| S2 | **No workflow starts** that VERIFY-427 to VERIFY-429 and VERIFY-431 do not start. | one more | H: `which_workflows.py` |
+| S3 | **All else** as VERIFY-428 says. | another outcome | H |
+
+**Not predicted**: how the page looks on GitHub.
+
+### What follows
+
+Contracts that could say what the page says they do not: where an arena's free
+bytes start, that its blocks are aligned, what the pool's four views give.
