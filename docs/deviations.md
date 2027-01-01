@@ -90761,3 +90761,115 @@ in multiples.
 A header's new contract is given to the E-ACSL that is here, before a push; and
 a probe that reads a header that has changed is run as far as it goes without
 Frama-C.
+
+---
+
+## VERIFY-444: Pre-registration — What VERIFY-442 Measured Is Held: Fourteen Goals More in Coq on Every Push, and bitset_find_next Says What It Gives Past the End
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-444 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-443, VERIFY-445, VERIFY-446, VERIFY-447, VERIFY-448; none has run in CI. |
+| **Baseline**   | VERIFY-442's push, a405785f; the tree with VERIFY-443. |
+| **Scope**      | `tools/coq/masks.py` and its job in `12`; `data/bitset.h`, two clauses of one function; the pins of the bitset's unit and of the pool's; `tools/machdeps/check_pins.py`, `tools/doc_tables.py` and `tools/trace/trace.py`; five older blocks of this file. No code. |
+| **Category**   | Contracts and proofs that were measured, now held. |
+
+### The fourteen, in Coq
+
+VERIFY-442's push: Coq took 21 of the 25 scripts, and refused four, those of
+`algo/` at the Cortex-M4. The reason is the script's first lines and not the
+proof: each begins with what it derives from WP's axioms of bits, and WP gives
+a script only the theories that its goal uses. These four use no bits. With
+that beginning left out, Coq takes all four, on the goals as that job printed
+them.
+
+The job `coq-more` now fails unless Coq takes every script and WP counts each
+goal proved. `12` runs when one of the headers, or what they include, changes.
+
+#### What a mask of ones, a shift and a cast leave (9)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_bitset_set_live_ensures_3_part3` | `frama-c-bitset` |
+| 2 | `typed_cast_bitset_clear_live_ensures_3_part3` | `frama-c-bitset` |
+| 3 | `typed_cast_bitset_toggle_live_ensures_3_part3` | `frama-c-bitset` |
+| 4 | `typed_cast_bitset_clear_padding_ensures_part1` | `frama-c-bitset` |
+| 5 | `typed_cast_bitset_clear_padding_ensures_below_part1` | `frama-c-bitset` |
+| 6 | `typed_cast_hm_home_ensures` | `frama-c-hashmap` |
+| 7 | `typed_cast_crc_msb16_assert_rte_signed_overflow` | `cc-crc` |
+| 8 | `typed_cast_random_u32_assert_back` | `cc-random` |
+| 9 | `typed_cast_random_u32_assert_turn` | `cc-random` |
+
+**Functions affected**: `bitset_set`, `bitset_clear`, `bitset_toggle`,
+`bitset_clear_padding`, `hm_home`, `crc_msb16_`, `random_u32`.
+
+**Root cause**: WP gives its provers single bits of a mask and of a shift, and
+no bound of what they leave. The step from the bits to a number is an
+induction, or a case for each of 64 bits.
+
+**Manual proof argument**: proved, by `tools/coq/masks.py`, in Coq, from WP's
+own axioms. Rows 1 to 5: no bit is set from the capacity on. The bit that is
+written lies below it, or the mask has ones below it alone; and a word of the
+bitset is none of its fields. Row 6: what `hash & (capacity - 1)` leaves is at
+most `capacity - 1`. Row 7: a register of 16 bits, times two, fits an `int`.
+Rows 8 and 9: what is left of 64 bits after a shift by 59 is below 32, and so
+is what a mask of 31 leaves. The older blocks that argued these by hand are
+retired, and keep their text.
+
+**Five more that only a smaller machine leaves**, each in
+`tools/machdeps/check_pins.py`'s list: `typed_cast_hm_home_ensures_home`, at
+the Cortex-M4 and at the MSP430, that the slot fits a `usize` of 32 or 16 bits;
+and at the Cortex-M4 `typed_cast_algo_filter_assert_moved_part1`,
+`typed_cast_algo_unique_assert_moved_part1`,
+`typed_cast_algo_reverse_assert_to_left` and
+`typed_cast_algo_reverse_assert_to_right`: the bytes that `mem_copy` or
+`mem_swap` wrote are the element's. `char` is unsigned there, so that WP counts
+the places of bytes and of characters alike, and the provers do not see that
+two sums name one place.
+
+A goal that Coq proves stays in its job's pin, for the provers leave it there.
+
+### `bitset_find_next`
+
+Its contract now says that a start from the capacity on gives `BITSET_NPOS`,
+and its loop that `w` stays above the word where the search began: VERIFY-039's
+own words for what was missing. Both goals are proved, by the three provers and
+by WP itself, and eleven goals are new, each proved.
+
+CBMC's harnesses of `bitset_find_next` and of its `_option` form were two of
+the twelve that stand for what WP leaves. They go on, beside the six functions
+whose answer no contract states yet: that the bit is set, and the next.
+
+### The pool's pins
+
+VERIFY-440 had the pool's new goals measured. They came as it said, at each of
+the nine models that ended: `pool_init_ensures_part4` is proved and in no pin,
+and one goal more rests on one prover, `pool_init_ensures_aligned_part4` on
+Alt-Ergo. Z3 finds `pool_init_ensures_part4` in 97 of its 120 seconds, so the
+list of slow goals has it. The pins hold now.
+
+### Measured here
+
+- **Coq** 8.18: 25 of 25 scripts with the theories of CI's WP; and the four of
+  `algo/` on the very goals that the last push printed, without the bits'
+  theory.
+- **The pins**: what the last push's 276 proof jobs printed, moved as this
+  record says, and read by each job's own steps as they now stand: none fails.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **`12`**, `coq-more`: 25 scripts taken of 25, at x86_64 9, at the Cortex-M4 14 and at the MSP430 2; the job green. | one that is not | M–H: four of them on their own goals here |
+| G2 | **`6`**: `bitset` 4347 of 4416; and the same at the Cortex-M4 in `10`. | another line or name | H: VERIFY-442's probe |
+| G3 | **`13`**: the bitset's each-prover-alone goals as pinned. So are the pool's, `pool_init_ensures_aligned_part4` by Alt-Ergo alone among them. | another name | H |
+| G4 | **`18`**: the bitset's eighteen harnesses verified on both paths, for ten functions and eight beside. | one that is not | H: the harnesses do not change |
+| G5 | **All else** as VERIFY-443 and VERIFY-445 to VERIFY-448 say. | another outcome | H |
+
+**Not predicted**: the minutes that `12` takes.
+
+### What follows
+
+VERIFY-446: which bit a search finds, and how many are set, which the bitset's
+contracts do not say yet.
