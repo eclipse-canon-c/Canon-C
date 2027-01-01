@@ -91,8 +91,9 @@ UNITS = {
     'frama-c-array': ('array.h', 'data/array.h', ''),
     'frama-c-hashmap': ('hashmap', 'data/hashmap/hashmap.h', r'hashmap_|hm_'),
 }
-# Goals that no prover of the job proves and Coq does (12 · Coq: bits.h).
-BY_COQ = {'frama-c-bits': 12}
+# Goals of a unit's own that no prover of its job proves and Coq does (`12 · Coq`):
+# tools/coq/replay.sh has the twelve of bits.h, masks.py the others.
+BY_COQ = {'frama-c-bits': 12, 'frama-c-ptr': 8, 'frama-c-memory': 2}
 # The files that count the conditions of a module whose own header does not: a
 # macro's are in the file that uses it.
 COVERED_IN = {
@@ -389,7 +390,18 @@ def facts(func, fam):
     apple, intel, arm = pins['aarch64-macos'][0], pins['x86_64-macos'][0], pins['aarch64-linux'][1]
     bare = tuple(sorted({n for t, ps in pins.items() if 'eabi' in t for _, n in ps}))
     stop = str(int(apple[0]) - int(apple[1]))
+    coq = str(sum(BY_COQ.values()))
+    of_bits, of_masks = str(BY_COQ['frama-c-bits']), str(BY_COQ['frama-c-ptr'] + BY_COQ['frama-c-memory'])
     out = [
+        ('README.md', r'CVC5 and, for (\d+) goals, Coq\)', (coq,)),
+        ('README.md', r'Coq for the (\d+) goals of masks and shifts that the provers leave', (coq,)),
+        ('docs/status.md', r'and Coq for the (\d+) goals of masks and shifts that they leave', (coq,)),
+        ('docs/architectures.md', r'Coq also proves the (\d+) goals of masks and shifts', (coq,)),
+        ('docs/frama-c.md', r"Coq's kernel for the (\d+) goals of masks and shifts", (coq,)),
+        ('docs/frama-c.md', r"and Coq's (\d+) scripts", (coq,)),
+        ('docs/verification.md', r'\*\*(\d+) goals are proved in Coq\*\*: (\d+) of `bits\.h` \(VERIFY-061\) and (\d+) of', (coq, of_bits, of_masks)),
+        ('docs/verification.md', r'CVC5 \(and, for (\d+) goals of masks and shifts, Coq\)', (coq,)),
+        ('docs/traceability.md', r'and (\d+) goals of masks and shifts that no prover finds are proved in Coq', (coq,)),
         ('README.md', r'those of `util/`, but for (\d+) of its (\d+), which', (other, whole)),
         ('RELEASES.md', r"those that (\d+) of `util/`'s (\d+) functions have", (proved, whole)),
         ('RELEASES.md', r'CBMC checks all (\d+) \(', (whole,)),

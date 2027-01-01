@@ -3,8 +3,13 @@
 # The proved line, then each unproved goal (Timeout or Unknown).
 # VERIFY-399 predicts 987 goals fewer, 4 left where 6 were (1966 / 1972 before).
 # VERIFY-435 predicts 3 goals more, 4 left as before (981 / 985).
-proved 984 / 988
-typed_cast_align_down_ensures
-typed_cast_align_padding_ensures
-typed_cast_align_up_ensures
-typed_cast_ptr_align_padding_nonnull_ensures_part2
+# VERIFY-440 predicts 8 left where 4 were, of 10 goals more (984 / 988 before).
+proved 990 / 998
+typed_cast_align_down_ensures_exact
+typed_cast_align_down_ensures_multiple
+typed_cast_align_padding_ensures_exact
+typed_cast_align_padding_ensures_least
+typed_cast_align_padding_ensures_multiple
+typed_cast_align_up_ensures_multiple
+typed_cast_align_up_ensures_nearest
+typed_cast_is_aligned_ensures

@@ -241,7 +241,7 @@ those of `util/`, but for 17 of its 98, which allocate, write to a stream or
 take a list of arguments; CBMC checks all of them.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
-for twelve goals, Coq) are trusted, not themselves proved. So are two that
+for 22 goals, Coq) are trusted, not themselves proved. So are two that
 check functions by other methods. CBMC takes a function with every input that
 a harness gives it, bit by bit, where it reads memory a few bytes or elements
 of it: every function of `core/`, but one that only MSVC builds, of `algo/`,
@@ -1393,7 +1393,7 @@ configuration not listed in these documents is not checked.
   what was stored in it (VERIFY-414) and that no element of a priority queue
   comes before its front, by any comparator that is an order (VERIFY-427);
   each of compare.h's 24 comparators proved a total order, of its code
-  (VERIFY-084); Coq for the twelve goals of bits.h that the provers leave; and
+  (VERIFY-084); Coq for the 22 goals of masks and shifts that the provers leave; and
   which goals rest on one of the three provers (`13`).
   CBMC, a bounded model checker, on 545 functions, each against what it is said
   to do, for every input that its harness gives; CPAchecker, a second one, on

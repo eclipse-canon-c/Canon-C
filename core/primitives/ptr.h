@@ -322,7 +322,7 @@ static inline bool is_power_of_two(usize n) {
     requires align > 0;
     requires (align & (align - 1)) == 0;
     assigns  \nothing;
-    ensures  \result <==> ((n & (align - 1)) == 0);
+    ensures  \result <==> (n % align == 0);
  */
 static inline bool is_aligned(usize n, usize align) {
     require_msg(is_power_of_two(align), "is_aligned: align must be a nonzero power of two");
@@ -344,11 +344,10 @@ static inline bool is_aligned(usize n, usize align) {
  * @remark align_up(0, a) == 0 for any valid a
  * @remark Idempotent on already-aligned values
  *
- * @note The ensures clause specifies the formula only. The mathematical
- *       consequences (result is a multiple of align, result >= n, result
- *       minus n is less than align) are not provable through WP's integer
- *       theory across the bitwise AND. Verified by testing and MC/DC
- *       coverage. See VERIFY-006 in docs/deviations.md.
+ * @note What the mask gives is proved in Coq (tools/coq/), here and in
+ *       is_aligned, align_down and align_padding: the SMT solvers do not
+ *       relate a mask to a multiple of a size that is no number yet
+ *       (VERIFY-006, VERIFY-440).
  *
  * Example:
  * @code
@@ -364,7 +363,8 @@ static inline bool is_aligned(usize n, usize align) {
     requires (align & (align - 1)) == 0;
     requires n <= CANON_USIZE_MAX - (align - 1);
     assigns  \nothing;
-    ensures  \result == ((n + align - 1) & ~(align - 1));
+    ensures  nearest: n <= \result < n + align;
+    ensures  multiple: \result % align == 0;
  */
 static inline usize align_up(usize n, usize align) {
     require_msg(is_power_of_two(align), "align_up: align must be a nonzero power of two");
@@ -386,8 +386,7 @@ static inline usize align_up(usize n, usize align) {
  * @remark Idempotent on already-aligned values
  * @remark Cannot overflow - always produces a value <= n
  *
- * @note The ensures clause specifies the formula only. See align_up for
- *       rationale. VERIFY-006 in docs/deviations.md.
+ * @note Proved in Coq, as align_up is.
  *
  * Example:
  * @code
@@ -402,7 +401,8 @@ static inline usize align_up(usize n, usize align) {
     requires align > 0;
     requires (align & (align - 1)) == 0;
     assigns  \nothing;
-    ensures  \result == (n & ~(align - 1));
+    ensures  exact: \result == n - n % align;
+    ensures  multiple: \result % align == 0;
  */
 static inline usize align_down(usize n, usize align) {
     require_msg(is_power_of_two(align), "align_down: align must be a nonzero power of two");
@@ -425,9 +425,7 @@ static inline usize align_down(usize n, usize align) {
  *         defined; computed as (0 - n) & (align - 1), which needs no
  *         bound on n, so an n within align - 1 of CANON_USIZE_MAX is
  *         admitted too (VERIFY-039 G16)
- *
- * @note The ensures clause specifies the formula only. See align_up for
- *       rationale. VERIFY-006 in docs/deviations.md.
+ * @remark Proved in Coq, as align_up is.
  *
  * Example:
  * @code
@@ -442,7 +440,9 @@ static inline usize align_down(usize n, usize align) {
     requires align > 0;
     requires (align & (align - 1)) == 0;
     assigns  \nothing;
-    ensures  \result == ((n + align - 1) & ~(align - 1)) - n;
+    ensures  exact: \result == (align - 1) - (n + align - 1) % align;
+    ensures  least: \result < align;
+    ensures  multiple: (n + \result) % align == 0;
  */
 static inline usize align_padding(usize n, usize align) {
     require_msg(is_power_of_two(align), "align_padding: align must be a nonzero power of two");
@@ -511,8 +511,8 @@ static inline usize align_padding(usize n, usize align) {
         ensures \result == \null;
     behavior nonnull:
         assumes p != \null;
-        ensures  address: (usize)(uintptr_t)\result ==
-                          (((usize)(uintptr_t)p + align - 1) & ~(align - 1));
+        ensures  nearest: (usize)(uintptr_t)p <= (usize)(uintptr_t)\result < (usize)(uintptr_t)p + align;
+        ensures  multiple: (usize)(uintptr_t)\result % align == 0;
     complete behaviors;
     disjoint behaviors;
  */
@@ -566,8 +566,8 @@ static inline void* ptr_align_up(void* p, usize align) {
         ensures \result == \null;
     behavior nonnull:
         assumes p != \null;
-        ensures  address: (usize)(uintptr_t)\result ==
-                          ((usize)(uintptr_t)p & ~(align - 1));
+        ensures  exact: (usize)(uintptr_t)\result == (usize)(uintptr_t)p - (usize)(uintptr_t)p % align;
+        ensures  multiple: (usize)(uintptr_t)\result % align == 0;
     complete behaviors;
     disjoint behaviors;
  */
@@ -614,7 +614,7 @@ static inline void* ptr_align_down(void* p, usize align) {
         ensures \result == \false;
     behavior nonnull:
         assumes p != \null;
-        ensures \result <==> (((usize)(uintptr_t)p & (align - 1)) == 0);
+        ensures \result <==> ((usize)(uintptr_t)p % align == 0);
     complete behaviors;
     disjoint behaviors;
  */
@@ -656,10 +656,10 @@ static inline bool ptr_is_aligned(const void* p, usize align) {
     behavior nonnull:
         assumes p != \null;
         ensures \result < align;
-        // VERIFY-036 F4: the exact value, align_padding's ensures with its
-        // argument substituted; callers need it to relate pad to an address.
-        ensures exact: \result == (((usize)(uintptr_t)p + align - 1) & ~(align - 1))
-                                   - (usize)(uintptr_t)p;
+        // VERIFY-036 F4: align_padding's ensures with its argument
+        // substituted; callers need it to relate pad to an address.
+        ensures exact: \result == (align - 1) - ((usize)(uintptr_t)p + align - 1) % align;
+        ensures multiple: ((usize)(uintptr_t)p + \result) % align == 0;
     complete behaviors;
     disjoint behaviors;
  */

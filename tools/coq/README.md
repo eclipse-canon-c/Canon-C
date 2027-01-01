@@ -1,4 +1,10 @@
-# tools/coq: bits.h's twelve residual goals, proved in Coq
+# tools/coq: the goals of masks and shifts, proved in Coq
+
+Twenty-two goals, twelve of `bits.h` and ten of `ptr.h` and `memory.h`, speak of
+what a mask or a shift leaves of a number. The automatic provers do not find
+them; Coq does, as WP states them.
+
+## bits.h's twelve
 
 The automatic provers (Alt-Ergo, Z3, cvc5) leave twelve of bits.h's goals
 unproved at every machine model: `frama-c-bits` proves 745 / 757 at
@@ -15,7 +21,6 @@ stay pinned there.
 |---|---|
 | `session/interactive/<goal>.v` | The twelve proofs. Each file is the script WP writes for its goal, byte for byte, with the proof after WP's `intros` line. WP names each file after its goal without the `typed_` prefix. |
 | `replay.sh` | The check. It compiles each script as Why3 runs Coq, and checks that the proof rests only on names declared in its own script (`Print Assumptions`). It then runs `frama-c-bits`'s command with Coq added, in WP's batch mode, at x86_64 and the nine machine models of `proofs-machdeps.yml`, each on a copy of the session. Each model must give 100 / 100, every goal of the nine functions that have the twelve, with Coq credited with twelve. |
-| `masks.py` | The alignment masks of `core/primitives/ptr.h` and `core/memory.h`, eight goals, measured (VERIFY-438): that `n & ~(align - 1)` is the multiple of `align` below `n`, and what follows, for any power of two. It gives Coq the proofs in a copy of the tree with the change that `tools/probes/change/mask.diff` holds, at three models, and prints each script as WP leaves it. |
 | `phase_a.sh` | Phase A's tool. It writes the twelve scripts as WP gives them, without proofs, and prints the sources of Why3's Coq library. |
 
 **Versions.** Coq 8.18.0 and Why3 1.7.2's Coq library (opam package
@@ -48,3 +53,25 @@ out of it:
 `tools/coq/replay.sh OUTDIR` does the same for all twelve, writing in
 OUTDIR, and then runs WP at the ten models; that part needs the CI job's
 Frama-C setup.
+
+## The ten of the alignments
+
+`core/primitives/ptr.h` rounds sizes with masks, `n & ~(align - 1)` and the like.
+Its contracts say what comes of it: a multiple of `align`, and which one. That
+holds for a power of two, and no prover finds it for an `align` that is any of
+them. `core/memory.h`'s `mem_get_alignment` says that the lowest bit of an address,
+alone, is a power of two. Ten goals, in five functions: every other goal that
+speaks of an alignment follows from their contracts, in the arena and in the pool
+too.
+
+`masks.py` gives them to Coq at x86_64 and the nine machine models, since
+VERIFY-440 (VERIFY-438 measured it). It keeps the proofs alone: WP writes each
+script's theory and its goal anew and leaves the proof that it finds there
+(`-wp-interactive update`). A proof speaks of no name of WP's goal, no order of a
+sum and no width, so that one is for a `usize` of 32 bits and of 64. The job fails
+unless Coq takes each script as WP left it, each resting on what the script
+declares, and WP proves every goal of the five functions. Its log has the goals.
+
+    python3 tools/coq/masks.py OUTDIR
+
+needs the CI job's Frama-C setup with Coq in it.

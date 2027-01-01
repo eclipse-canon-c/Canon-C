@@ -70,3 +70,12 @@ file once its first run has posted its names.
 Results are posted as notices, which the GitHub API returns. The artifacts
 hold WP's output and reports, and `agreement.tsv` lists every goal that WP
 does not prove itself, with its class.
+
+## What is false, and no prover may prove
+
+A goal that one prover alone proves rests on that prover being right. An older
+Alt-Ergo than CI's, 2.0.0, was not: it proved that `(n + 1) % a` is `n % a + 1`, for
+every `n` and `a`. So `false_claims.py` gives each of CI's three, alone, the seven
+statements of `false_claims.h`, each of them false, of masks and of rests by a size
+that is no number yet, at a `usize` of 64 bits and of 32. None may be proved. It is
+the job `false-claims` of this workflow, since VERIFY-440; VERIFY-438 measured it.

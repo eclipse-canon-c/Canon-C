@@ -1,4 +1,4 @@
-name: "12 · Coq: bits.h"
+name: "12 · Coq: bits.h and the alignments"
 # VERIFY-061 (docs/deviations.md): bits.h's twelve residual goals, which the
 # three automatic provers leave at every model (745 / 757 at x86_64),
 # proved in Coq. The job installs Coq 8.18.0, the newest that Why3 1.7.2's
@@ -15,9 +15,12 @@ name: "12 · Coq: bits.h"
 # Phase A's tools/coq/phase_a.sh writes the scripts as WP gives them,
 # without proofs. Runs when its own paths change (bits.h, types.h which it
 # includes, the models), and by hand. Map: .github/workflows/README.md.
-# VERIFY-438: a second job, measured and holding nothing: the alignment masks of
-# ptr.h and memory.h, eight goals, as the change of tools/probes/change/mask.diff
-# has them, in Coq at three models (tools/coq/masks.py).
+# VERIFY-440: a second job, coq-masks: what a mask of bits leaves, in multiples,
+# ten goals of ptr.h and memory.h that the provers leave at every model, in Coq
+# at the same ten (tools/coq/masks.py). VERIFY-438 measured it at three. It fails
+# unless Coq takes each script as WP left it, each resting on its own
+# declarations, and WP proves every goal of the five functions. So each of the
+# two headers' goals is proved but those that ask what WP does not implement.
 on:
   push:
     branches: [ "master" ]
@@ -26,8 +29,14 @@ on:
       - 'tools/coq/**'
       - 'core/primitives/bits.h'
       - 'core/primitives/types.h'
+      - 'core/primitives/ptr.h'
+      - 'core/primitives/contract.h'
+      - 'core/primitives/checked.h'
+      - 'core/primitives/sizes.h'
+      - 'core/primitives/memops.h'
+      - 'core/memory.h'
+      - 'core/slice.h'
       - 'tools/machdeps/machdep_*.yaml'
-      - 'tools/probes/change/mask.diff'
       - 'tools/agreement/agreement.py'
       - '.github/actions/framac-setup/**'
   workflow_dispatch:
@@ -71,7 +80,7 @@ jobs:
           retention-days: 90
 
   coq-masks:
-    name: "coq: the alignment masks of ptr.h and memory.h, measured (VERIFY-438)"
+    name: "coq: the alignment masks of ptr.h and memory.h (VERIFY-440, enforced)"
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -93,9 +102,7 @@ jobs:
             why3 config add-prover "${family}" /usr/local/bin/cvc5 cvc5 && break
           done
           why3 config list-provers
-      - name: "Eight goals of a mask, in Coq at three models, as the change has them"
-        # Nothing is held: the next record holds what this one finds.
-        continue-on-error: true
+      - name: "Ten goals of a mask, in Coq at x86_64 and the nine machine models (enforced)"
         run: |
           eval $(opam env --switch=frama-c)
           python3 tools/coq/masks.py out

@@ -823,7 +823,7 @@ three goals and the four filed by name under it, each true for every admitted
 call and waiting on WP's `\fresh` or `\freeable`, as its root cause says. See
 VERIFY-039 G18.
 
-#### Category 2: WP integer theory / bitwise alignment (6 — was 9: one closed at VERIFY-036 F1, two moved under another block at VERIFY-039's reading of the open items; two more filed by name at its batch 6)
+#### Category 2: WP integer theory / bitwise alignment (0 — RETIRED at VERIFY-440; was 6, originally 9)
 
 | # | Goal                                                          |
 |---|----------------------------------------------------------------|
@@ -831,8 +831,13 @@ VERIFY-039 G18.
 | 2 | `typed_cast_mem_align_normal_ensures_2_part3`                  |
 | 3 | `typed_cast_mem_align_to_normal_ensures_part3`                 |
 | 4 | `typed_cast_mem_align_to_normal_ensures_2_part3`               |
-| 5 | `typed_cast_mem_get_alignment_nonnull_ensures_part2`           |
-| 6 | `typed_cast_mem_get_alignment_nonnull_ensures_2_part2`         |
+
+**Retired (2027-01-01, VERIFY-440).** `align_up`'s contract says that it gives
+the nearest multiple, so that the provers prove rows 1 to 4, which are kept for
+the reader; and `align_padding`'s two, filed by name under this block at
+VERIFY-039's batch 6, speak in multiples too. Rows 5 and 6 were
+`mem_get_alignment`'s two, which VERIFY-440's block on what a mask leaves argues
+since, and Coq proves.
 
 **Coverage update (2026-10-05, VERIFY-036 F1) — one goal was false; closed.**
 The former goal 7, `typed_cast_mem_get_alignment_assert_rte_signed_overflow`,
@@ -19619,14 +19624,13 @@ and three blocks are written below:
   `bits_next_power_of_two` on its smearing path, and the bits job's sample
   name for them.
 
-**Filed by name**: VERIFY-008, Category 2
+A table filed two goals here by name until VERIFY-440, under VERIFY-008's Category
+2: `typed_cast_align_padding_ensures` and
+`typed_cast_ptr_align_padding_nonnull_ensures_part2`. The contracts speak in
+multiples since: the second is proved, and what is left of the first is in
+VERIFY-440's block.
 
-| # | Goal | Units | Reading |
-|---|---|---|---|
-| 1 | `typed_cast_align_padding_ensures` | `frama-c-ptr`, `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-stringbuf`, `frama-c-vec-range`, `frama-c-vec-fmt`, `cc-vec`, `cc-vec_struct` | `align_padding` returns `(0 - n) & (align - 1)` since G16, the residue of `-n` modulo `align` for every `n`, and by the identity the formula, the multiple of `align` in `[n, n + align - 1]` less `n`, is that residue (restated at G14 to G17's close; first read for the body before G16, `align_up(n, align) - n`, which does not wrap under `align_up`'s bound, and whose value is the formula's) |
-| 2 | `typed_cast_ptr_align_padding_nonnull_ensures_part2` | `frama-c-ptr`, `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-stringbuf`, `frama-c-vec-range`, `frama-c-vec-fmt`, `cc-vec`, `cc-vec_struct` | `\result < align`: the value is `align_padding`'s at `p`'s address, the residue, below `align` by the identity; since G16 `align_padding` has no precondition left to break (restated at G14 to G17's close; first read with the bound: at an address that broke it, the wrap in the body cancelled in `usize`, and the value was the same) |
-
-#### Fixed-width arithmetic stated over unbounded integers (8 — was 10: two proved since VERIFY-399)
+#### Fixed-width arithmetic stated over unbounded integers (6 — was 10: two proved since VERIFY-399, two gone at VERIFY-440)
 
 Rows 1 to 6 name the goals as `frama-c-bitset` pins them; the other units named
 pin the same goals modulo the prefix.
@@ -19639,12 +19643,14 @@ pin the same goals modulo the prefix.
 | 4 | `typed_cast_bits_bswap16_assert_rte_signed_overflow` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | `value << 8`, the `u16` promoted to `int`: at most 65535 × 256 = 16776960, below 2^31 |
 | 5 | `typed_cast_bits_bswap32_ensures` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | each term shifts one masked byte to another byte's place and stays below 2^32, so the C terms are the spec's, with disjoint bits |
 | 6 | `typed_cast_bits_bswap64_ensures` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | the same below 2^64 |
-| 7 | `typed_cast_align_up_ensures` | `frama-c-ptr`, `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-stringbuf`, `cc-vec`, `cc-vec_struct` | `n + align - 1u` is the formula's sum, wrapping twice to it at `n + align = 2^N`, and `~(align - 1u)` keeps the bits of a value below 2^N that ACSL's `~(align - 1)` keeps |
-| 8 | `typed_cast_align_down_ensures` | as row 7 | `~(align - 1u)` as in row 7, on `n` |
+
+Rows 7 and 8 were `typed_cast_align_up_ensures` and
+`typed_cast_align_down_ensures`, `ptr.h`'s formulas of a mask. Its contracts say
+which multiple comes out since VERIFY-440, whose block argues it.
 
 **Functions affected**: `bits_clear`, `bits_rotl`, `bits_rotr`, `bits_bswap16`,
 `bits_bswap32`, `bits_bswap64` (bits.h, the fallback bodies WP verifies);
-`align_up`, `align_down` (ptr.h).
+`align_up`, `align_down` (ptr.h) until VERIFY-440.
 
 **Root cause**: C computes these in a fixed width: unsigned arithmetic wraps
 modulo 2^N, N the type's width (C11 6.2.5p9), `~` complements within the
@@ -19708,8 +19714,8 @@ asks a question that does not wrap (VERIFY-399, VERIFY-002).
 filed under this block, are proved in Coq as `frama-c-bits` states them, at
 x86_64 and at the nine machine models (`12 · Coq: bits.h`, enforced). Their
 `typed_cast_` copies are not proved there, because the proofs are for WP's
-Typed model; nor are rows 7 and 8. Every goal stays pinned where it
-is, and this block argues it for the automatic provers' runs.
+Typed model. Every goal stays pinned where it is, and this block argues it for
+the automatic provers' runs.
 
 #### The SWAR population count's range (1)
 

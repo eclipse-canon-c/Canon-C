@@ -1,31 +1,29 @@
 #!/usr/bin/env python3
 """tools/coq/masks.py OUTDIR  (run from the repository's root)
 
-VERIFY-438, measured first: the alignment functions' masks, proved in Coq.
+VERIFY-440: what a mask of bits leaves, in multiples, proved in Coq.
 
-core/primitives/ptr.h rounds sizes with masks: `n & ~(align - 1)`, and the like.
-That such a mask leaves a multiple of `align`, and the nearest one, none of WP's
-three provers finds for an `align` that is any power of two. The change that
-tools/probes/change/mask.diff holds says so in the contracts, in multiples, and
-writes align_up by align_down. Six goals then speak of a mask, in three
-functions, and every other follows from them: is_aligned's, two of align_down
-and three of align_padding. core/memory.h's mem_get_alignment has two more, that
-the lowest bit of an address, alone, is a power of two.
+core/primitives/ptr.h rounds sizes with masks, `n & ~(align - 1)` and the like,
+and its contracts say what comes of it: a multiple of `align`, and which one.
+None of WP's three provers finds that for an `align` that is any power of two.
+core/memory.h's mem_get_alignment says that the lowest bit of an address, alone,
+is a power of two. These are ten goals, in five functions. Every other goal that
+speaks of an alignment follows from their contracts, and the provers find it.
 
-This gives the eight to Coq, in a copy of the tree with that change, as
-tools/coq/replay.sh gives it those of bits.h, where the Frama-C switch has Coq
-8.18.0 and Why3's Coq library. WP writes a script's theory and its goal, and
-keeps of a script that is there the proof (-wp-interactive update). So each is
-given here with no goal yet, and with its proof, which depends on no name, no
-order of a sum and no width of a size that only WP's own text would tell. At
-three models: of 64 bits, of 32, and Windows'.
+This gives the ten to Coq, as tools/coq/replay.sh gives it the twelve of bits.h,
+where the Frama-C switch has Coq 8.18.0 and Why3's Coq library: at x86_64 and at
+the nine machine models of proofs-machdeps.yml. WP writes a script's theory and
+its goal, and keeps of a script that is there the proof (-wp-interactive
+update). So the proofs alone are kept here, and no goal: a proof depends on no
+name, no order of a sum and no width of a size that only WP's own text would
+tell. Three forms that a goal may take were tried when they were written.
 
-It prints for each model what WP gives for the functions, which provers find each
-of the eight, and whether Coq takes each script as WP left it and what its proof
-rests on, which must be names of WP's theory, as in replay.sh; and the scripts
-themselves, as far as they differ from what was given, so that the log has what
-the repository needs. Exit status: how many scripts Coq does not take, over the
-three models. Nothing holds it yet: the next record does.
+It prints for each model what WP gives for the five functions, which provers
+find each of the ten, and whether Coq takes each script as WP left it and what
+its proof rests on, which must be names of WP's theory, as in replay.sh; and at
+the first model of each width the goals themselves. A model passes if WP proves
+every goal of the five functions and Coq takes the ten scripts. Exit status: how
+many scripts and how many of WP's runs do not pass.
 
 The proofs: a power of two has one bit (POW), so that `n & (a - 1)` is n's rest
 by a (LOW), `n & ~(a - 1)` what it leaves of n (DOWN), and a's multiples are the
@@ -33,10 +31,8 @@ same below 2^w, which a divides (MOD); `-n`'s rest is what n lacks to the next
 multiple (UP). The lowest bit alone is a power of two (ONE), also where the
 negation is made in w bits (NEG).
 """
-import difflib
 import os
 import re
-import shutil
 import subprocess
 import sys
 
@@ -46,15 +42,18 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'agreement'))
 import agreement  # noqa: E402  (how WP's report is read)
 
 BITS = os.path.join(ROOT, 'tools', 'coq', 'session', 'interactive', 'bits_clear_ensures.v')
-DIFF = os.path.join(ROOT, 'tools', 'probes', 'change', 'mask.diff')
 GOAL = '(* Why3 goal *)\n'
-# The three models: -machdep's words, and the width of a size there.
-MODELS = (('x86_64', [], 64),
-          ('cortex_m4', ['-machdep', os.path.join(ROOT, 'tools', 'machdeps', 'machdep_cortex_m4.yaml'),
-                         '-enums', 'gcc-short-enums'], 32),
-          ('msvc_x86_64', ['-machdep', 'msvc_x86_64'], 64))
+# x86_64 is Frama-C's default; the others as proofs-machdeps.yml gives them.
+YAML = os.path.join('tools', 'machdeps', 'machdep_%s.yaml')
+MODELS = (('x86_64', []),
+          ('cortex_m4', ['-machdep', YAML % 'cortex_m4', '-enums', 'gcc-short-enums']),
+          *((m, ['-machdep', YAML % m])
+            for m in ('rv32_ilp32', 'rv64_lp64', 'arm_linux_gnueabihf', 'rv64_linux_gnu', 'aarch64_linux_gnu',
+                      'ppc32_linux_gnu')),
+          ('ppc_32', ['-machdep', 'ppc_32']),
+          ('msvc_x86_64', ['-machdep', 'msvc_x86_64']))
 CPP = '-I core/primitives -I core -I . -DCANON_NO_REQUIRE -DNDEBUG'
-FILES = (('core/primitives/ptr.h', 'is_aligned,align_down,align_padding'),
+FILES = (('core/primitives/ptr.h', 'is_aligned,align_up,align_down,align_padding'),
          ('core/memory.h', 'mem_get_alignment'))
 
 # What bits.h's scripts derive first, from WP's axioms alone: that land, lnot and
@@ -126,11 +125,29 @@ PADDING = r"""assert (FIN : forall w n x y, (0 <= w)%Z -> (0 <= n)%Z -> (A < 2 ^
 { intros ww nn xx yy Hww Hnn HA -> ->. rewrite (Z.mod_small (A - 1)) by lia.
   rewrite LOW by (lia || assumption). apply MOD; (lia || assumption). }
 """
+UPWARD = r"""assert (FIN : forall w n x t, (0 <= w)%Z -> (0 <= n)%Z -> (n + A <= 2 ^ w)%Z -> x = (A - 1)%Z -> t = (n + A - 1)%Z ->
+          Z.land t (Z.lnot x mod 2 ^ w) = (n + A - 1 - (n + A - 1) mod A)%Z).
+{ intros ww nn xx tt Hww Hnn HA -> ->. apply DOWN; (lia || assumption). }
+match goal with
+| |- context [Z.land (Z.lnot ?x mod 2 ^ ?w) ?t] => rewrite (Z.land_comm (Z.lnot x mod 2 ^ w) t) in *
+| _ => idtac
+end.
+match goal with
+| n : Z |- context [Z.land ?t (Z.lnot ?x mod 2 ^ ?w)] =>
+  assert (E := FIN w n x t ltac:(lia) ltac:(lia) ltac:(lia) ltac:(lia)
+                  ltac:(rewrite ?Zminus_mod_idemp_l, ?Zplus_mod_idemp_l, ?Zplus_mod_idemp_r; rewrite ?Z.mod_small by lia; lia));
+  rewrite E; specialize (MB (n + A - 1)%Z); specialize (ML (n + A - 1)%Z ltac:(lia))
+end.
+"""
 ENDS = {
     'is_aligned_ensures': r"""assert (FIN : forall n m, (0 <= n)%Z -> m = (A - 1)%Z -> (Z.land n m = 0%Z <-> Z.rem n A = 0%Z)).
 { intros nn mm Hnn ->. rewrite LOW by (lia || assumption). rewrite Z.rem_mod_nonneg by lia. reflexivity. }
 first [ apply FIN | rewrite Z.land_comm; apply FIN | symmetry; apply FIN ]; try lia;
   first [ lia | rewrite Z.mod_small by lia; lia ].
+""",
+    'align_up_ensures_nearest': UPWARD + r"""lia.
+""",
+    'align_up_ensures_multiple': UPWARD + r"""rewrite Z.rem_mod_nonneg by lia. rewrite Zminus_mod_idemp_r, Z.sub_diag. apply Z.mod_0_l. lia.
 """,
     'align_down_ensures_exact': r"""assert (FIN : forall w n x, (0 <= w)%Z -> (0 <= n < 2 ^ w)%Z -> x = (A - 1)%Z ->
           Z.land n (Z.lnot x mod 2 ^ w) = (n - Z.rem n A)%Z).
@@ -230,9 +247,7 @@ def proofs(first):
 
 
 def given(into):
-    """The eight scripts, before WP has put its goals in, written to into. WP
-    names a script after its goal; whether with the memory model's prefix, as
-    its output names the goal, the first run says: each has both names."""
+    """The ten scripts, before WP has put its goals in, written to into."""
     with open(BITS, encoding='utf-8') as f:
         bits = f.read()
     theory, out = bits[:bits.index(GOAL)], {}
@@ -241,19 +256,20 @@ def given(into):
         out[name] = (theory + GOAL + 'Theorem wp_goal : True.\nProof.\nRequire Import ZArith Lia.\n'
                      '(* WP\'s integer and bit theory, related to Coq\'s, from the axioms above alone,\n'
                      '   as in the scripts of bits.h. *)\n' + proof + 'Qed.\n\n')
-        for prefix in ('', 'cast_'):
-            with open(os.path.join(into, f'{prefix}{name}.v'), 'w', encoding='utf-8') as f:
-                f.write(out[name])
+        with open(os.path.join(into, f'{name}.v'), 'w', encoding='utf-8') as f:
+            f.write(out[name])
     return out
 
 
-def difference(a, b, names):
-    return ''.join(difflib.unified_diff(a.splitlines(True), b.splitlines(True), *names, n=1))
+def stated(script):
+    """The goal that WP put into a script, as it stands there."""
+    i = script.index(GOAL) + len(GOAL)
+    return script[i:script.index('\nProof.', i)]
 
 
 def coq(path, lib):
     """Coq on a script as Why3 runs it: (taken, the names its proof rests on that
-    the script does not declare, the last lines if not taken)."""
+    the script does not declare, the last lines it printed)."""
     with open(path, encoding='utf-8') as f:
         text = f.read()
     with open(path, 'a', encoding='utf-8') as f:
@@ -270,75 +286,63 @@ def coq(path, lib):
 
 def main(out):
     out = os.path.abspath(out)
-    tree = os.path.join(out, 'tree')
-    shutil.copytree(os.path.join(ROOT, 'core'), os.path.join(tree, 'core'))
-    # of the change, what is core/'s: the copy has nothing else
-    subprocess.run(['patch', '-p1', '-s', '-d', tree, '-i', DIFF], check=True)
+    os.makedirs(out, exist_ok=True)
     lib = os.path.join(subprocess.run(['why3', '--print-libdir'], capture_output=True, text=True,
                                       check=True).stdout.strip(), 'coq')
     print(subprocess.run(['coqc', '--version'], capture_output=True, text=True).stdout.splitlines()[0])
-    bad, first = 0, {}
-    for model, machdep, width in MODELS:
+    asked = refused = runs = 0
+    shown = {}      # goal -> what WP stated it as, each text once
+    for model, machdep in MODELS:
         session = os.path.join(out, f'session_{model}')
-        was = given(os.path.join(session, 'interactive'))
-        found = {}
+        was, found = given(os.path.join(session, 'interactive')), {}
         for path, functions in FILES:
             report = os.path.join(out, f'{model}-{os.path.basename(path)}.json')
             cmd = ['frama-c', '-wp', '-wp-rte', *machdep, '-wp-model', 'Typed+Cast',
                    '-wp-prover', 'alt-ergo,z3,cvc5,coq', '-wp-interactive', 'update',
                    '-wp-session', session, '-wp-fct', functions, '-wp-timeout', '60', '-wp-split',
                    '-wp-report-json', report, f'-cpp-extra-args={CPP}', path]
-            p = subprocess.run(cmd, cwd=tree, capture_output=True, text=True, errors='replace')
-            print(f'=== {model} ({width} bits), {path}: {functions}; exit status {p.returncode}')
-            said = re.search(r'^\[wp\] Proved goals:.*(?:\n  .*)*', p.stdout, re.M)
+            p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, errors='replace')
+            print(f'=== {model}: {path}: {functions}; exit status {p.returncode}')
+            said = re.search(r'^\[wp\] Proved goals: +(\d+) / (\d+).*(?:\n  .*)*', p.stdout, re.M)
             print(said[0] if said else '\n'.join((p.stdout + p.stderr).splitlines()[-25:]))
-            print('\n'.join(x for x in p.stdout.splitlines()
-                            if re.match(r'\[wp\] \[(?:Timeout|Unknown|Failed|Failure|Invalid|Stepout)\]', x)
-                            or 'oq' in x and 'Error' in x))
+            if p.returncode or not said or said[1] != said[2]:
+                runs += 1
+                print('   FAIL: WP does not prove every goal here:')
+                print('\n'.join(x for x in p.stdout.splitlines()
+                                if re.match(r'\[wp\] \[(?:Timeout|Unknown|Failed|Failure|Invalid|Stepout)\]', x)
+                                or 'oq' in x and 'Error' in x))
             if os.path.exists(report):
                 found.update(agreement.load(report)[0])
-        names = sorted(os.listdir(os.path.join(session, 'interactive')))
+        os.makedirs(os.path.join(out, 'coq', model))
         for name, text in was.items():
-            goal = next((g for g in found if g.endswith(name)), None)
-            ok, by = found.get(goal, (False, {}))
-            print(f'-- {model}: {name}: WP calls it {goal}, '
-                  + (f'proved by {", ".join(f"{k} {v}" for k, v in sorted(by.items())) or "WP itself"}' if ok
-                     else 'not proved'))
-            used = []
-            for prefix in ('', 'cast_'):
-                with open(os.path.join(session, 'interactive', f'{prefix}{name}.v'), encoding='utf-8') as f:
-                    now = f.read()
-                if now != text:
-                    used.append((prefix + name, now))
-            if not used:
-                print(f'   no script of it has WP\'s goal; the session holds {len(names)} files')
-                bad += 1
+            asked += 1
+            with open(os.path.join(session, 'interactive', f'{name}.v'), encoding='utf-8') as f:
+                now = f.read()
+            if now == text:
+                refused += 1
+                print(f'-- {model}: {name}: FAIL: WP has put no goal into its script')
                 continue
-            for stem, now in used:
-                at = os.path.join(out, 'coq', model)
-                os.makedirs(at, exist_ok=True)
-                with open(os.path.join(at, f'{stem}.v'), 'w', encoding='utf-8') as f:
-                    f.write(now)
-                taken, foreign, last = coq(os.path.join(at, f'{stem}.v'), lib)
-                print(f'   {stem}.v: ' + ('Coq takes it' if taken else 'COQ DOES NOT TAKE IT')
-                      + (f'; it rests on names that it does not declare: {", ".join(foreign)}' if foreign else ''))
-                if not taken or foreign:
-                    bad += 1
-                    print('\n'.join('   | ' + x for x in last))
-                if name not in first:
-                    first[name] = now
-                    print('   what WP put in:')
-                    print(difference(text, now, ('given', model)))
-                elif now != first[name]:
-                    print(f'   other than at {MODELS[0][0]}:')
-                    print(difference(first[name], now, (MODELS[0][0], model)))
-    with open(os.path.join(out, 'first.txt'), 'w', encoding='utf-8') as f:
-        f.write('\n'.join(first))
-    line = (f'the masks of ptr.h and memory.h, eight goals at {len(MODELS)} models, in Coq: '
-            f'{8 * len(MODELS) - bad} scripts taken, {bad} not')
+            at = os.path.join(out, 'coq', model, f'{name}.v')
+            with open(at, 'w', encoding='utf-8') as f:
+                f.write(now)
+            taken, foreign, last = coq(at, lib)
+            proved, by = found.get(f'typed_cast_{name}', (False, {}))
+            bad = [] if proved else ['WP does not count it proved']
+            bad += [] if taken else ['Coq does not take its script']
+            bad += [f'its proof rests on names that the script does not declare: {", ".join(foreign)}'] if foreign else []
+            print(f'-- {model}: {name}: ' + (f'FAIL: {"; ".join(bad)}' if bad else
+                                            f'proved by {", ".join(sorted(k.split(":")[0] for k in by)) or "WP"}; Coq takes its script'))
+            if bad:
+                refused += 1
+                print('\n'.join('   | ' + x for x in last))
+            if stated(now) not in shown.setdefault(name, []):
+                shown[name].append(stated(now))
+                print('\n'.join('   ' + x for x in stated(now).splitlines()))
+    line = (f'the masks of ptr.h and memory.h, {len(shown)} goals at {len(MODELS)} models, in Coq: '
+            f'{asked - refused} scripts taken, {refused} not; {runs} of WP\'s {len(FILES) * len(MODELS)} runs with a goal left')
     print(f'masks.py: {line}')
     print(f'::notice title=the masks in Coq::{line}')
-    return min(bad, 125)
+    return min(refused + runs, 125)
 
 
 if __name__ == '__main__':

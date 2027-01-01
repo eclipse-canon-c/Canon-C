@@ -13,6 +13,10 @@
 # alone.
 # VERIFY-435: what twelve functions answer, and a vector without a buffer cut at 0, as
 # VERIFY-432 found their goals, each prover alone.
+# VERIFY-440: that a block is aligned, as VERIFY-438 found the goals, each prover alone.
+# VERIFY-440: pool_init has six goals more, and asks for its product in another order:
+# printed once, and held after that.
+measured VERIFY-440
 one Alt-Ergo typed_cast_pool_init_ensures_part4
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part04
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part06
@@ -27,6 +31,9 @@ one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_part04
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_part06
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_part12
 one Z3 typed_cast_pool_alloc_assert_slot_in_region
+two Alt-Ergo+CVC5 typed_cast_arena_try_alloc_aligned_non_null_out_ensures_address_part1
+two Alt-Ergo+CVC5 typed_cast_arena_try_alloc_aligned_non_null_out_ensures_aligned_part1
+two Alt-Ergo+CVC5 typed_cast_arena_try_alloc_non_null_out_ensures_aligned_part1
 two Alt-Ergo+CVC5 typed_cast_mem_copy_bytes_copy_ensures_copied_part5
 two Alt-Ergo+CVC5 typed_cast_mem_is_all_loop_invariant_2_preserved
 two Alt-Ergo+CVC5 typed_cast_mem_copy_copy_ensures_copied_part4

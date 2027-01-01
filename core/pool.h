@@ -325,6 +325,12 @@ typedef struct {
   ensures  \result == \true ==> pool->used == 0;
   ensures  \result == \true ==> pool->capacity == max_objects;
   ensures  \result == \false ==> arena->offset == \old(arena->offset);
+  // Each slot lies at a multiple of CANON_DEFAULT_ALIGN (arena_block_aligned).
+  ensures  aligned: \result == \true ==>
+             (\forall integer i; 0 <= i < max_objects ==>
+                arena_block_aligned(arena->buffer + \old(arena->offset),
+                  pool->base_mark - \old(arena->offset) + i * pool->object_size,
+                  CANON_DEFAULT_ALIGN));
   // VERIFY-363: a pool_init that fails leaves the pool as it was.
   ensures  \result == \false ==> *pool == \old(*pool);
 */
@@ -344,12 +350,14 @@ static inline bool pool_init(
     if (aligned_size == CANON_USIZE_MAX) {
         return false;  /* object_size alignment overflowed usize */
     }
+    /*@ assert times: \forall integer i; i * aligned_size ==
+          CANON_DEFAULT_ALIGN * (i * (aligned_size / CANON_DEFAULT_ALIGN)); */
 
     /* Overflow-safe reservation size via the verified primitive (checked_mul,
      * VERIFY-002 residual class) rather than a hand-rolled division guard.
-     * Speaks the library's arithmetic vocabulary and inherits the documented
-     * overflow residual instead of minting a new pool-specific one. */
-    if (!checked_mul(aligned_size, max_objects, &needed)) {
+     * The count comes first, as in pool_invariant's bound on it, which is
+     * then what checked_mul's contract says of a product that fits. */
+    if (!checked_mul(max_objects, aligned_size, &needed)) {
         return false;
     }
     if (needed > arena_remaining(arena)) {

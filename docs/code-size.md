@@ -254,14 +254,14 @@ each function that calls it: `sort.h` 196 to 254 more, `reverse.h` 88 to 154,
 sorts pays 2 bytes more on the Cortex-M4 at `-Os`, one with a queue 6, and one that
 reverses none. VERIFY-435 gave the vector's sub-slice one question more: 2 to 8
 bytes of `vec.h`; five headers moved by 4 or 8 on the Cortex-M0+ with their lines
-alone. The figures below are in bytes, at `-Os` as shipped unless the
-column says otherwise.
+alone, and `arena.h` by 4 with VERIFY-440's contracts. The figures below are in
+bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 47,644 | 32,466 | 67,024 | 48,584 |
+| cortex-m0plus | 47,648 | 32,466 | 67,024 | 48,584 |
 | cortex-m4 | 46,918 | 32,388 | 63,760 | 46,832 |
 | rv32imac | 55,784 | 37,282 | 77,578 | 54,238 |
 
@@ -294,7 +294,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `algo/search/search.h` | 11 | 1,454 | 1,390 | 1,688 | 534 | 2,042 | 11,745 |
 | `algo/sort/sort.h` | 8 | 1,016 | 1,000 | 1,326 | 738 | 2,448 | 12,116 |
 | `algo/unique/unique.h` | 2 | 280 | 268 | 370 | 130 | 308 | 11,188 |
-| `core/arena.h` | 22 | 1,030 | 982 | 1,266 | 428 | 1,438 | 9,828 |
+| `core/arena.h` | 22 | 1,034 | 982 | 1,266 | 428 | 1,438 | 9,828 |
 | `core/memory.h` | 27 | 1,316 | 1,200 | 1,562 | 686 | 1,392 | 8,141 |
 | `core/ownership.h` | 0 | 0 | 0 | 0 | 0 | 0 | 362 |
 | `core/pool.h` | 21 | 1,314 | 1,202 | 1,464 | 500 | 1,796 | 11,587 |

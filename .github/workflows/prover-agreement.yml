@@ -31,6 +31,8 @@ name: "13 · Prover agreement"
 # its proof job pins, and the goals one or two provers prove must be those
 # of tools/agreement/pins/UNIT.txt; a proof slower than 60 s is listed and
 # left out. Report-only until VERIFY-065's third run (ENFORCE in the script).
+# And what is false no prover may prove: seven statements of masks and rests, each
+# prover alone at two widths (tools/agreement/false_claims.py, VERIFY-440).
 # A unit runs in three jobs, at most 30 jobs at once, the longest units
 # first; WP is stopped 340 minutes after its job started, so that what it
 # wrote is uploaded inside GitHub's six hours.
@@ -88,6 +90,18 @@ jobs:
           echo "units=$units" >> "$GITHUB_OUTPUT"
           n=$(python3 -c 'import json, sys; print(len(json.loads(sys.argv[1])))' "$units")
           echo "::notice title=agreement units::$n unit(s): $units"
+
+  false-claims:
+    name: "false claims: no prover proves one (VERIFY-440)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/framac-setup
+      - name: "Seven statements that are false, each prover alone at two widths"
+        run: |
+          eval $(opam env --switch=frama-c)
+          python3 tools/agreement/false_claims.py
 
   run:
     name: "agree ${{ matrix.unit }} ${{ matrix.prover }}"

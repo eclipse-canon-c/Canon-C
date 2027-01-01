@@ -92,7 +92,7 @@ below, where a run that stops has no SARIF (VERIFY-393). A run that stops says
 why, in Frama-C's own words. A pin changes only with a record that says why; `eva.py pin
 DIR` writes the files from a run's summaries.
 
-Open at x86_64: 8 alarms; three of Canon-C's own assertions; 66 calls the
+Open at x86_64: 8 alarms; four of Canon-C's own assertions; 66 calls the
 programs make, and 32 the library makes, whose precondition Eva cannot
 decide; 44 checks it cannot confirm. None is invalid. The other nine models leave the same open, but for
 `borrow.c`'s four calls, open at x86_64 only, and `ptr.c`'s two
@@ -169,6 +169,7 @@ pool of a few slots and every text of a few bytes (VERIFY-389).
 |---------|-----------|--------------|
 | `vec_range.c` | `kept`, in `vec_int_extend_from_range`'s loop (`data/vec/vec_range.h`, VERIFY-079): each slot before the one just stored holds what it held when the iteration began | WP proves it, every part (`frama-c-vec-range`). It is a property of every element of an array, which Eva's domains do not confirm (above). `eva.py` prints it among the alarms; the program's line does not count it, as Eva does not. |
 | `bitset.c` | 2: `each`, in `bitset_or` and `bitset_xor` after their loops (`data/bitset.h`, VERIFY-422): which bits are set, from those that both bitsets held before the call | WP proves both (`frama-c-bitset`), from what the loop says of each word. They relate each bit to two others, which Eva's domains do not. |
+| `pool.c` | `times`, in `pool_init` (`core/pool.h`, VERIFY-440): so many slots, each of a size that is a multiple of 16, take a multiple of 16 bytes | WP proves it (`frama-c-pool`). It says so of every number of slots, and Eva's domains do not multiply two ranges into a multiple. |
 
 ### Checks Eva cannot confirm
 

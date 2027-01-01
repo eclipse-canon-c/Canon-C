@@ -14,16 +14,20 @@
 # VERIFY-428 predicts 24 goals more, 29 left where 29 were (3362 / 3391 before).
 # VERIFY-435 predicts 42 goals more, 29 left as before (3386 / 3415).
 # VERIFY-439 predicts 27 left where 29 were (3428 / 3457 before).
-proved 3430 / 3457
-typed_cast_align_down_ensures
-typed_cast_align_padding_ensures
-typed_cast_align_up_ensures
+# VERIFY-440 predicts 27 left where 27 were, of 42 goals more (3430 / 3457 before).
+# Printed once, and held after that.
+measured VERIFY-440
+proved 3472 / 3499
+typed_cast_align_down_ensures_exact
+typed_cast_align_down_ensures_multiple
+typed_cast_align_padding_ensures_exact
+typed_cast_align_padding_ensures_least
+typed_cast_align_padding_ensures_multiple
+typed_cast_align_up_ensures_multiple
+typed_cast_align_up_ensures_nearest
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2
-typed_cast_mem_align_normal_ensures_2_part3
-typed_cast_mem_align_normal_ensures_part3
-typed_cast_mem_align_to_normal_ensures_2_part3
-typed_cast_mem_align_to_normal_ensures_part3
+typed_cast_is_aligned_ensures
 typed_cast_mem_alloc_array_checked_nonoverflow_ensures_part3
 typed_cast_mem_alloc_nonzero_size_ensures_part2
 typed_cast_mem_compare_call_memcmp_requires_danglingness_s1
@@ -35,7 +39,6 @@ typed_cast_mem_equal_call_memcmp_requires_danglingness_s2
 typed_cast_mem_free_call_free_requires_freeable
 typed_cast_mem_get_alignment_nonnull_ensures_2_part2
 typed_cast_mem_get_alignment_nonnull_ensures_part2
-typed_cast_ptr_align_padding_nonnull_ensures_part2
 typed_cast_str_ends_with_call_memcmp_requires_danglingness_s1
 typed_cast_str_ends_with_call_memcmp_requires_danglingness_s2
 typed_cast_str_equal_call_memcmp_requires_danglingness_s1

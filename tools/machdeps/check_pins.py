@@ -28,9 +28,7 @@ must name it in backticks; an ARGUED goal the pin no longer leaves, or
 that x86_64 pins too, is a problem, so that the list stays the pins'.
 Among them are part 3 of the preservation of vec_int_extend_from_range's
 loop invariant 5 at Cortex-M4, which Alt-Ergo alone proves at x86_64
-(VERIFY-198 to VERIFY-201, argued in VERIFY-212); pool_init's division bound
-at the two classes of 32-bit models, proved at x86_64 since VERIFY-385
-(argued in VERIFY-010); and three parts of what
+(VERIFY-198 to VERIFY-201, argued in VERIFY-212); and three parts of what
 diag_push says of the frames it keeps, at MSP430's small model, which take
 Alt-Ergo half a minute and more at x86_64 (VERIFY-385, argued in VERIFY-386);
 and at Cortex-M4 four steps of algo/'s proofs, each that an element just copied
@@ -81,8 +79,6 @@ ARGUED = {
      'typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part4'): 'VERIFY-421',
     ('hashmap', CLASS_M4, 'typed_cast_hm_home_ensures_home'): 'VERIFY-421',
     ('hashmap', CLASS16, 'typed_cast_hm_home_ensures_home'): 'VERIFY-421',
-    ('pool', 'ilp32', 'typed_cast_pool_init_ensures_part4'): 'VERIFY-010',
-    ('pool', 'ilp32s', 'typed_cast_pool_init_ensures_part4'): 'VERIFY-010',
     ('diag', CLASS16,
      'typed_cast_diag_push_valid_diag_ensures_push_frames_preserved_part11'): 'VERIFY-386',
     ('diag', CLASS16,

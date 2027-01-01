@@ -18,16 +18,18 @@
 # VERIFY-428 predicts 24 goals more, 43 left where 43 were (4576 / 4619 before).
 # VERIFY-435 predicts 3 goals more, 43 left as before (4600 / 4643).
 # VERIFY-439 predicts 41 left where 43 were (4603 / 4646 before).
-proved 4605 / 4646
-typed_cast_align_down_ensures
-typed_cast_align_padding_ensures
-typed_cast_align_up_ensures
+# VERIFY-440 predicts 41 left where 41 were, of 36 goals more (4605 / 4646 before).
+proved 4641 / 4682
+typed_cast_align_down_ensures_exact
+typed_cast_align_down_ensures_multiple
+typed_cast_align_padding_ensures_exact
+typed_cast_align_padding_ensures_least
+typed_cast_align_padding_ensures_multiple
+typed_cast_align_up_ensures_multiple
+typed_cast_align_up_ensures_nearest
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2
-typed_cast_mem_align_normal_ensures_2_part3
-typed_cast_mem_align_normal_ensures_part3
-typed_cast_mem_align_to_normal_ensures_2_part3
-typed_cast_mem_align_to_normal_ensures_part3
+typed_cast_is_aligned_ensures
 typed_cast_mem_alloc_array_checked_nonoverflow_ensures_part3
 typed_cast_mem_alloc_nonzero_size_ensures_part2
 typed_cast_mem_compare_call_memcmp_requires_danglingness_s1
@@ -45,7 +47,6 @@ typed_cast_option_isize_eq_assert_rte_function_pointer_part2
 typed_cast_option_isize_filter_assert_rte_function_pointer
 typed_cast_option_isize_map_assert_rte_function_pointer
 typed_cast_option_isize_or_else_assert_rte_function_pointer
-typed_cast_ptr_align_padding_nonnull_ensures_part2
 typed_cast_result_Bool_Error_and_then_assert_rte_function_pointer
 typed_cast_result_Bool_Error_eq_assert_rte_function_pointer
 typed_cast_result_Bool_Error_eq_assert_rte_function_pointer_2

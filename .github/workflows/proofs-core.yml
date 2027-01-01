@@ -323,7 +323,7 @@ jobs:
         # hard. VERIFY-061, phase C: the roll-call names all twelve and is
         # compared with the run's unproved goals by set equality, in place
         # of the 6-name sample it was. Coq proves the twelve, as WP states
-        # them, at x86_64 and the nine machine models: 12 · Coq: bits.h
+        # them, at x86_64 and the nine machine models: 12 · Coq: bits.h and the alignments
         # (tools/coq). This job pins what the automatic provers prove.
         run: |
           eval $(opam env --switch=frama-c)
@@ -424,7 +424,7 @@ jobs:
           echo "PASS: WP discharged all goals automatically except the 12"
           echo "      documented unproved goals, each by name. See"
           echo "      docs/verification.md. Coq proves the twelve:"
-          echo "      12 · Coq: bits.h (VERIFY-061)."
+          echo "      12 · Coq: bits.h and the alignments (VERIFY-061)."
           echo "==============================================="
       - name: Upload WP proof output (bits.h)
         if: always()
@@ -735,16 +735,13 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/primitives/ptr.h"
         # ptr.h uses Typed+Cast memory model for the same reason as
-        # compare.h. Expected result: 984 / 988 (1954 / 1960 before VERIFY-059) proved (VERIFY-039 G14
-        # to G17, VERIFY-399), exactly 4 unproved, all true: align_up's and
-        # align_down's formulas (2), align_padding's formula and
-        # ptr_align_padding's bound (2); checked.h's overflow postconditions
-        # were two more until VERIFY-399. Any
-        # deviation is a regression and fails the job. 1959 / 1975 and 16
-        # until G17: the handler pair (G14), ptr_align_up's and
-        # ptr_align_padding's calls (G16) and the six part2s of
-        # ptr_align_up's and ptr_align_down's nonnull ensures (VERIFY-026,
-        # VERIFY-027, G16) closed.
+        # compare.h. Expected result: 990 / 998 proved, exactly 8 unproved
+        # (VERIFY-440), all of them proved in Coq, by 12 (tools/coq/masks.py):
+        # what a mask of bits leaves, in multiples, in is_aligned (1),
+        # align_up (2), align_down (2) and align_padding (3). 984 / 988 and 4
+        # before it, the masks' formulas; 6 until VERIFY-399, two of them
+        # checked.h's; 16 until VERIFY-039 G14 to G17. Any deviation is a
+        # regression and fails the job.
         # PIN NOTE (2026-07-16): the pin is the FULL-RUN figure 1943/1953,
         # per the documented dual accounting (VERIFY-006 "CI run note";
         # verification-notes.md, ptr.h, "Baseline note"; changelog 2026-04-27):
@@ -786,7 +783,7 @@ jobs:
           INVALID_COUNT=$(grep -cE "^\\[wp\\] \\[Invalid\\]" wp_ptr_output.txt || true)
           STEPOUT_COUNT=$(grep -cE "^\\[wp\\] \\[Stepout\\]" wp_ptr_output.txt || true)
           UNPROVED_COUNT=$((TIMEOUT_COUNT + UNKNOWN_COUNT))
-          EXPECTED_UNPROVED=4   # VERIFY-399: 6 -> 4, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-039 G14 to G17 predicted: 16 -> 6)
+          EXPECTED_UNPROVED=8   # VERIFY-440: 4 -> 8, the alignments' contracts in multiples, their masks proved in Coq (VERIFY-399: 6 -> 4, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-039 G14 to G17 predicted: 16 -> 6))
           echo "  Timeouts: ${TIMEOUT_COUNT}"
           echo "  Unknown:  ${UNKNOWN_COUNT}"
           echo "  Failed:   ${FAILED_COUNT}"
@@ -821,8 +818,8 @@ jobs:
           # (1959 / 1975 before).
           # VERIFY-058 predicted: +2 goals, the in_object calls in ptr_elem and ptr_elem_const, all proved (1952 / 1958 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (1954 / 1960 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "984 / 988" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 984 / 988)."
+          if [ "${PROVED_COUNT}" != "990 / 998" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 990 / 998)."
             echo "      The goal surface drifted — reclassify in VERIFY-006"
             echo "      (VERIFY-039 for the alignment parts), then ratchet"
             echo "      this pin, EXPECTED_UNPROVED, and CHECKS together in"
@@ -840,10 +837,14 @@ jobs:
             exit 1
           fi
           CHECKS=(
-            "typed_cast_align_up_ensures"
-            "typed_cast_align_down_ensures"
-            "typed_cast_align_padding_ensures"
-            "typed_cast_ptr_align_padding_nonnull_ensures_part2"
+            "typed_cast_align_down_ensures_exact"
+            "typed_cast_align_down_ensures_multiple"
+            "typed_cast_align_padding_ensures_exact"
+            "typed_cast_align_padding_ensures_least"
+            "typed_cast_align_padding_ensures_multiple"
+            "typed_cast_align_up_ensures_multiple"
+            "typed_cast_align_up_ensures_nearest"
+            "typed_cast_is_aligned_ensures"
           )
           for goal in "${CHECKS[@]}"; do
             if ! grep -qE "\[(Timeout|Unknown)\].*${goal}" wp_ptr_output.txt; then
@@ -862,9 +863,8 @@ jobs:
             echo "      Prover AVAILABILITY is what matters, and it is hard-"
             echo "      gated in .github/actions/framac-setup."
           fi
-          echo "PASS: WP discharged all goals automatically except the 4"
-          echo "      documented unproved goals, all true: VERIFY-006's and"
-          echo "      VERIFY-039's batch 6."
+          echo "PASS: WP discharged all goals automatically except the 8"
+          echo "      that Coq proves: 12 · Coq (VERIFY-440)."
           echo "==============================================="
       - name: Upload WP proof output (ptr.h)
         if: always()
@@ -1077,13 +1077,16 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/memory.h"
-        # memory.h — Typed+Cast. Expected: 2110 / 2137 (2844 / 2875 before VERIFY-059) proved, exactly 27
+        # memory.h — Typed+Cast. Expected: 2120 / 2147 (2844 / 2875 before VERIFY-059) proved, exactly 27
         # unproved (VERIFY-008, VERIFY-039 G14 to G18, VERIFY-399,
-        # VERIFY-439): 12
-        # inherited from the substrate (ptr.h 4, slice.h's memcmp
-        # danglingness 8) + 15 own: \fresh and \freeable, which WP does
-        # not implement (3); bitwise alignment (6); memcmp danglingness
-        # (6). mem_is_aligned's two until VERIFY-439: they needed what
+        # VERIFY-439, VERIFY-440): 16
+        # inherited from the substrate (ptr.h 8, slice.h's memcmp
+        # danglingness 8) + 11 own: \fresh and \freeable, which WP does
+        # not implement (3); mem_get_alignment's two; memcmp danglingness
+        # (6). Coq proves ptr.h's eight and those two (12, VERIFY-440).
+        # mem_align's and mem_align_to's four until VERIFY-440, which gave
+        # align_up's contract the multiple; mem_is_aligned's two until
+        # VERIFY-439: they needed what
         # ptr_is_aligned answers, which its contract says since VERIFY-435. Five allocation goals until VERIFY-039
         # G18: mem_alloc's and mem_free's frames, `assigns \nothing`, were
         # false for a call whose malloc or free changes the heap's state,
@@ -1174,8 +1177,8 @@ jobs:
           # -> 31, all proved (2848 / 2879 before).
           # VERIFY-058 predicted: +2 goals, ptr.h's two in_object calls, all proved (2842 / 2873 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (2844 / 2875 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "2110 / 2137" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 2110 / 2137)."
+          if [ "${PROVED_COUNT}" != "2120 / 2147" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 2120 / 2147)."
             echo "      The goal surface drifted — reclassify in VERIFY-008,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1193,10 +1196,14 @@ jobs:
             exit 1
           fi
           CHECKS=(
-            "typed_cast_align_up_ensures"
-            "typed_cast_align_down_ensures"
-            "typed_cast_align_padding_ensures"
-            "typed_cast_ptr_align_padding_nonnull_ensures_part2"
+            "typed_cast_align_down_ensures_exact"
+            "typed_cast_align_down_ensures_multiple"
+            "typed_cast_align_padding_ensures_exact"
+            "typed_cast_align_padding_ensures_least"
+            "typed_cast_align_padding_ensures_multiple"
+            "typed_cast_align_up_ensures_multiple"
+            "typed_cast_align_up_ensures_nearest"
+            "typed_cast_is_aligned_ensures"
             "typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1"
             "typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2"
             "typed_cast_str_equal_call_memcmp_requires_danglingness_s1"
@@ -1208,10 +1215,6 @@ jobs:
             "typed_cast_mem_alloc_nonzero_size_ensures_part2"
             "typed_cast_mem_free_call_free_requires_freeable"
             "typed_cast_mem_alloc_array_checked_nonoverflow_ensures_part3"
-            "typed_cast_mem_align_normal_ensures_part3"
-            "typed_cast_mem_align_normal_ensures_2_part3"
-            "typed_cast_mem_align_to_normal_ensures_part3"
-            "typed_cast_mem_align_to_normal_ensures_2_part3"
             "typed_cast_mem_get_alignment_nonnull_ensures_part2"
             "typed_cast_mem_get_alignment_nonnull_ensures_2_part2"
             "typed_cast_mem_compare_call_memcmp_requires_danglingness_s1"
@@ -1246,8 +1249,8 @@ jobs:
             echo "      gated in .github/actions/framac-setup."
           fi
           echo "PASS: memory.h verified — ${PROVED_COUNT} proved, ${EXPECTED_UNPROVED} documented"
-          echo "      residuals all observed (VERIFY-008): 12 inherited"
-          echo "      from ptr.h and slice.h + 15"
+          echo "      residuals all observed (VERIFY-008): 16 inherited"
+          echo "      from ptr.h and slice.h + 11"
           echo "      memory.h-own. Composable verification claim holds:"
           echo "      zero new substrate residuals introduced."
           echo "==============================================="
@@ -1278,7 +1281,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/arena.h"
-        # arena.h — Typed+Cast. Expected: 2867 / 2896 (3525 / 3558 before VERIFY-059) proved, exactly 29
+        # arena.h — Typed+Cast. Expected: 2903 / 2932 (3525 / 3558 before VERIFY-059) proved, exactly 29
         # unproved (VERIFY-009, VERIFY-039 G14 to G18, VERIFY-399,
         # VERIFY-439): 27 inherited
         # (memory.h's full surface) + 2 own (arena_alloc_zero's and
@@ -1374,8 +1377,8 @@ jobs:
           # -> 31, all proved (3523 / 3556 before).
           # VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (3517 / 3550 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (3525 / 3558 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "2867 / 2896" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 2867 / 2896)."
+          if [ "${PROVED_COUNT}" != "2903 / 2932" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 2903 / 2932)."
             echo "      The goal surface drifted — reclassify in VERIFY-009,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1393,10 +1396,14 @@ jobs:
             exit 1
           fi
           CHECKS=(
-            "typed_cast_align_up_ensures"
-            "typed_cast_align_down_ensures"
-            "typed_cast_align_padding_ensures"
-            "typed_cast_ptr_align_padding_nonnull_ensures_part2"
+            "typed_cast_align_down_ensures_exact"
+            "typed_cast_align_down_ensures_multiple"
+            "typed_cast_align_padding_ensures_exact"
+            "typed_cast_align_padding_ensures_least"
+            "typed_cast_align_padding_ensures_multiple"
+            "typed_cast_align_up_ensures_multiple"
+            "typed_cast_align_up_ensures_nearest"
+            "typed_cast_is_aligned_ensures"
             "typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1"
             "typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2"
             "typed_cast_str_equal_call_memcmp_requires_danglingness_s1"
@@ -1408,10 +1415,6 @@ jobs:
             "typed_cast_mem_alloc_nonzero_size_ensures_part2"
             "typed_cast_mem_free_call_free_requires_freeable"
             "typed_cast_mem_alloc_array_checked_nonoverflow_ensures_part3"
-            "typed_cast_mem_align_normal_ensures_part3"
-            "typed_cast_mem_align_normal_ensures_2_part3"
-            "typed_cast_mem_align_to_normal_ensures_part3"
-            "typed_cast_mem_align_to_normal_ensures_2_part3"
             "typed_cast_mem_get_alignment_nonnull_ensures_part2"
             "typed_cast_mem_get_alignment_nonnull_ensures_2_part2"
             "typed_cast_mem_compare_call_memcmp_requires_danglingness_s1"
@@ -1480,7 +1483,7 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/pool.h"
         # pool.h — Typed+Cast. Expected: the Proved line and
-        # EXPECTED_UNPROVED pinned below: 3428 / 3457 and 29, all inherited,
+        # EXPECTED_UNPROVED pinned below: 3470 / 3499 and 29, all inherited,
         # since VERIFY-439; 31 since VERIFY-399 (4096 / 4129 and 33 before it); 4084 / 4118
         # and 34 since VERIFY-376 (12 goals added), 4072 / 4106 since
         # VERIFY-363 (5 goals added, all proved); 4067 / 4101 and 34 since
@@ -1588,8 +1591,8 @@ jobs:
           # VERIFY-385 changed this unit's goals: pool_reset and pool_reset_secure leave the arena alone,
           # and pool_invariant asks that it still holds the region. Its push measured them, and VERIFY-386
           # pins them: 31 goals fewer, and pool_init's division bound proved (4084 / 4118 before).
-          if [ "${PROVED_COUNT}" != "3428 / 3457" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 3428 / 3457)."
+          if [ "${PROVED_COUNT}" != "3470 / 3499" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 3470 / 3499)."
             echo "      The goal surface drifted — reclassify in VERIFY-010,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1607,10 +1610,14 @@ jobs:
             exit 1
           fi
           CHECKS=(
-            "typed_cast_align_up_ensures"
-            "typed_cast_align_down_ensures"
-            "typed_cast_align_padding_ensures"
-            "typed_cast_ptr_align_padding_nonnull_ensures_part2"
+            "typed_cast_align_down_ensures_exact"
+            "typed_cast_align_down_ensures_multiple"
+            "typed_cast_align_padding_ensures_exact"
+            "typed_cast_align_padding_ensures_least"
+            "typed_cast_align_padding_ensures_multiple"
+            "typed_cast_align_up_ensures_multiple"
+            "typed_cast_align_up_ensures_nearest"
+            "typed_cast_is_aligned_ensures"
             "typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1"
             "typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2"
             "typed_cast_str_equal_call_memcmp_requires_danglingness_s1"
@@ -1622,10 +1629,6 @@ jobs:
             "typed_cast_mem_alloc_nonzero_size_ensures_part2"
             "typed_cast_mem_free_call_free_requires_freeable"
             "typed_cast_mem_alloc_array_checked_nonoverflow_ensures_part3"
-            "typed_cast_mem_align_normal_ensures_part3"
-            "typed_cast_mem_align_normal_ensures_2_part3"
-            "typed_cast_mem_align_to_normal_ensures_part3"
-            "typed_cast_mem_align_to_normal_ensures_2_part3"
             "typed_cast_mem_get_alignment_nonnull_ensures_part2"
             "typed_cast_mem_get_alignment_nonnull_ensures_2_part2"
             "typed_cast_mem_compare_call_memcmp_requires_danglingness_s1"
@@ -1721,7 +1724,7 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/region.h"
         # region.h — Typed+Cast, 120s / -wp-split, in its own isolated job.
-        # Expected: 3050 / 3082 proved, exactly 32 unproved (VERIFY-011,
+        # Expected: 3086 / 3118 proved, exactly 32 unproved (VERIFY-011,
         # VERIFY-039 G14 to G20, VERIFY-385, VERIFY-399, VERIFY-439;
         # 34 before it): 29 inherited (arena.h's full surface,
         # two-hop transitive) + 3 region.h-own: region_begin's invariant,
@@ -1842,8 +1845,8 @@ jobs:
           # Its push measured them, and VERIFY-386 pins them: 12 goals more, and the two stores to the slot
           # after a hook, which WP left open, are no more (3717 / 3756 before).
           # VERIFY-394 pins what VERIFY-387's probe measured with the option above: one goal more proved (3735 / 3772 before).
-          if [ "${PROVED_COUNT}" != "3050 / 3082" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 3050 / 3082)."
+          if [ "${PROVED_COUNT}" != "3086 / 3118" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 3086 / 3118)."
             echo "      The goal surface drifted — reclassify in VERIFY-011,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1861,10 +1864,14 @@ jobs:
             exit 1
           fi
           CHECKS=(
-            "typed_cast_align_up_ensures"
-            "typed_cast_align_down_ensures"
-            "typed_cast_align_padding_ensures"
-            "typed_cast_ptr_align_padding_nonnull_ensures_part2"
+            "typed_cast_align_down_ensures_exact"
+            "typed_cast_align_down_ensures_multiple"
+            "typed_cast_align_padding_ensures_exact"
+            "typed_cast_align_padding_ensures_least"
+            "typed_cast_align_padding_ensures_multiple"
+            "typed_cast_align_up_ensures_multiple"
+            "typed_cast_align_up_ensures_nearest"
+            "typed_cast_is_aligned_ensures"
             "typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1"
             "typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2"
             "typed_cast_str_equal_call_memcmp_requires_danglingness_s1"
@@ -1876,10 +1883,6 @@ jobs:
             "typed_cast_mem_alloc_nonzero_size_ensures_part2"
             "typed_cast_mem_free_call_free_requires_freeable"
             "typed_cast_mem_alloc_array_checked_nonoverflow_ensures_part3"
-            "typed_cast_mem_align_normal_ensures_part3"
-            "typed_cast_mem_align_normal_ensures_2_part3"
-            "typed_cast_mem_align_to_normal_ensures_part3"
-            "typed_cast_mem_align_to_normal_ensures_2_part3"
             "typed_cast_mem_get_alignment_nonnull_ensures_part2"
             "typed_cast_mem_get_alignment_nonnull_ensures_2_part2"
             "typed_cast_mem_compare_call_memcmp_requires_danglingness_s1"
@@ -2120,7 +2123,7 @@ jobs:
           echo "==============================================="
           echo "  WP (arena.h, ${MACHDEP}) exit status: ${WP_EXIT}"
           echo "  MODE: ENFORCED — gate is SET EQUALITY with the 64-bit residuals."
-          echo "  64-bit baseline for comparison: 2867 / 2896 proved,"
+          echo "  64-bit baseline for comparison: 2903 / 2932 proved,"
           echo "  29 residuals (VERIFY-009, ratcheted by VERIFY-023, VERIFY-036 F1, F3, F4, F5 and VERIFY-039 G2; G3 added three proved goals; G14 to G17 closed fifteen; G18 two; VERIFY-399 two; VERIFY-439 two)."
           echo "==============================================="
 
@@ -2159,10 +2162,14 @@ jobs:
           # The 64-bit roll-call is indented to stay inside this YAML block
           # scalar; sed strips the indent so the two files compare cleanly.
           sed 's/^[[:space:]]*//' > res64.txt << 'BASELINE_EOF'
-          typed_cast_align_up_ensures
-          typed_cast_align_down_ensures
-          typed_cast_align_padding_ensures
-          typed_cast_ptr_align_padding_nonnull_ensures_part2
+          typed_cast_align_down_ensures_exact
+          typed_cast_align_down_ensures_multiple
+          typed_cast_align_padding_ensures_exact
+          typed_cast_align_padding_ensures_least
+          typed_cast_align_padding_ensures_multiple
+          typed_cast_align_up_ensures_multiple
+          typed_cast_align_up_ensures_nearest
+          typed_cast_is_aligned_ensures
           typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1
           typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2
           typed_cast_str_equal_call_memcmp_requires_danglingness_s1
@@ -2174,10 +2181,6 @@ jobs:
           typed_cast_mem_alloc_nonzero_size_ensures_part2
           typed_cast_mem_free_call_free_requires_freeable
           typed_cast_mem_alloc_array_checked_nonoverflow_ensures_part3
-          typed_cast_mem_align_normal_ensures_part3
-          typed_cast_mem_align_normal_ensures_2_part3
-          typed_cast_mem_align_to_normal_ensures_part3
-          typed_cast_mem_align_to_normal_ensures_2_part3
           typed_cast_mem_get_alignment_nonnull_ensures_part2
           typed_cast_mem_get_alignment_nonnull_ensures_2_part2
           typed_cast_mem_compare_call_memcmp_requires_danglingness_s1
@@ -2279,8 +2282,8 @@ jobs:
           # -> 31, all proved (3523 / 3556 before).
           # VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (3517 / 3550 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (3525 / 3558 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "2867 / 2896" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 2867 / 2896)."
+          if [ "${PROVED_COUNT}" != "2903 / 2932" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 2903 / 2932)."
             echo "      If arena's 64-bit pin also moved, ratchet BOTH jobs"
             echo "      and this job's embedded baseline in one commit."
             FAILURES=$((FAILURES + 1))

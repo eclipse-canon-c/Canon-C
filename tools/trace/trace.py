@@ -97,8 +97,6 @@ WHY = {
 REASONS = {
     ('VERIFY-008', '\\fresh'): ('what `malloc` gives is new, and may be freed: WP does not read the words that say so, '
                                 '`\\fresh` and `\\freeable`'),
-    ('VERIFY-008', 'WP integer theory'): ('a size rounded by a mask of bits is the next multiple: the provers do not know '
-                                          'masks on unbounded integers'),
     ('VERIFY-008', 'memcmp'): ('no byte that `memcmp` compares is part of a pointer to an object that is gone: the caller '
                                'sees to it, and WP does not implement `\\dangling`'),
     ('VERIFY-011', 'region_end'): 'a hook is a function: the contract asks it, and WP does not implement `\\valid_function`',
@@ -135,6 +133,8 @@ REASONS = {
                                                  "Frama-C's C library does not say it, or WP does not read it"),
     ('VERIFY-394', 'A draw thrown away'): ('a random number that will not do is drawn again, and one that will comes: no '
                                            'bound says when'),
+    ('VERIFY-440', 'What a mask leaves'): ('a mask of bits leaves a multiple of a power of two, and which; and the lowest bit of an '
+                                           'address, alone, is a power of two. Coq proves it'),
     ('VERIFY-394', 'Claims that are false'): 'none of them is: they are false on purpose, and WP must not prove them',
     ('VERIFY-406', 'Two texts of the pool'): "characters hold no address: `memcmp`'s question again",
 }
@@ -542,7 +542,8 @@ def card():
         ('goals of the families', f'{d} in {len(fams)} families of `7`: {c} proved ({dt.percent(c, d)}), {d - c} left. They prove '
          f"{len(mine - said)} functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make"),
         ('of the units\' goals, those that one prover alone proves', f'{alone["one"]}, and {alone["two"]} that two of the three do (`13`)'),
-        ('proved in Coq', f"the {dt.BY_COQ['frama-c-bits']} goals of `bits.h` that the provers leave (`12`), counted as left above"),
+        ('proved in Coq', f"{sum(dt.BY_COQ.values())} goals that the provers leave (`12`), counted as left above: {dt.BY_COQ['frama-c-bits']} of "
+         f"`bits.h`, {dt.BY_COQ['frama-c-ptr']} of `ptr.h` and {dt.BY_COQ['frama-c-memory']} of `memory.h`, and again in each unit that includes them"),
         ('functions that CBMC checks', f'{held}, by {len(cbmc.UNITS)} files of harnesses (`18`)'),
         ('and CPAchecker', f'the claims of {a2} of them, and no signed overflow in {b2} (`19`)'),
     ])

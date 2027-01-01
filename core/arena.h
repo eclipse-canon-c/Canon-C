@@ -155,19 +155,21 @@ typedef usize ArenaMark;
   // (VERIFY-066's probe); the predicate means the same as with the \let.
   predicate arena_can_fit{L}(Arena *a, integer size, integer alignment) =
       a->offset <= CANON_USIZE_MAX
-          - ((((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
-              & ~(alignment - 1))
-             - (usize)(uintptr_t)(a->buffer + a->offset)) &&
+          - ((alignment - 1) - ((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
+             % alignment) &&
       a->offset
-          + ((((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
-              & ~(alignment - 1))
-             - (usize)(uintptr_t)(a->buffer + a->offset))
+          + ((alignment - 1) - ((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
+             % alignment)
           <= CANON_USIZE_MAX - size &&
       a->offset
-          + ((((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
-              & ~(alignment - 1))
-             - (usize)(uintptr_t)(a->buffer + a->offset))
+          + ((alignment - 1) - ((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
+             % alignment)
           + size <= a->capacity;
+
+  // A block that begins `skipped` bytes after `from` lies at a multiple of
+  // alignment: of its address, which is from's and skipped more.
+  predicate arena_block_aligned(u8 *from, integer skipped, integer alignment) =
+      ((usize)(uintptr_t)from + skipped) % alignment == 0;
 
   predicate mark_in_arena(Arena *a, ArenaMark mark) =
       arena_invariant(a) &&
@@ -395,6 +397,8 @@ static inline void arena_reset_secure(Arena* arena) {
     ensures address: (u8*)\result == (u8*)arena->buffer + (arena->offset - size);
     ensures \valid((u8*)\result + (0 .. size - 1));
     ensures arena->offset >= \old(arena->offset) + size;
+    ensures aligned: arena_block_aligned(arena->buffer + \old(arena->offset),
+        arena->offset - size - \old(arena->offset), CANON_DEFAULT_ALIGN);
     ensures arena->offset <= arena->capacity;
     ensures arena_invariant(arena);
   behavior does_not_fit:
@@ -452,6 +456,8 @@ static inline void* arena_alloc(Arena* arena, usize size) {
     ensures address: (u8*)\result == (u8*)arena->buffer + (arena->offset - size);
     ensures \valid((u8*)\result + (0 .. size - 1));
     ensures arena->offset >= \old(arena->offset) + size;
+    ensures aligned: arena_block_aligned(arena->buffer + \old(arena->offset),
+        arena->offset - size - \old(arena->offset), alignment);
     ensures arena->offset <= arena->capacity;
     ensures arena_invariant(arena);
   behavior does_not_fit:
@@ -503,6 +509,8 @@ static inline void* arena_alloc_aligned(Arena* arena, usize size, usize alignmen
   ensures frame_capacity: arena->capacity == \old(arena->capacity);
   ensures none:  \result == \null ==> arena->offset == \old(arena->offset);
   ensures taken: \result != \null ==> arena->offset >= \old(arena->offset) + size;
+  ensures aligned: \result != \null ==> arena_block_aligned(arena->buffer + \old(arena->offset),
+        arena->offset - size - \old(arena->offset), CANON_DEFAULT_ALIGN);
   ensures \result == \null || \valid((u8*)\result + (0 .. size - 1));
   ensures \result != \null ==>
       \forall integer i; 0 <= i < size ==> ((u8*)\result)[i] == 0;
@@ -524,6 +532,8 @@ static inline void* arena_alloc_zero(Arena* arena, usize size) {
   ensures frame_capacity: arena->capacity == \old(arena->capacity);
   ensures none:  \result == \null ==> arena->offset == \old(arena->offset);
   ensures taken: \result != \null ==> arena->offset >= \old(arena->offset) + size;
+  ensures aligned: \result != \null ==> arena_block_aligned(arena->buffer + \old(arena->offset),
+        arena->offset - size - \old(arena->offset), alignment);
   ensures \result == \null || \valid((u8*)\result + (0 .. size - 1));
   ensures \result != \null ==>
       \forall integer i; 0 <= i < size ==> ((u8*)\result)[i] == 0;
@@ -584,6 +594,8 @@ static inline void* arena_alloc_aligned_zero(Arena* arena, usize size, usize ali
         (u8*)*out == (u8*)arena->buffer + (arena->offset - size);
     ensures taken:   *out != \null ==>
         arena->offset >= \old(arena->offset) + size;
+    ensures aligned: *out != \null ==> arena_block_aligned(arena->buffer + \old(arena->offset),
+        arena->offset - size - \old(arena->offset), CANON_DEFAULT_ALIGN);
   complete behaviors;
   disjoint behaviors;
 */
@@ -617,6 +629,8 @@ static inline bool arena_try_alloc(Arena* arena, usize size, void** out) {
         (u8*)*out == (u8*)arena->buffer + (arena->offset - size);
     ensures taken:   *out != \null ==>
         arena->offset >= \old(arena->offset) + size;
+    ensures aligned: *out != \null ==> arena_block_aligned(arena->buffer + \old(arena->offset),
+        arena->offset - size - \old(arena->offset), alignment);
   complete behaviors;
   disjoint behaviors;
 */

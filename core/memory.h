@@ -143,7 +143,7 @@
   // casts truncated, and for an alignment above 2^32 the predicate held of
   // pointers the code reports unaligned (VERIFY-047 W1).
   predicate is_aligned_addr(void *ptr, integer alignment) =
-      alignment > 0 && ((uintptr_t)ptr & (uintptr_t)(alignment - 1)) == 0;
+      alignment > 0 && (uintptr_t)ptr % alignment == 0;
 
   // Bytes-region read validity: either size == 0 (no read needed) or
   // every byte in [ptr, ptr + size) is readable.
@@ -365,7 +365,7 @@ static inline void* mem_alloc_array_checked(usize element_size, usize count) {
 
   behavior normal:
     assumes size > 0 && size <= CANON_USIZE_MAX - (CANON_DEFAULT_ALIGN - 1);
-    ensures \result >= size;
+    ensures size <= \result < size + CANON_DEFAULT_ALIGN;
     ensures \result % CANON_DEFAULT_ALIGN == 0;
 
   complete behaviors;
@@ -402,7 +402,7 @@ static inline usize mem_align(usize size) {
 
   behavior normal:
     assumes size > 0 && size <= CANON_USIZE_MAX - (alignment - 1);
-    ensures \result >= size;
+    ensures size <= \result < size + alignment;
     ensures \result % alignment == 0;
 
   complete behaviors;

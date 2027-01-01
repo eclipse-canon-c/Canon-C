@@ -346,8 +346,8 @@ compilers and checked against them for drift (`machdeps.yml`), as are the
 four of `tools/machdeps/more/`: LEON3, TriCore, and bare-metal AArch64 and
 Cortex-R52, at which nothing is proved, their sizes and alignments being
 RV64's and Cortex-M4's (VERIFY-366). At x86-64 and the first nine
-models of `proofs-machdeps.yml`, not LEON3 and TriCore, Coq also proves `bits.h`'s
-twelve goals the provers leave (`coq.yml`), and Eva runs the 30 programs of
+models of `proofs-machdeps.yml`, not LEON3 and TriCore, Coq also proves the 22 goals
+of masks and shifts that the provers leave (`coq.yml`), and Eva runs the 30 programs of
 `tools/eva/` (`eva.yml`), each result pinned.
 
 Proofs by data model, as the author chose on 2026-11-23: a 16-bit model,

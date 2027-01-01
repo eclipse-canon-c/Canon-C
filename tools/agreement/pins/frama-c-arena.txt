@@ -9,6 +9,7 @@
 # VERIFY-413: what a call that works leaves, as VERIFY-408's cases found it, each prover alone.
 # VERIFY-428: mem_swap, for regions of any size, as VERIFY-426 found its goals, each prover
 # alone.
+# VERIFY-440: that a block is aligned, as VERIFY-438 found the goals, each prover alone.
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part04
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part06
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part12
@@ -21,6 +22,9 @@ one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_2_part12
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_part04
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_part06
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_part12
+two Alt-Ergo+CVC5 typed_cast_arena_try_alloc_aligned_non_null_out_ensures_address_part1
+two Alt-Ergo+CVC5 typed_cast_arena_try_alloc_aligned_non_null_out_ensures_aligned_part1
+two Alt-Ergo+CVC5 typed_cast_arena_try_alloc_non_null_out_ensures_aligned_part1
 two Alt-Ergo+CVC5 typed_cast_mem_copy_bytes_copy_ensures_copied_part5
 two Alt-Ergo+CVC5 typed_cast_mem_is_all_loop_invariant_2_preserved
 two Alt-Ergo+CVC5 typed_cast_mem_copy_copy_ensures_copied_part4
