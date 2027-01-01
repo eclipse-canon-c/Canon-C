@@ -89343,6 +89343,7 @@ silicon, found by this push's red job: those figures are held too now
 | **ID**         | VERIFY-430 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427 to VERIFY-429; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: S1 and S2 MATCH; S3 MISS. CLOSED: two of three ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-429's change, pushed with it. |
 | **Scope**      | `docs/verification.md`, written anew, and `docs/verification-notes.md`, which keeps what it said; `tools/trace/trace.py` and `tools/doc_tables.py`; `docs/vmacros.md`'s table of drivers; the README, `docs/status.md` and the workflows' README; a comment in `proofs-core.yml`. |
 | **Category**   | The documents; VERIFY-429's following step. |
@@ -89394,6 +89395,24 @@ on a comparator are the priority queue's too, since VERIFY-427.
 
 Contracts that could say what the page says they do not: where an arena's free
 bytes start, that its blocks are aligned, what the pool's four views give.
+
+### Scored (2027-01-01)
+
+The push is eighteen commits, a3790228 the last. It started all twenty-three
+workflows, by the last commit alone: 878 jobs. Nine were red: six families of
+lemmas in `7`, `compcert (aarch64-macos)` in `3`, E-ACSL's job in `14`, and the
+hash map's sixteen functions in `18`. VERIFY-436 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| S1 | **MATCH.** 41 tables and 309 figures, 0 differences. |
+| S2 | **MATCH.** |
+| S3 | **MISS.** With VERIFY-428's O8. |
+
+Two of three. The verification page says what holds today, and a push that
+makes it untrue is red.
+
+**Closed.**
 
 ---
 
