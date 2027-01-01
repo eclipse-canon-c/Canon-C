@@ -90045,3 +90045,93 @@ the 491 runs that CBMC verifies there, 308 of 465 before.
 
 The twenty goals, if VERIFY-438's cases say how; and the claims that the
 predicate analysis decides, held.
+
+---
+
+## VERIFY-438: Pre-registration — That a Rounded Size Is a Multiple, and a Block Aligned: Contracts That Say So, and Their Masks in Coq, Measured First; and False Statements That No Prover May Prove
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-438 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-427 to VERIFY-434 and with VERIFY-435, VERIFY-436, VERIFY-437; none has run in CI. |
+| **Baseline**   | VERIFY-434's push, a3790228; the tree with VERIFY-435 to VERIFY-437. |
+| **Scope**      | `tools/probes/change/`: a diff and eighteen cases. `tools/coq/masks.py` and a job of `12`. Nothing of the library. |
+| **Category**   | A measurement, as VERIFY-432 was of what VERIFY-435 makes. |
+
+### The question
+
+`align_up(n, align)` rounds a size up to a multiple of `align`, a power of two.
+Its contract says the formula, `(n + align - 1) & ~(align - 1)`, and not that
+this is a multiple, or the nearest: no prover relates a mask to a multiple
+where `align` is not a number yet (VERIFY-006). So nothing that is built on it
+can say so either, `mem_align`, the arena, the pool. `docs/verification.md`
+says of each: **they do not say** that a block is aligned.
+
+### The change that is measured
+
+**The contracts speak in multiples**: `align_down` gives `n - n % align`, a
+multiple; `align_up` the multiple from `n` on that is nearest; `align_padding`
+less than `align`, and what makes `n` a multiple; `is_aligned` whether `n %
+align` is 0. With them, the pointers' forms, `mem_align`, `mem_align_to`, and
+that a block of each of the arena's six allocations lies at a multiple of its
+alignment.
+
+**One function less speaks of a mask.** `align_up` is written by `align_down`,
+which gives the same machine code. What is left of masks are six goals in three
+functions of `ptr.h`: one of `is_aligned`, two of `align_down`, three of
+`align_padding`; and the two of `mem_get_alignment` that are left today, that
+the lowest bit of an address, alone, is a power of two. Everything else follows
+from these by what the provers know of `%`.
+
+**The eight are for Coq**, as the twelve of `bits.h` are: no axiom comes into
+a header, and what Coq proves is the goal that WP states. `tools/coq/masks.py`
+gives WP the proofs in a copy with the change, at three models, and WP puts its
+goals in.
+
+### Statements that are false
+
+The new proofs rest on what a prover says of `%` by a size that is no number
+yet. An older Alt-Ergo than CI's, 2.0.0, which I use here, proves that `(n + 1)
+% a` is `n % a + 1` for every `n` and `a`, which is false where `a` divides `n
++ 1`. Seven such statements are given to each of CI's three provers alone, each
+with its counterexample beside it. A prover that proves one cannot be believed
+on what it alone proves of a rest.
+
+### The twenty goals of the Cortex-M4
+
+VERIFY-437 argues them. Four cases give the four functions to each prover
+alone there, for 400 seconds in place of 120, and 200 for the loop's sixteen,
+and print the text of what stays.
+
+### Measured here
+
+- **WP** of Frama-C 20 with an older CVC5, the change made: the eight functions
+  of `ptr.h` 74 of 80, the six left, and the same at 32 bits; `memory.h`'s four
+  73 of 75, the two left; the arena's six 514 of 516 at both widths, two
+  parts left of what a zeroed block holds, as today.
+- **Coq** 8.18: the eight proofs, on the theory that WP wrote for a goal of
+  `bits.h` and on goals as I expect them, at 64 and 32 bits, each in a second;
+  each rests on names of that theory alone.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **`9`**, `mask-ptr`: each goal proved but the six: `is_aligned_ensures`, `align_down_ensures_exact`, `align_down_ensures_multiple`, `align_padding_ensures_exact`, `align_padding_ensures_least`, `align_padding_ensures_multiple`. | another left | M–H: so here |
+| A2 | **`mask-memory`**: each but the two of `mem_get_alignment`; **`mask-pool`**: each. | another left | M–H: so here, but for a bound of `pool_init`'s that the older WP never finds |
+| A3 | **`mask-arena`**: each but the two parts of a zeroed block's contents that are left today. | another left | M–H: so here |
+| A4 | **The same at the Cortex-M4**, but that the arena leaves none and `pool_init` its bound, as they do there today. | another left | M |
+| A5 | **The smoke tests**: WP fails none. | one | M–H |
+| A6 | **`mask-false`**, at both widths: no prover proves any of the seven. | one that is proved | M: what this is for |
+| A7 | **`12`**, `coq-masks`: Coq takes the six of `ptr.h` at the three models. | one that it does not take | M: the goals are WP's to word; M–L for the two of `mem_get_alignment`, whose theory I have not seen |
+| A8 | **`mask-count`**: the tree's own count is the pin's in each job. | one that is not | M–H: VERIFY-435 moves many in this push |
+| A9 | **The twenty**: at least one prover finds some of them in that time. | none found | L–M |
+| A10 | **All else** as VERIFY-435 to VERIFY-437 say. | another outcome | H |
+
+**Not predicted**: how many goals each job would have.
+
+### What follows
+
+The change in the headers, with the eight scripts in `12`; `aligned` for the
+pool's slots; and the false statements as a check of every push.
