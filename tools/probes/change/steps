@@ -32,4 +32,8 @@
 # VERIFY-426: one swap for elements of any size, and with it the queue's unit
 # whole, for WP gives each lemma of a file to every goal of it: twelve cases.
 # VERIFY-427 makes the queue's order, VERIFY-428 the swap.
-none
+# VERIFY-432: what twelve functions of ptr.h, arena.h, pool.h, borrow.h and the
+# vector answer, which their contracts do not say; nineteen cases.
+alone says-ptr says-arena says-pool says-borrow says-vec says-vec-macro says-vec-struct
+says-callers says-ptr-m4 says-arena-m4 says-pool-m4 says-borrow-m4 says-vec-m4 says-ptr-smoke
+says-arena-smoke says-pool-smoke says-borrow-smoke says-vec-smoke says-count

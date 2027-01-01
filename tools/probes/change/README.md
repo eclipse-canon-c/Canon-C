@@ -118,3 +118,11 @@ their own for the swap and without. And the queue's unit whole: three cases run
 its 157 functions of other headers beside its lemmas, since WP gives each lemma
 of a file to every goal of it: in VERIFY-414 the hash map's cost a goal of
 `bits.h` its only prover.
+
+Run 13, VERIFY-432: what `docs/verification.md` says that contracts do not say,
+where WP can prove it: which slot `pool_get_const` gives and what the pool's views
+hold, where an arena's free bytes start, what a cut of a borrowed string is, what
+`ptr_is_aligned` answers, and the two distances of `ptr.h`, whose contracts took no
+pointer one past the end, which their comments allow. And a vector without a
+buffer cut at 0, which added 0 to NULL (VERIFY-018, F2). Four callers go by them,
+each of which today's contracts leave without a proof.

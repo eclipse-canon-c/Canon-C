@@ -935,5 +935,184 @@
     "count": {"frama-c-priority-queue": {"file": "vmacros/vdrivers/priority_queue_verify.h"}, "pq_facts": {"file": "vmacros/vdrivers/priority_queue_facts_verify.h", "fct": "pq_front_first_by_steps,algo_count_there_by_steps"}, "pq_callers": {"file": "vmacros/vdrivers/priority_queue_callers_verify.h", "fct": "caller_pops_twice,caller_pushes_and_pops,caller_heapifies"}, "pq_callers_lemmas": {"file": "vmacros/vdrivers/priority_queue_callers_verify.h", "prop": "algo_count_of,pq_front_first_of,pq_front_copied"}},
     "base": [],
     "changed": ["@count"]
+  },
+  "says-ptr": {
+    "record": "VERIFY-432",
+    "what": "ptr.h's two distances, for a pointer one past the end too, and what ptr_is_aligned answers",
+    "diff": "says-more",
+    "unit": "frama-c-ptr",
+    "base": ["ptr_is_aligned", "ptr_diff", "ptr_span"],
+    "changed": ["ptr_is_aligned", "ptr_diff", "ptr_span"]
+  },
+  "says-arena": {
+    "record": "VERIFY-432",
+    "what": "where the arena's free bytes start",
+    "diff": "says-more",
+    "unit": "frama-c-arena",
+    "base": ["arena_free_bytes", "arena_free_cbytes"],
+    "changed": ["arena_free_bytes", "arena_free_cbytes"]
+  },
+  "says-pool": {
+    "record": "VERIFY-432",
+    "what": "which slot pool_get_const gives, the bytes that a pool has in use and in all, and its four views",
+    "diff": "says-more",
+    "unit": "frama-c-pool",
+    "base": ["pool_get_const", "pool_memory_used", "pool_memory_reserved", "pool_as_bytes", "pool_as_cbytes", "pool_reserved_bytes", "pool_reserved_cbytes"],
+    "changed": ["pool_get_const", "pool_memory_used", "pool_memory_reserved", "pool_as_bytes", "pool_as_cbytes", "pool_reserved_bytes", "pool_reserved_cbytes"]
+  },
+  "says-borrow": {
+    "record": "VERIFY-432",
+    "what": "what a cut of a borrowed string is",
+    "diff": "says-more",
+    "unit": "frama-c-borrow",
+    "base": ["borrowed_str_slice"],
+    "changed": ["borrowed_str_slice"]
+  },
+  "says-vec": {
+    "record": "VERIFY-432",
+    "what": "a cut of a vector without a buffer, which added 0 to NULL (VERIFY-018, F2)",
+    "diff": "says-more",
+    "unit": "frama-c-vec",
+    "base": ["vec_int_slice_init"],
+    "changed": ["vec_int_slice_init"]
+  },
+  "says-vec-macro": {
+    "record": "VERIFY-432",
+    "what": "the same from the contract in the macro",
+    "diff": "says-more",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["vec_int_slice_init"],
+    "changed": ["vec_int_slice_init"]
+  },
+  "says-vec-struct": {
+    "record": "VERIFY-432",
+    "what": "the same at a struct",
+    "diff": "says-more",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_struct_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["vec_Rec_slice_init"],
+    "changed": ["vec_Rec_slice_init"]
+  },
+  "says-callers": {
+    "record": "VERIFY-432",
+    "what": "four callers, each of one thing that these contracts did not say, from the contracts alone",
+    "diff": "says-more",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/callers_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["use_distance", "use_pool_view", "use_borrowed_cut", "use_no_vec"]
+  },
+  "says-ptr-m4": {
+    "record": "VERIFY-432",
+    "what": "the same at the Cortex-M4",
+    "diff": "says-more",
+    "unit": "frama-c-ptr",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["ptr_is_aligned", "ptr_diff", "ptr_span"]
+  },
+  "says-arena-m4": {
+    "record": "VERIFY-432",
+    "what": "the same at the Cortex-M4",
+    "diff": "says-more",
+    "unit": "frama-c-arena",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["arena_free_bytes", "arena_free_cbytes"]
+  },
+  "says-pool-m4": {
+    "record": "VERIFY-432",
+    "what": "the same at the Cortex-M4",
+    "diff": "says-more",
+    "unit": "frama-c-pool",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["pool_get_const", "pool_memory_used", "pool_memory_reserved", "pool_as_bytes", "pool_as_cbytes", "pool_reserved_bytes", "pool_reserved_cbytes"]
+  },
+  "says-borrow-m4": {
+    "record": "VERIFY-432",
+    "what": "the same at the Cortex-M4",
+    "diff": "says-more",
+    "unit": "frama-c-borrow",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["borrowed_str_slice"]
+  },
+  "says-vec-m4": {
+    "record": "VERIFY-432",
+    "what": "the same at the Cortex-M4",
+    "diff": "says-more",
+    "unit": "frama-c-vec",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["vec_int_slice_init"]
+  },
+  "says-ptr-smoke": {
+    "record": "VERIFY-432",
+    "what": "their smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "says-more",
+    "unit": "frama-c-ptr",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["ptr_is_aligned", "ptr_diff", "ptr_span"]
+  },
+  "says-arena-smoke": {
+    "record": "VERIFY-432",
+    "what": "their smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "says-more",
+    "unit": "frama-c-arena",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["arena_free_bytes", "arena_free_cbytes"]
+  },
+  "says-pool-smoke": {
+    "record": "VERIFY-432",
+    "what": "their smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "says-more",
+    "unit": "frama-c-pool",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["pool_get_const", "pool_memory_used", "pool_memory_reserved", "pool_as_bytes", "pool_as_cbytes", "pool_reserved_bytes", "pool_reserved_cbytes"]
+  },
+  "says-borrow-smoke": {
+    "record": "VERIFY-432",
+    "what": "their smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "says-more",
+    "unit": "frama-c-borrow",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["borrowed_str_slice"]
+  },
+  "says-vec-smoke": {
+    "record": "VERIFY-432",
+    "what": "their smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "says-more",
+    "unit": "frama-c-vec",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["vec_int_slice_init"]
+  },
+  "says-count": {
+    "record": "VERIFY-432",
+    "what": "how many goals each proof job has, now and with these",
+    "diff": "says-more",
+    "unit": "frama-c-ptr",
+    "count": {"callers": {"file": "vmacros/vdrivers/callers_verify.h", "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG", "fct": "caller_stack,caller_vec,caller_deque,caller_queue,caller_pool,use_stack,use_queue,use_deque,use_vec,use_array,use_priority_queue,use_bitset,use_bitset_or,use_text,use_pool,use_arena,use_set,use_is_zero,use_copy_bytes,use_slice,use_str,use_range,use_checked,use_distance,use_pool_view,use_borrowed_cut,use_no_vec"}},
+    "base": [],
+    "changed": ["@count"]
   }
 }
