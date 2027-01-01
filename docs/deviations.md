@@ -91048,3 +91048,89 @@ cases say it.
 ### What follows
 
 The contracts in the headers, and their goals in Coq on every push.
+
+---
+
+## VERIFY-447: Pre-registration — SuperH, the ARM7TDMI, the PowerPC 440 and the 68020: the Older Embedded Families That Ubuntu's Own Packages Compile For
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-447 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-443, VERIFY-444, VERIFY-445, VERIFY-446, VERIFY-448; none has run in CI. |
+| **Baseline**   | VERIFY-442's push, a405785f; the tree with VERIFY-443 to VERIFY-446. |
+| **Scope**      | `.github/workflows/platforms.yml`, three jobs; `tools/cortexr/`, two cores; `tools/renesas/`, two variants; one test function of `ptr_test.c`; four pages. Nothing of the library. |
+| **Category**   | More targets, from the author's table of 2027-01-01. |
+
+### The question
+
+The author asked for the older embedded families that no page names: ColdFire,
+the HCS12, the ARM7TDMI, the PowerPC 405 and 440, SuperH, the H8 and the
+SHARC+. Two were named already, under "Waiting for a compiler" in
+`docs/architectures.md`: the HCS12, as the S12 that it is, and the SHARC+. This
+record takes the three of them that Ubuntu's own packages compile for, and the
+68020, whose ABI is ColdFire's. VERIFY-448 takes the others.
+
+### What runs
+
+| job | target | compiler, C library | runs on |
+|-----|--------|---------------------|---------|
+| `older-linux` | SuperH SH-4, little-endian | Ubuntu's GCC 13.3, glibc 2.39 | QEMU's SH7751R |
+| `older-linux` | PowerPC 440 with its FPU, big-endian | the same | QEMU's 440EP |
+| `older-linux` | 68020 with a 68881, big-endian | the same | QEMU's 68020 |
+| `armv4t` | ARM7TDMI, in ARM and in Thumb state | Ubuntu's GCC 13.2, picolibc 1.8.6 | QEMU's ARM925T |
+| `superh` | SuperH SH-2 and SH-2A, big-endian | Ubuntu's GCC 13.2, newlib 3.3.0 | GDB's simulator |
+
+`older-linux` builds the tests at Release and at Debug, each also with the
+checks of lifetimes. The other two are the scripts of `cortex-r` and of
+`renesas`, with two cores and two variants more, at four build types. QEMU has
+no ARM7TDMI. Its one core of the same architecture, Armv4T, is TI's ARM925T,
+and it refuses what Armv5 added.
+
+The 68020 is new ground: its ABI aligns an `int`, a pointer and a `double` to
+2, and nothing to more. The library asks no type for more than C gives it, and
+every test passes there.
+
+### What the measure found
+
+- **A test of this push was wrong.** `parse_f32`'s test compared a value with
+  `1.00000012f`. The 68881 computes in 80 bits, as the x87 does, and takes that
+  constant for the number as it is written, which is not the `f32`'s. It is
+  written to the bit now, `0x1.000002p0f` (VERIFY-445).
+- **GCC warns of one test on the 68000 family** (`-Wclobbered`): a loop that
+  follows a `setjmp` in the same function. The loop has a function of its own
+  now. It makes as many checks as before, 515, and no target needs an option
+  for it.
+
+Nothing of the library had to change.
+
+### Measured here
+
+- **`older-linux`**: the twelve legs, 63 tests of 63 at each, with the job's
+  own steps for the binaries and the controls. `lifetime_test` needs libatomic
+  at each, and with the checks of lifetimes 25 of the 63 do.
+- **`armv4t`**: at both states, 60 of 63 at Debug and 59 at the other three
+  build types. Three do not build, as on the Cortex-R cores, for what picolibc
+  has not. One fails a check that Ubuntu's GCC 13.2 compiles wrong
+  (VERIFY-089).
+- **`superh`**: at both variants, 59 of 63 at Debug and 58 at the others:
+  newlib's own `unlink` and `link` for SuperH give -1, its `%ls` reads the
+  first byte of a wide character, and GCC 13.2 again.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **`2`**, `older-linux`: twelve legs green, each "100% tests passed" of 63. | one that is not | H: run here with the same packages |
+| K2 | **`armv4t`**: both green, 60, 59, 59 and 59 of 63, as pinned. | another outcome | H |
+| K3 | **`superh`**: both green, 59, 58, 58 and 58 of 63, as pinned. | another outcome | H |
+| K4 | **The jobs that were there**, `cortex-r`, `renesas` and `powerpc`, whose scripts change: as before, line for line but for their times. | another line | H |
+| K5 | **`8`**: each script's check, and the lists of files: green. | one that is not | H: run here |
+| K6 | **All else** as VERIFY-443 to VERIFY-446 and VERIFY-448 say. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+Machine models for the proofs: none has the 68000's alignments, and a claim
+that holds at 4 could fail at 2.
