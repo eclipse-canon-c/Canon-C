@@ -88658,3 +88658,98 @@ swap, which the measurement of the Cortex-M4 put in question, is looked at
 again before it goes into the header: VERIFY-424.
 
 **Closed.**
+
+---
+
+## VERIFY-424: Pre-registration — The Priority Queue's Order with the Swap That It Has Had All Along; and a Faster Swap for the Sorts and reverse, Measured before They Change
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-424 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-423; it has not run in CI. |
+| **Baseline**   | a808045, VERIFY-423's push: its six workflows green, `8` to `11`, `13` and `22`; the other fourteen that VERIFY-419's push started were green there. |
+| **Scope**      | `tools/probes/change/`: two diffs, the queue's cases again, four new ones, and what the probe says of smoke tests; its page. No line of the library's. |
+| **Category**   | A measurement before two changes. |
+
+### The queue, once more
+
+VERIFY-423's measurement left one lemma and, at the Cortex-M4, four goals of
+the queue's new swap. A clock has more to say of that swap.
+
+- **The swap.** The change had given the queue a swap in pieces of at most 256
+  bytes, as the sorts have it. Measured beside the header of today it is worse:
+  for elements of 64 bytes, compiled by GCC for x86-64, a push and a pop take
+  three times as long; on the Cortex-M4 the header has 436 bytes more at `-O2`;
+  and WP leaves four goals of it there. So the queue keeps the swap that it
+  has: `mem_swap` for an element of up to 256 bytes, and byte by byte for a
+  larger one. The proof asks one thing of it, that the bytes are `char`, as the
+  contracts speak of them, where they were `unsigned char`. The machine code
+  stays what it is: each of the twelve sizes that `tools/size` pins for it.
+- **A lemma.** CI's provers left the one that VERIFY-423 split off, about how
+  often a value is there after two elements are exchanged. It speaks of every
+  value, and gave the provers none to begin with. What is true of each value is
+  now said by a predicate about the elements, which names no value; two steps
+  lead there. Here two provers find each of the five alone, in less than 0.2
+  seconds.
+- **The smoke tests.** `16` pins which of them WP fails, unit by unit, and
+  would have run the queue's in the push that brings the change. `heap-smoke`
+  asks now.
+
+### The sorts and reverse are slower than they were
+
+The same clock, on today's library: since VERIFY-339, which lets them take
+elements of any size, `algo_reverse` and the insertion sort send every element
+through a loop over pieces of at most 256 bytes. GCC knows that bound, and for
+x86-64 it copies such a piece by `rep movs`, which is slow to begin. With the
+queue's swap in place of the loop, GCC 13 at `-O2`, in nanoseconds an element:
+
+| element | 8 bytes | 64 bytes | 200 bytes | 600 bytes |
+|---------|---------|----------|-----------|-----------|
+| `algo_reverse`, today | 31 | 19 | 19 | 58 |
+| with the queue's swap | 5 | 4 | 7 | 216 |
+| `algo_sort`, today | 416 | 306 | 330 | 867 |
+| with the queue's swap | 163 | 154 | 190 | 2562 |
+
+(The sort is one of 1000 elements with a buffer and one of each 15 of them
+without.) Clang's code is as fast either way. An element of more than 256
+bytes, which the sorts refused until VERIFY-339, takes three to four times as
+long as today. On the Cortex-M4 at `-Os` a program that sorts has 6 bytes less,
+and one that reverses 28 more.
+
+So three places swap in one way, and two loops over pieces go, with the
+assertions that their proof needed. For `algo_reverse` the swap becomes a
+function of its own, as the sorts' is. `swap-sort` and `swap-reverse` measure
+both, and `swap-count` how many goals they are.
+
+### Measured here, with an older Frama-C
+
+- **The queue's swap**: each goal of it, at 64 and at 32 bits.
+- **CBMC**: the nine harnesses of VERIFY-416, the six typed functions' and the
+  comparator's verify the changed header.
+- **Eva** on the queue's program at three models: no alarm, as before, and 239
+  preconditions where there were 247, for `pq_cmp_` asks for less.
+- **The tests** in nine builds, and 225 small wrong changes: 212 noticed, and
+  the 13 that VERIFY-419 has reasons for.
+- **The sorts' swap and `algo_reverse`**: each goal of theirs.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **`9`, `heap-lemmas`**: 55 of 55. | one left, or another count | M–H: two provers here, where one found the lemma that CI's left |
+| M2 | **`9`, `heap-swap`**: one goal left, `typed_cast_pq_cmp_assert_rte_function_pointer`. | another goal left | M–H: so here |
+| M3 | **`9`, the queue's other cases at x86_64** as VERIFY-423's push gave them: 73, 399, 302, 263, 147, 293, 31, 49 and 4 goals, each proved, and `heap-typed` 238 of 246. | another line | M–H: neither they nor the swap's contract change; the lemmas beside them do |
+| M4 | **`9`, `heap-m4` and `heap-m4-lemmas`**: that one goal left. | another goal left | M: the four that VERIFY-423's push left there are gone with the loop over pieces |
+| M5 | **`9`, `heap-count`**: the queue's unit has 4240 to 4265 goals; `pq` 246; no other job moves. | another count | M: the swap's goals as today's header has them, and those of what is new, added up |
+| M6 | **`9`, `heap-smoke`**: WP fails none of the queue's. | one failed | M: nothing here can ask |
+| M7 | **`9`, `swap-sort` and `swap-reverse`**: each goal is proved; `swap-count`: only `sort` and `reverse` move. | one left, or another job that moves | M–H: so here |
+| M8 | **`8` and `22`** green. | a red job | H |
+
+**Not predicted**: how many goals each case has beyond these; which prover
+finds what; the minutes.
+
+### What follows
+
+Both changes are made in the push after, with their pins: the queue's order in
+its header, proved for any comparator, and the faster swap.
