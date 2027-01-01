@@ -89155,3 +89155,111 @@ defines `CANON_MEM_SWAP_MAX` as their size. `RELEASES.md` says so.
 
 The largest need of stack is `file_write_all_atomic`'s then, 600 bytes, for a
 file's name; then a sort's, 264.
+
+---
+
+## VERIFY-429: Pre-registration — What Checks Each Header, in a Table That a Script Makes; the History on a Page of Its Own; and the Other Pages Read Again
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-429 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427, VERIFY-428; none has run in CI. |
+| **Baseline**   | VERIFY-428's change, pushed with it. |
+| **Scope**      | `tools/trace/trace.py`, new, and a step of `8` that runs it; `docs/traceability.md`, made anew; `docs/history.md` and `docs/traceability-notes.md`, new; `tools/coverage/totals.txt`, new, and a step of `3`'s coverage job; `vmacros/coverage/vec_cover.c`; `tools/doc_tables.py`; the README and twenty-five other pages. |
+| **Category**   | The documents; the author's question. |
+
+### What was wrong
+
+The author asked whether the documents had been read deeply, and named
+`docs/traceability.md`: its last table ended on November 8. They had not been.
+Since VERIFY-381 `8` compares the figures in the pages' tables with the pins,
+and those were right. Nothing read the words around them, and some of these
+were true only on the day they were written.
+
+And the page did not say what its name promises. Which tests, measurements and
+proofs stand behind a given header was on no page.
+
+### What changes
+
+- **A row for each header**: its functions, its tests, its conditions covered,
+  what WP proves of it, what CBMC and CPAchecker check, and the program that
+  Eva runs it in. Then, of each outcome that no test takes and of each goal
+  that no prover finds, why.
+- **Made, not written.** `tools/trace/trace.py write` makes the tables from the
+  pins, the tests and the harnesses, and `8` compares the page with them. A
+  figure that moves without the page fails the push.
+- **The history has a page of its own**, `docs/history.md`, a line for each
+  record up to this one, made by the same script. What the old page said day by
+  day is kept in `docs/traceability-notes.md`.
+- **Each function that a program may call is called by a test.** The script
+  asks it of all 872. Coverage cannot: a `static inline` function that no test
+  calls is in no test's program, and is not counted as missed.
+- **Lines, functions and branches have pins**, as the conditions have.
+- **One outcome more is taken.** `vec_cover.c` said that no program can make
+  `malloc` fail. `dynvec_cover.c` has done it since VERIFY-382, and so does
+  this one now.
+
+### Sentences that were no longer true
+
+Each page was read against the tree, and what it counts was counted again:
+
+| page | said | now |
+|------|------|-----|
+| `power-of-ten.md` | 122 loops, 95 variants proved; 955 macros, 37 that stringize; two levels of members at 16 lines | 119 and 93; 963 and 26; 21 |
+| `frama-c.md` | 675 goals left; a caller's comparator is outside the proof | 641; it is inside where it writes nothing |
+| `verification.md` | 3446 checks of MetAcsl's; seven of the nine comparisons say nothing of their result | 3680; each of the nine says it, since VERIFY-396 |
+| `thread-safety.md` | the token's generator has no contract | it has one, since VERIFY-021 |
+| `implementation-defined.md` | WP leaves the goals of a round trip through `uintptr_t` | it leaves none |
+| `decision-families.md` | 23 entries on coverage, in `traceability.md` | 28, in this file |
+| `design-decisions.md` | tests in "all 16 CI configs" | in each build of `1` |
+
+`status.md`, `architectures.md`, `for-future.md` and `misra-campaign.md` had a
+word or a figure each.
+
+Then every page was read from its first line to its last, those of `tools/`
+among them, and what it says was held against the pins, the contracts and the
+code. Of what was no longer so:
+
+| page | said | now |
+|------|------|-----|
+| `tools/eva/README.md` | Eva leaves 25 calls of the library's own and 43 checks; E-ACSL's results of November | 32 and 44; 12 programs run, with 2658 checks |
+| `using-eva.md` | 3 alarms, 78 calls, 40 checks are left | 8, 98 and 44 |
+| `vmacros.md` | option's coverage program includes its driver; one outcome of it is missed | it makes the instance itself; none is, since VERIFY-402 |
+| `CHEATSHEET.md` | a comparator's contract gives the range of its result alone; nothing checks the format of `log_fmt` | it gives the result, since VERIFY-362; GCC and Clang check the format |
+| `implementation-defined.md` | external names differ in their first 31 characters | but `unwrap_err` and `unwrap_or` of a Result whose two types have more than 14 in their names |
+| `power-of-ten.md` | a freestanding build refuses 12 headers | 11 |
+| `tools/cheri/README.md` | nothing is run there | the tests are, since VERIFY-300 |
+| `tools/dspic/README.md` | 33 headers compile | 36 of 83 |
+
+`thread-safety.md`, `design-decisions.md`, `autosar-classic.md`, the
+workflows' page and five pages of `tools/` had a sentence or two each. The
+pages of closed probes say what was so when they ran, and stay.
+
+**What a pin can hold, `8` holds**, and more of it from now on.
+`tools/doc_tables.py` reads the sentences that give a count: what Eva leaves
+open, program by program; E-ACSL's results; the examples and the headers they
+stand in; the catalogue of idioms; and, wherever a page says "60 of 63", how
+many tests there are. A figure changed by one in any of them fails the push.
+
+### Measured here
+
+- **The coverage job's steps**, with GCC 14: conditions 2849 of 2878, lines
+  4026 of 4033, functions 1057 of 1058, branches 2335 of 2359.
+- **The check** fails where a figure in one of the pages is changed by one, and
+  where a record's line is.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **`8`**: green, with one step more, which prints 872 functions, all called by a test, and 0 problems. | a table that is not as the script makes it there | H: run here on this push's commits; its Python is another |
+| R2 | **`3`**, the coverage job: conditions 2849 / 2878, `vec_cover.c` 158 / 160; the three sums as `totals.txt` has them, compared for the first time. | another figure | H for the conditions; M–H for the sums, which its `lcov` counts |
+| R3 | **All else** as VERIFY-428 says. | another outcome | H |
+
+**Not predicted**: how the two pages look on GitHub, whose renderer nothing
+here has.
+
+### What follows
+
+VERIFY-430, for the longest page of them.
