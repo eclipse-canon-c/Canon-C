@@ -90955,3 +90955,96 @@ as at `parse_f64`: MISRA-DEV-027 has the second site.
 
 Nothing more for this header. A text that is not zero-terminated, a `str_t`, is
 still copied before it is read.
+
+---
+
+## VERIFY-446: Pre-registration — Which Bit a Search Finds, and How Many Are Set, in bits.h and in the Bitset; and the Loop That Fills a Vector of Structs Once More: Measured First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-446 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-443, VERIFY-444, VERIFY-445, VERIFY-447, VERIFY-448; none has run in CI. |
+| **Baseline**   | VERIFY-442's push, a405785f; the tree with VERIFY-443 to VERIFY-445. |
+| **Scope**      | `tools/coq/exact.py` and `tools/coq/proofs/`, and a fourth job of `12`; `tools/probes/change/`: three diffs and twelve cases. Nothing of the library. |
+| **Category**   | A measurement, as VERIFY-442 was. |
+
+### The question
+
+`bits_ctz` says of a number that is not 0 that its result lies from 0 to 63,
+and not that it is the lowest set bit. So do `bits_clz`, `bits_ffs` and
+`bits_fls`. `bits_popcount` says that its result is 64 at most, and not that it
+is the number of set bits. It was decided so when they were given contracts,
+because more seemed to need a theory of bits that WP does not have. What is
+above them inherits it. `bitset_find_first`, `_next` and `_last` and their
+`_option` forms say that the bit lies below the capacity, and not that it is
+set, nor that it is the first. `bitset_count` says how large it can be, and
+`bitset_is_full` nothing of the bits. `docs/verification.md` says what is
+missing. CBMC checks it, on bitsets of up to 192 bits.
+
+### The contracts
+
+`tools/probes/change/bitset-exact.diff`. In `bits.h`: the bit is set, and no
+lower one is, or no higher one; and the count is the number of bits that are
+set, by a function of ACSL's that goes through them one by one. In `bitset.h`:
+the bit that is found is set; none before it is, or after the one that was
+given, or behind; and none in the whole set where none is found. The count is
+the number of bits below the capacity that are set, and a full set has all of
+them. `find_last`, `count` and `is_full` say it of a set whose padding is
+clear, which each function of the header keeps.
+
+`bits_ctz` and `bits_clz` search by halves, in six steps, and there are 64 ways
+through them. Each step says beside it how far the search has come: what has
+been passed is clear, and what is left has a bit in its first half, or in its
+last. So each step is a goal or two, and not each way a goal.
+
+### Who proves what
+
+The provers find all but these, for which Coq has a proof each, twenty-nine at
+either width:
+
+| goals | what |
+|--:|------|
+| 22 | the steps of the two searches |
+| 2 | `bits_popcount`: that adding 64 bits in pairs, and the pairs in pairs, gives their number; and that it is 64 at most, which Coq proves of the header as it is |
+| 2 | that a last word which is 0 above the capacity has no bit set there, for `find_last` and for `count`: what `data/bitset.h` has left to a proof by hand since VERIFY-020 |
+| 3 | inductions over the bits of a set: over one word, over those above the capacity, and over a set in which each is set |
+
+`tools/coq/exact.py` makes a copy with the contracts, asks WP what the provers
+leave, and gives Coq the proof that is for it, by its name.
+
+### The loop, once more
+
+VERIFY-442: with the loop's own fields kept, and each slot said to lie apart,
+twelve of the sixteen goals that only the Cortex-M4 leaves are proved. The four
+that are left say where the loop writes: from `v->len` on, which the loop's
+clause reads after the slots were written, in the memory that they are in.
+`fill-pre.diff` says it of the length as it was when the function was called.
+
+### Measured here
+
+- **Coq** 8.18: 58 of 58 scripts, at x86_64 and at 32 bits, on the goals as WP
+  of Frama-C 20 words them, with the theories of CI's WP.
+- **WP** of Frama-C 20: with an older Alt-Ergo alone, every goal of the eight
+  functions of the bitset but those five, at 64 and at 32 bits; of `bits.h`'s
+  five, every one but the twenty-four.
+- **The cases** apply to the tree, and name functions that are there.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| J1 | **`12`**, `coq-exact`: Coq takes each goal that the provers leave, at x86_64 and at the Cortex-M4, and there is none that it has no proof for. | one that it does not take | M: the goals, and their names, are WP's to word |
+| J2 | **`9`**, `bits-exact`: what the provers leave of the five functions are the steps of `bits_ctz` and `bits_clz` and the two of `bits_popcount`, and no more. | another goal | M–H |
+| J3 | **`bitset-exact`**, at x86_64 and at the Cortex-M4: they leave the padding's meaning, twice, and the three inductions, and no more. | another goal | M: one older prover finds the others here |
+| J4 | **the smoke tests** of the three changes: none fails. | one that does | H |
+| J5 | **`fill-pre-m4`**: none of the sixteen is left. | one left | M |
+| J6 | **`fill-pre`** at x86_64 and of a vector of ints: none left. | one left | M–H |
+| J7 | **All else** as VERIFY-443 to VERIFY-445, VERIFY-447 and VERIFY-448 say. | another outcome | H |
+
+**Not predicted**: how many goals the contracts add to each unit: the two count
+cases say it.
+
+### What follows
+
+The contracts in the headers, and their goals in Coq on every push.
