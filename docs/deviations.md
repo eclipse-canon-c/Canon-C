@@ -89508,3 +89508,73 @@ first, a few minutes for most and an hour for the vector's two.
 ### What follows
 
 The pins held, and the pages that say "at x86-64 alone" say what is so then.
+
+---
+
+## VERIFY-434: Pre-registration — A Second Checker for `saturating.h`, `semantics/` and `data/`, and K-Induction Where Its Default Decides Nothing, All Measured First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-434 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427 to VERIFY-433; none has run in CI. |
+| **Baseline**   | VERIFY-433's change, pushed with it. |
+| **Scope**      | `tools/cpachecker/`: twelve units more, one analysis more, one word more in the shim; `19`, a job `cpachecker-more` of seven legs, which measures and holds nothing; `tools/trace/trace.py`, two lines; three pages. |
+| **Category**   | The model checkers; what VERIFY-430's page shows as missing. |
+
+### What is missing
+
+Where two checkers that were built apart hold one claim, a mistake in one of
+them no longer stands behind it alone. CPAchecker does that for most of
+`core/`. It has never read `saturating.h`'s harnesses, nor those of
+`semantics/` and `data/`. And of `algo/`'s claims it decides none, and of most
+of `util/`'s: its default configuration gives up there within seconds
+(VERIFY-372, VERIFY-391).
+
+### What changes
+
+- **Twelve units more**: `tools/cbmc/saturating.c`, and above `core/`
+  `tools/cbmc/option.c`, `tools/cbmc/result.c`, `tools/cbmc/borrow.c`,
+  `tools/cbmc/array.c`, `tools/cbmc/bitset.c`, `tools/cbmc/vec.c`,
+  `tools/cbmc/vec_slice.c`, `tools/cbmc/vec_fmt.c`, `tools/cbmc/hashmap.c`,
+  `tools/cbmc/priority_queue.c` and `tools/cbmc/pq_typed.c`. The harnesses are
+  CBMC's, unchanged.
+- **K-induction**, which unwinds a program step by step, as CBMC does: where
+  its loops end, as every loop of a harness does, that alone is a proof. It is
+  asked of those above `core/`, of `tools/cbmc/algo.c` and
+  `tools/cbmc/algo_typed.c`, and of `tools/cbmc/crc.c`, `tools/cbmc/file.c`,
+  `tools/cbmc/intern.c`, `tools/cbmc/str.c`, `tools/cbmc/str_join.c`,
+  `tools/cbmc/str_split.c` and `tools/cbmc/str_view.c`. Of `algo/`'s two the
+  predicate analysis is asked too.
+- **300 s of CPU for each run**, a third of what a held one has: what needs
+  more would be held by luck.
+
+Five units stay out. `tools/cbmc/hashmap_typed.c` and `tools/cbmc/pq_order.c`
+take any function for a hash and for an order, which CBMC has a word for and
+CPAchecker has none. `tools/cbmc/dynvec.c`, `tools/cbmc/smallvec.c` and
+`tools/cbmc/dynstring.c` ask for the size of an object in most of their claims.
+
+### Measured here
+
+CPAchecker is not run here. CBMC read the sources as CPAchecker will get them,
+through `shim.h`, of the twelve units and of the nine that k-induction is asked
+of too: each harness is verified, and each control refuted.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **`19`**, `saturating.h`: no signed sum passes its type in any of the thirty, and the control is FALSE at its line. | one that is not TRUE | M–H: `checked.h`'s are so |
+| W2 | **Its claims**: 26 TRUE, the four products of 64 bits UNKNOWN, the control FALSE at its claim. | another verdict in any | M: as with `checked.h`'s products |
+| W3 | **`option.c` and `result.c`**, by the default: each claim TRUE, and both controls FALSE at their claims. | another verdict in any | M: small, and without a loop or a pointer into the heap |
+| W4 | **Signed overflow in `semantics/` and `data/`**: each harness that runs TRUE. | one that is not | M: little in them is signed |
+| W5 | **`algo/` by k-induction**: more than half of the forty claims TRUE, and none FALSE. | fewer, or one FALSE | L–M: CBMC needs seconds for most; whether CPAchecker follows `memcpy` and a call through a pointer there is what is asked |
+| W6 | **`8`**: `cpachecker.py check` has 0 problems, and the page's two tables of these checkers say what they say today. | a problem, or a cell | H: run here |
+| W7 | **All else** as VERIFY-427 to VERIFY-433 say. | another outcome | H |
+
+**Not predicted**: the minutes, what the predicate analysis says of `algo/`,
+and k-induction's verdicts on the rest.
+
+### What follows
+
+What is decided, and well within its time, held; what is not, left out by name.
