@@ -89587,6 +89587,7 @@ with the pins that `says-count` gave (VERIFY-435).
 | **ID**         | VERIFY-433 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427 to VERIFY-432; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: V2 and V4 MATCH; V1, V3 and V5 MISS. CLOSED: two of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-432's change, pushed with it. |
 | **Scope**      | `7`, a job `cortex-m4` of 42 legs, and their pins in `vmacros/vdrivers/cc_pins/cortex_m4/`; `10` and `11`, a unit more, and its pins; `tools/machdeps/families.py`, new, and `check_pins.py`; `tools/trace/trace.py`. Each new pin is measured first, and holds nothing in this push. |
 | **Category**   | The proofs at the targets' models; what VERIFY-430's page shows as missing. |
@@ -89637,6 +89638,27 @@ first, a few minutes for most and an hour for the vector's two.
 ### What follows
 
 The pins held, and the pages that say "at x86-64 alone" say what is so then.
+
+### Scored (2027-01-01)
+
+The push is eighteen commits, a3790228 the last. It started all twenty-three
+workflows, by the last commit alone: 878 jobs. Nine were red: six families of
+lemmas in `7`, `compcert (aarch64-macos)` in `3`, E-ACSL's job in `14`, and the
+hash map's sixteen functions in `18`. VERIFY-436 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| V1 | **MISS.** 36 of the 42 are as at x86-64. `str` has six goals more, all proved; `vec` and `vec_struct` prove two more; `filter`, `unique` and `reverse` leave four that x86-64 proves, and `vec_struct` sixteen, of the loop that fills a vector of structs. |
+| V2 | **MATCH.** 963 of 963 at four models, 813 of 813 at seven. |
+| V3 | **MISS.** 807 of 807: proved whole, and four goals more than predicted. |
+| V4 | **MATCH.** 119 files, 9 argued, 0 problems. |
+| V5 | **MISS.** With VERIFY-428's O8. |
+
+Two of five. `saturating.h` is proved whole at each model, and the families at
+the Cortex-M4 but for twenty goals of four functions. They are held there from
+now on, the twenty argued by name (VERIFY-437).
+
+**Closed.**
 
 ---
 
