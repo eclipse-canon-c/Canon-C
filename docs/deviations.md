@@ -88884,6 +88884,7 @@ need, and a push that needs more says so.
 | **ID**         | VERIFY-426 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-424 and with VERIFY-425; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: Q1, Q2, Q4, Q5 and Q6 MATCH; Q3 MISS. CLOSED: five of six ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-425's change, pushed with it. |
 | **Scope**      | `tools/probes/change/`: two diffs and twelve cases; its page. No line of the library's. |
 | **Category**   | A measurement before two changes. |
@@ -88969,3 +88970,25 @@ without the name three are not, beyond those that they never find.
 
 Both changes are made in the push after, with their pins, tests of elements of
 any size, and a row in `RELEASES.md` for the smaller buffer.
+
+### Scored (2027-01-01)
+
+The push is five commits, 84a85016 the last. It started five workflows, `2`,
+`8`, `9`, `17` and `22`, and none at an earlier commit: 146 jobs, every one
+green.
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** 57 of 57 at x86_64 and at the Cortex-M4's model; 33 before. Of the 24 new goals WP itself or all three provers find 20, and two provers the other four. |
+| Q2 | **MATCH.** The queue's swap 41 of 41, at both models; `algo_reverse` 50 of 50, 119 before; the sorts' swap 8 of 8, 77 before. |
+| Q3 | **MISS.** 79 of 82: beside the comparator's goal, `counted` and `second_got`, the two that were left here. |
+| Q4 | **MATCH.** Of `mem_swap`'s 11 smoke tests WP fails none, and none is among those it fails today. |
+| Q5 | **MATCH.** 24 more in each of the twelve units and families that hold `core/memory.h`'s own goals; the queue's unit 4057 to 4246; `sort` 848 to 779 and `reverse` 178 to 109. `pq` has the seven more that VERIFY-424 counted, for the queue's contracts. |
+| Q6 | **MATCH.** 17 and 18, which are the 35 by name; and the same 35 at the Cortex-M4. |
+
+Five of six. The sorts keep `algo_sort_swap_`, now a name for the one call: its
+contract says in the sort's words what moved, and without that two steps of the
+insertion sort's proof find no prover. Everything else is as measured here, and
+both changes go into the headers with this push (VERIFY-427, VERIFY-428).
+
+**Closed.**
