@@ -90299,3 +90299,161 @@ for a distance backwards. WP, Eva and CBMC read it as C does.
 
 What a contract newly says is looked for in the record's retirements before the
 pins are written.
+
+---
+
+## VERIFY-440: Pre-registration — A Block That an Allocation Gives Is Aligned, and a Rounded Size Is a Multiple: in the Contracts, With the Masks Proved in Coq on Every Push; and Seven False Claims That No Prover May Prove
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-440 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-435 to VERIFY-438 and with VERIFY-439, VERIFY-441, VERIFY-442; none has run in CI. |
+| **Baseline**   | VERIFY-438's push, 7fd422f0, and VERIFY-439. |
+| **Scope**      | `core/primitives/ptr.h`, `core/memory.h`, `core/arena.h` and `core/pool.h`: contracts and comments, and in `pool_init` the order of a product's factors. `tools/coq/masks.py` and `12`; `tools/agreement/false_claims.h`, `false_claims.py` and `13`; the pins of each proof job that reads one of the four; Eva's pins of the pool; `docs/`. |
+| **Category**   | What VERIFY-438 measured, made. |
+
+### The question
+
+VERIFY-438's. A program that asks an arena for 64 bytes aligned at 64 could
+check the address, and could not prove from the contract that the check holds.
+The pages said of `ptr.h`, `memory.h` and `arena.h`: **they do not say** that a
+size rounded up is a multiple, or a block aligned.
+
+### The change
+
+**The contracts speak in multiples**, as VERIFY-438 measured them:
+
+| function | what its contract says |
+|----------|------------------------|
+| `is_aligned`, `ptr_is_aligned` | whether the number, or the address, is a multiple of `align` |
+| `align_down` | the last multiple up to `n` |
+| `align_up` | a multiple, and the nearest from `n` on |
+| `align_padding` | less than `align`, and what makes `n` a multiple |
+| `ptr_align_up`, `ptr_align_down`, `ptr_align_padding` | the same of an address |
+| `mem_align`, `mem_align_to` | a multiple, no less than the size, and by less than one alignment more |
+| the arena's six allocations | the block lies at a multiple of its alignment |
+| `pool_init` | every slot lies at a multiple of the default alignment |
+
+The last is new since VERIFY-438. `pool_init` rounds a slot's size up, and the
+first slot is an arena's block: so each lies where it should.
+
+**Said of the address that it is counted from.** WP's memory has no rule that a
+pointer moved by `n` bytes has an address `n` greater: C leaves it to the
+implementation. So the clause, `arena_block_aligned(from, skipped, alignment)`,
+says that the address of the first free byte and the bytes skipped after it
+come to a multiple. CBMC asks the block's own address, on every push.
+
+**`align_up` keeps its own mask.** VERIFY-438 tried it written by `align_down`
+and says that this gives the same machine code. It does at `-O2`; at `-Os`,
+where the compiler does not put the one into the other, a caller needs 16 to 32
+bytes more of stack. So ten goals speak of a mask, and not eight.
+
+**In `pool_init`** the count comes first in the product that is checked,
+`max_objects` times the slot's size, as the pool's invariant has it. The goal
+that VERIFY-438's three provers left together, `pool_init_ensures_part4`, which
+one alone found in 107 seconds, takes an older CVC5 under a second so. The
+machine code has the same size.
+
+### The ten, in Coq on every push
+
+`12`'s job `coq-masks` has run with the change in a copy (VERIFY-438: 24 of 24
+scripts taken at three models). Now it reads the headers as they are, at x86_64
+and the nine machine models of `11`, and it fails unless Coq takes each of the
+ten scripts as WP left it, each rests on names that the script declares, and WP
+proves every goal of the five functions.
+
+#### What a mask leaves of a number, and of an address (10)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_is_aligned_ensures` | each unit that reads `ptr.h`: `frama-c-ptr`, `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-vec-range`, `frama-c-vec-fmt`, `frama-c-stringbuf`, `frama-c-stack`, `cc-vec`, `cc-vec_struct` |
+| 2 | `typed_cast_align_up_ensures_nearest` | as row 1 |
+| 3 | `typed_cast_align_up_ensures_multiple` | as row 1 |
+| 4 | `typed_cast_align_down_ensures_exact` | as row 1 |
+| 5 | `typed_cast_align_down_ensures_multiple` | as row 1 |
+| 6 | `typed_cast_align_padding_ensures_exact` | as row 1 |
+| 7 | `typed_cast_align_padding_ensures_least` | as row 1 |
+| 8 | `typed_cast_align_padding_ensures_multiple` | as row 1 |
+| 9 | `typed_cast_mem_get_alignment_nonnull_ensures_part2` | as row 1, but `frama-c-ptr` |
+| 10 | `typed_cast_mem_get_alignment_nonnull_ensures_2_part2` | as row 9 |
+
+**Functions affected**: `is_aligned`, `align_up`, `align_down` and
+`align_padding` (`ptr.h`); `mem_get_alignment` (`memory.h`).
+
+**Root cause**: the functions compute with masks, `n & (align - 1)` and the
+like, and the contracts say what comes of it in multiples, `n % align`. The two
+are one for a power of two alone, and no prover of CI's knows that for an
+`align` that is any of them (VERIFY-006, VERIFY-008). Alt-Ergo, Z3 and CVC5
+have no step from a bit of a number to its rest by a power of two whose
+exponent is not given.
+
+**Manual proof argument**: proved in Coq 8.18, as WP states each, at x86_64 and
+nine machine models (`12`, `tools/coq/masks.py`). A power of two `a` has one
+bit, its `k`-th, so `a - 1` has those below it: `n & (a - 1)` is `n`'s rest by
+`a` and `n & ~(a - 1)` is `n` less that rest. `-n` in a width that `a` divides
+keeps its rest, so that `-n & (a - 1)` is what `n` lacks to the next multiple.
+And of an address that is not 0, `x & (~x + 1)` is its lowest bit alone, a
+power of two: at least 1, with no bit below it.
+
+**Retirement**: none is looked for. The pins of `4` to `7`, `10`, `11` and `13`
+count what their three provers find, and these ten are found in `12`.
+
+### The older blocks
+
+VERIFY-008's Category 2 is retired: `mem_align`'s four goals are proved, from
+what `align_up` says, and `mem_get_alignment`'s two are rows 9 and 10 here. Two
+rows of VERIFY-039's block on fixed widths are gone with the formulas that they
+spoke of. Of `core/`'s own goals at x86-64, what is left asks what WP does not
+implement, but for the ten.
+
+### What is false, and no prover may prove
+
+VERIFY-438 gave seven false statements of masks and rests to each of CI's three
+provers alone, at two widths, and none proved one. Since this push `13` asks it
+again whenever a proof or its tools change (`tools/agreement/false_claims.py`),
+and fails if one is proved: a prover that proves what is false cannot be
+believed on what it alone proves.
+
+### What moves with it
+
+| what | from | to |
+|------|------|-----|
+
+
+- **Eva** cannot decide `pool_init`'s new assertion, that so many slots take a
+  multiple of 16 bytes: a line of each of the ten models' pins, explained in
+  `tools/eva/README.md`.
+- **`core/arena.h`** is 4 bytes larger on the Cortex-M0+ at `-Os`, by its lines
+  alone; no other size moves, no stack, and no statement count.
+- **Nine figures more** are held in the pages: how many goals Coq proves.
+
+### Measured here
+
+- **The pins**: what the last push's 276 proof jobs printed, moved as the table
+  says, and read by each job's own steps: none fails.
+- **Coq** 8.18: 100 of 100 scripts at ten models, on the goals that CI's WP
+  worded in VERIFY-438's run, and for `align_up`'s two as it would word them.
+- **WP** of Frama-C 20 with an older CVC5, at 64 and 32 bits: `pool_init` 72 of
+  72; `stringbuf_init_arena`, which goes by the arena's contracts, as before.
+- **The stack, the statements, the sizes, the headers' examples, CBMC and the
+  tests** as pinned, but for the size named above.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **`4`** to **`6`**: ; the others as they were. | another line or name | M–H: each function measured by VERIFY-438, and two of them changed since |
+| C2 | **`7`**: `vec` 5137 of 5202, `vec_struct` 5135 of 5200, at the Cortex-M4 too, less its own. | another line or name | M–H |
+| C3 | **`10`** and **`11`**: as many goals more at their models, and no name more; the pool's `pool_init_ensures_part4` proved at each. | another name | M–H; M for the pool at 32 bits, where it was open |
+| C4 | **`12`**: `coq-masks`: 100 scripts taken of 100, and none of WP's 20 runs with a goal left. | one that is not | M–H: two goals are new to it, and seven models |
+| C5 | **`13`**: no false claim proved; each prover alone leaves what is pinned. | one proved; another name | H for the first; M for the second, the pool's and its callers' from another order of factors |
+| C6 | **`14`** to **`17`**: Eva as pinned at the ten models, with the pool's line; E-ACSL as VERIFY-439 says; the smoke tests and MetAcsl's rules as pinned. | another line | M–H: Eva's line as the older one prints it |
+| C7 | **`2`**, **`3`**, **`8`**, **`18`**, **`21`**: green. | one that is not | H: run here |
+| C8 | **All else** as VERIFY-439, VERIFY-441 and VERIFY-442 say. | another outcome | H |
+
+**Not predicted**: which of the three provers finds a goal of the pool's.
+
+### What follows
+
+VERIFY-442, which asks Coq for what other jobs leave of masks.
