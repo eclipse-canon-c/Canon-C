@@ -89215,6 +89215,7 @@ in another way than its proof does.
 | **ID**         | VERIFY-429 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427, VERIFY-428; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: R1 and R2 MATCH; R3 MISS. CLOSED: two of three ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-428's change, pushed with it. |
 | **Scope**      | `tools/trace/trace.py`, new, and a step of `8` that runs it; `docs/traceability.md`, made anew; `docs/history.md` and `docs/traceability-notes.md`, new; `tools/coverage/totals.txt`, new, and a step of `3`'s coverage job; `vmacros/coverage/vec_cover.c`; `tools/doc_tables.py`; the README and twenty-five other pages. |
 | **Category**   | The documents; the author's question. |
@@ -89313,6 +89314,25 @@ here has.
 ### What follows
 
 VERIFY-430, for the longest page of them.
+
+### Scored (2027-01-01)
+
+The push is eighteen commits, a3790228 the last. It started all twenty-three
+workflows, by the last commit alone: 878 jobs. Nine were red: six families of
+lemmas in `7`, `compcert (aarch64-macos)` in `3`, E-ACSL's job in `14`, and the
+hash map's sixteen functions in `18`. VERIFY-436 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| R1 | **MATCH.** 872 functions, 872 called by a test, 0 problems. |
+| R2 | **MATCH.** 2849 of 2878, and 158 of 160; 4026 of 4033 lines, 1057 of 1058 functions and 2335 of 2359 branches, as pinned. |
+| R3 | **MISS.** With VERIFY-428's O8. |
+
+Two of three. Three pages still had an old number of CompCert's at Apple
+silicon, found by this push's red job: those figures are held too now
+(VERIFY-436).
+
+**Closed.**
 
 ---
 
