@@ -21,6 +21,10 @@ name: "12 · Coq: bits.h and the alignments"
 # unless Coq takes each script as WP left it, each resting on its own
 # declarations, and WP proves every goal of the five functions. So each of the
 # two headers' goals is proved but those that ask what WP does not implement.
+# VERIFY-442: a third, coq-more, measured: fourteen goals of the bitset, of the
+# hash map, of util/'s random.h and crc.h and of algo/, at x86_64, the Cortex-M4 or
+# the MSP430, where a job leaves each. It says what WP gives Coq and whether Coq
+# takes the proof, and fails nothing.
 on:
   push:
     branches: [ "master" ]
@@ -110,5 +114,39 @@ jobs:
         if: always()
         with:
           name: coq-masks
+          path: out/
+          retention-days: 90
+
+  coq-more:
+    name: "coq: masks and bounds in data/, util/ and algo/ (VERIFY-442, measured)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/framac-setup
+      - name: "Install Coq 8.18.0 and why3-coq 1.7.2 into the Frama-C switch"
+        timeout-minutes: 90
+        run: |
+          eval $(opam env --switch=frama-c)
+          echo "--- What opam would do (it should only add packages)"
+          opam install --dry-run --yes --assume-depexts coq.8.18.0 why3-coq.1.7.2
+          start=$(date +%s)
+          opam install --yes --assume-depexts coq.8.18.0 why3-coq.1.7.2
+          echo "opam install took $(( $(date +%s) - start )) seconds"
+          coqc --version
+          echo "--- why3 config detect, then cvc5 again as the setup adds it"
+          why3 config detect
+          for family in cvc5 CVC5; do
+            why3 config add-prover "${family}" /usr/local/bin/cvc5 cvc5 && break
+          done
+          why3 config list-provers
+      - name: "Fourteen goals more, in Coq where a job leaves them (measured)"
+        run: |
+          eval $(opam env --switch=frama-c)
+          python3 tools/coq/masks.py out more
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: coq-more
           path: out/
           retention-days: 90

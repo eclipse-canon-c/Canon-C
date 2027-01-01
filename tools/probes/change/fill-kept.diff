@@ -1,0 +1,18 @@
+--- a/data/vec/vec_impl.h
++++ b/data/vec/vec_impl.h
+@@ -1614,5 +1614,9 @@
+     usize remaining = v->capacity - v->len; \
+     usize to_fill   = (count < remaining) ? count : remaining; \
++    /*@ assert apart: \separated(v, v->items + (v->len .. v->len + to_fill - 1)); */ \
+     /*@ loop invariant 0 <= i <= to_fill;                                        \
++        loop invariant kept: v->len == \at(v->len, LoopEntry)                    \
++        && v->items == \at(v->items, LoopEntry)                                  \
++        && v->capacity == \at(v->capacity, LoopEntry);                           \
+         loop invariant \forall integer k; v->len <= k < v->len + i               \
+         ==> v->items[k] == value;                                                \
+@@ -1620,4 +1624,5 @@
+         loop variant to_fill - i; */                                             \
+     for (usize i = 0; i < to_fill; i++) { \
++        /*@ assert slot: \separated(v, v->items + (v->len + i)); */ \
+         v->items[v->len + i] = value; \
+     } \

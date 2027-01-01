@@ -1,0 +1,8 @@
+--- a/data/vec/vec_impl.h
++++ b/data/vec/vec_impl.h
+@@ -1614,4 +1614,5 @@
+     usize remaining = v->capacity - v->len; \
+     usize to_fill   = (count < remaining) ? count : remaining; \
++    /*@ assert apart: \separated(v, v->items + (v->len .. v->len + to_fill - 1)); */ \
+     /*@ loop invariant 0 <= i <= to_fill;                                        \
+         loop invariant \forall integer k; v->len <= k < v->len + i               \

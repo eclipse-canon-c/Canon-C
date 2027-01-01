@@ -1,0 +1,10 @@
+--- a/data/bitset.h
++++ b/data/bitset.h
+@@ -1514,2 +1514,3 @@
+     ensures \result == BITSET_NPOS || \result > prev;
++    ensures past: bs != \null && bs->words != \null && prev >= bs->capacity ==> \result == BITSET_NPOS;
+ */
+@@ -1532,2 +1533,3 @@
+     /*@ loop invariant w <= bs->word_count;
++        loop invariant after: w > start / 64;
+         loop assigns w;

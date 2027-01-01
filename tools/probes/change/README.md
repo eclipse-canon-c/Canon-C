@@ -136,3 +136,10 @@ states seven false things of masks and rests, each with its counterexample: a
 prover that proves one cannot be believed on the others. And the twenty goals that
 `7` leaves at the Cortex-M4 alone (VERIFY-437) are asked of each prover by itself,
 for 400 seconds, or 200 for the loop's sixteen, with the text of those that stay.
+
+Run 15, VERIFY-442: `bitset_find_next` says what it gives from the capacity on, and
+its loop where it begins, the two clauses that VERIFY-039 named for the two goals
+that the bitset's unit leaves of it. And the loop that fills a vector of structs,
+of which the Cortex-M4 leaves sixteen goals: a struct's field of 32 bits and the
+vector's length are of one type there, so that WP keeps them in one memory, and a
+slot that is written could be the length. Two forms say that it is not.

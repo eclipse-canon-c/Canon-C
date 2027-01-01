@@ -38,6 +38,8 @@
 # VERIFY-438: the alignment functions' contracts in multiples, with false
 # statements beside them that no prover may prove; and the twenty goals that the
 # Cortex-M4 alone leaves, for longer; eighteen cases.
-alone mask-ptr mask-memory mask-arena mask-pool mask-false mask-ptr-m4 mask-memory-m4
-mask-arena-m4 mask-pool-m4 mask-false-m4 mask-ptr-smoke mask-memory-smoke mask-arena-smoke
-m4-filter m4-unique m4-reverse m4-fill mask-count
+# VERIFY-440 makes the contracts; the Cortex-M4's goals stay where they are.
+# VERIFY-442: find_next's two clauses, and the loop that fills a vector of structs
+# at the Cortex-M4; nine cases.
+alone bits-next bits-next-m4 bits-next-smoke bits-next-count fill-apart-m4
+fill-kept-m4 fill-kept fill-kept-int fill-kept-int-m4

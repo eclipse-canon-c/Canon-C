@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/coq/masks.py OUTDIR  (run from the repository's root)
+"""tools/coq/masks.py OUTDIR [more]  (run from the repository's root)
 
 VERIFY-440: what a mask of bits leaves, in multiples, proved in Coq.
 
@@ -30,6 +30,21 @@ by a (LOW), `n & ~(a - 1)` what it leaves of n (DOWN), and a's multiples are the
 same below 2^w, which a divides (MOD); `-n`'s rest is what n lacks to the next
 multiple (UP). The lowest bit alone is a power of two (ONE), also where the
 negation is made in w bits (NEG).
+
+With "more", fourteen goals of data/, util/ and algo/ in place of these, which
+VERIFY-442 measures: it says for each whether Coq takes its script, prints what WP
+gave, and exits with 0. They are at x86_64, at the Cortex-M4 or at the MSP430,
+where a job leaves each:
+
+- data/bitset.h: that no bit is set past the end of a bitset's last word, after a
+  bit has been set, cleared or toggled, or the rest of the word cleared; and that
+  this leaves the other bits alone (ONEBIT, CUT). In WP's memory a word is no field
+  of the bitset (APART), and a cell that is written holds what was written, and
+  another what it held (SAME, OTHER);
+- data/hashmap/, util/random.h and util/crc.h: that a mask, a shift or a cast
+  leaves a number within a bound (BOUND);
+- algo/'s filter, unique and reverse, at the Cortex-M4 alone: that the bytes that
+  mem_copy or mem_swap wrote are those of the element (MOVED).
 """
 import os
 import re
@@ -65,6 +80,10 @@ def derived(script):
         return proof[i:proof.index(b, i)]
     return (part('assert (P2 :', 'assert (LOR :') + part('assert (U64 :', 'assert (LNOT :')
             + part('assert (LNOT :', 'assert (HI :'))
+
+
+# The same of each script that begins with the longer block: lsl, lsr, lor and lxor too.
+WHOLE = os.path.join(ROOT, 'tools', 'coq', 'session', 'interactive', 'bits_bswap16_assert_rte_signed_overflow.v')
 
 
 RESTS = r"""(* What a mask of a power of two leaves, in Coq's integers. *)
@@ -239,21 +258,207 @@ destruct (Z.testbit X n), (Z.testbit M n), (Z.testbit (2 ^ k - 1) n), (Z.testbit
 }
 
 
+MEMORY = r"""(* WP's memory: two cells of one place, a cell that is written and the others. *)
+assert (INJ : forall p q j k, shift p j = shift q k -> base p = base q /\ (offset p + j = offset q + k)%Z).
+{ intros p q j k E. split; [apply (f_equal base) in E | apply (f_equal offset) in E]; exact E. }
+assert (SAME : forall (m : addr -> Z) p v, map.Map.set m p v p = v).
+{ intros m p v. unfold map.Map.set. destruct (why_decidable_eq p p); [reflexivity | congruence]. }
+assert (OTHER : forall (m : addr -> Z) p v q, p <> q -> map.Map.set m p v q = m q).
+{ intros m p v q N. unfold map.Map.set. destruct (why_decidable_eq p q); [congruence | reflexivity]. }
+(* Coq's integers: what is shifted out of a number of few bits, and of a mask. *)
+assert (OUT : forall v r, (0 <= r)%Z -> (0 <= v < 2 ^ r)%Z -> Z.shiftr v r = 0%Z).
+{ intros v r Hr Hv. rewrite Z.shiftr_div_pow2 by assumption. apply Z.div_small. assumption. }
+assert (POW : forall k r, (0 <= k < r)%Z -> (0 <= 2 ^ k < 2 ^ r)%Z).
+{ intros k r Hk. split; [apply Z.pow_nonneg; lia | apply Z.pow_lt_mono_r; lia]. }
+assert (XOR : forall a b, (0 <= a < 2 ^ 64)%Z -> (0 <= b < 2 ^ 64)%Z -> (Z.lxor a b mod 2 ^ 64 = Z.lxor a b)%Z).
+{ intros a b Ha Hb. apply Z.bits_inj'. intros n Hn. destruct (Z.lt_ge_cases n 64) as [L | L].
+  - rewrite Z.mod_pow2_bits_low by lia. reflexivity.
+  - rewrite Z.mod_pow2_bits_high by lia. rewrite Z.lxor_spec, !HI by assumption. reflexivity. }
+(* The goal, with its names unfolded. *)
+intros. repeat match goal with v := _ |- _ => subst v end.
+"""
+NAMES = 'unfold P_bitset_pad, P_bitset_mut, P_bitset_view, L_bitset_words_for in *.\n'
+NAMES_BIT = 'unfold P_bitset_bit_set, P_bitset_mut, P_bitset_view, L_bitset_words_for in *.\n'
+OPENED = r"""cbv zeta in *. rewrite ?LAND, ?LOR, ?LXOR, ?LNOT, ?U64, ?U32 in *.
+repeat match goal with H : _ /\ _ |- _ => destruct H end. unfold is_uint64, is_uint32 in *.
+(* The bitset, its words, how many bits and how many words. No word is a field. *)
+match goal with V : valid_rd _ ?b 3%Z |- _ => set (B := b) in * end.
+match goal with V : valid_rd _ (shift (?f (shift B 0%Z)) 0%Z) _ |- _ => set (W := f (shift B 0%Z)) in * end.
+match goal with V : ?m (shift B 2%Z) = Z.quot _ 64%Z |- _ => set (N := m (shift B 2%Z)) in *; set (C := m (shift B 1%Z)) in * end.
+assert (APART : forall j k, (0 <= j < N)%Z -> (0 <= k < 3)%Z -> shift W j <> shift B k).
+{ intros j k Hj Hk E. apply INJ in E. destruct E as [E1 E2].
+  match goal with S : separated _ _ _ _ |- _ => unfold separated, shift in S; simpl in S; lia end. }
+assert (QN := Z.quot_rem' (63 + C) 64). assert (RN := Z.rem_bound_pos (63 + C) 64 ltac:(lia) ltac:(lia)).
+assert (QC := Z.quot_rem' C 64). assert (RC := Z.rem_bound_pos C 64 ltac:(lia) ltac:(lia)).
+assert (EN : N = ((63 + C) ÷ 64)%Z) by (rewrite <- ?(Z.add_comm 63); assumption). rewrite <- EN in *.
+set (R := Z.rem C 64) in *.
+"""
+ONEBIT = MEMORY + NAMES + OPENED + r"""(* One bit: its word, and its place there. *)
+match goal with |- context [(?i ÷ 64)%Z] => set (I := i) in * end.
+assert (QI := Z.quot_rem' I 64). assert (RI := Z.rem_bound_pos I 64 ltac:(lia) ltac:(lia)).
+set (J := (I ÷ 64)%Z) in *. set (K := Z.rem I 64) in *.
+rewrite LSL in * by lia. rewrite Z.mul_1_l in *.
+assert (PK := POW K 64%Z ltac:(lia)).
+repeat match goal with |- context [map.Map.set ?m (shift W ?j) ?v (shift B ?k)] => rewrite (OTHER m (shift W j) v (shift B k)) by (apply APART; lia) end.
+fold N C. fold R.
+match goal with V : R = 0%Z \/ _ |- _ => destruct V as [V | V]; [left; exact V | ] end.
+destruct (Z.eq_dec R 0) as [R0 | R0]; [left; exact R0 | right].
+rewrite LSR in * by lia.
+match goal with |- context [map.Map.set ?m (shift W J) ?v (shift W ?k)] => destruct (Z.eq_dec J k) as [JK | JK] end.
+- (* in the last word, below the capacity *)
+  rewrite <- JK in *. rewrite SAME.
+  assert (KR : (0 <= K < R)%Z) by lia. assert (Z2 := OUT (2 ^ K)%Z R ltac:(lia) (POW K R KR)).
+  rewrite ?(Z.mod_small (2 ^ K)) by lia. rewrite ?XOR by lia.
+  rewrite ?Z.shiftr_lor, ?Z.shiftr_lxor, ?Z.shiftr_land.
+  repeat match goal with V : Z.shiftr _ R = 0%Z |- _ => rewrite V; clear V end.
+  rewrite ?Z.land_0_r, ?Z.land_0_l. reflexivity.
+- (* in another word *)
+  rewrite OTHER by (intro E; apply INJ in E; lia). assumption.
+"""
+CUT = r"""(* The last word, and the mask of its first R bits. *)
+rewrite ?(Z.mod_small R) in * by lia. assert (R0 : (0 < R)%Z) by lia.
+assert (PR := POW R 64%Z ltac:(lia)). assert (P1 : (0 < 2 ^ R)%Z) by (apply Z.pow_pos_nonneg; lia).
+repeat match goal with |- context [lsl ?x ?n] => rewrite (LSL x n) by lia end. rewrite ?Z.mul_1_l.
+rewrite ?(Z.mod_small (2 ^ R)) by lia.
+repeat match goal with
+| |- context [Z.land (?x mod 2 ^ ?w)%Z _] => replace (x mod 2 ^ w)%Z with (2 ^ R - 1)%Z by (rewrite Z.mod_small by lia; lia)
+| |- context [shift W (?x mod 2 ^ ?w)%Z] => replace (x mod 2 ^ w)%Z with (N - 1)%Z in * by (rewrite Z.mod_small by lia; lia)
+end.
+repeat match goal with
+| |- context [map.Map.set ?m (shift W ?j) ?v (shift B ?k)] => rewrite (OTHER m (shift W j) v (shift B k)) by (apply APART; lia)
+| H : context [map.Map.set ?m (shift W ?j) ?v (shift B ?k)] |- _ => rewrite (OTHER m (shift W j) v (shift B k)) in H by (apply APART; lia)
+end.
+fold N C. fold R.
+"""
+CUT_PAD = MEMORY + NAMES + OPENED + CUT + r"""right. rewrite LSR by lia.
+match goal with |- context [map.Map.set ?m (shift W ?j) ?v (shift W ?k)] => replace k with j by lia end.
+rewrite SAME, Z.shiftr_land, OUT by lia. apply Z.land_0_l.
+"""
+CUT_BELOW = MEMORY + NAMES_BIT + OPENED + r"""(* One bit: its word, and its place there. *)
+match goal with |- context [(?i ÷ 64)%Z] => set (I := i) in * end.
+assert (QI := Z.quot_rem' I 64). assert (RI := Z.rem_bound_pos I 64 ltac:(lia) ltac:(lia)).
+set (J := (I ÷ 64)%Z) in *. set (K := Z.rem I 64) in *. assert (PK := POW K 64%Z ltac:(lia)).
+""" + CUT + r"""destruct (Z.eq_dec (N - 1) J) as [JK | JK].
+- rewrite <- JK. rewrite SAME, Z.land_assoc.
+  assert (KR : (0 <= K < R)%Z) by lia. assert (PKR := POW K R KR).
+  replace (Z.land (2 ^ K) (2 ^ R - 1)) with (2 ^ K)%Z; [reflexivity | ].
+  replace (2 ^ R - 1)%Z with (Z.ones R) by (rewrite Z.ones_equiv; lia).
+  rewrite Z.land_ones by lia. symmetry. apply Z.mod_small. lia.
+- rewrite OTHER by (intro E; apply INJ in E; lia). reflexivity.
+"""
+BOUND = r"""(* Bounds: what a cast, a mask and a shift leave. *)
+assert (U16 : forall a, to_uint16 a = (a mod 2 ^ 16)%Z).
+{ intro a. apply EXT. intros k Hk. destruct (Z.lt_ge_cases k 16) as [Hlt | Hge].
+  - rewrite to_uint16_extraction_inf, !BT, Z.mod_pow2_bits_low by lia. reflexivity.
+  - split; intro H.
+    + exfalso. exact (to_uint16_extraction_sup (to_uint16 a) k Hge (is_to_uint16 a) H).
+    + apply BT in H; [ | lia]. rewrite Z.mod_pow2_bits_high in H by lia. discriminate. }
+assert (LANDB : forall a b, (0 <= a)%Z -> (0 <= b)%Z -> (0 <= Z.land a b <= a /\ Z.land a b <= b)%Z).
+{ assert (L : forall a b, (0 <= a)%Z -> (0 <= Z.land a b <= a)%Z).
+  { intros a b Ha. assert (N : (0 <= Z.land a b)%Z) by (apply Z.land_nonneg; left; exact Ha). split; [exact N | ].
+    assert (E := Z.add_nocarry_lxor (Z.land a b) (Z.ldiff a b)). assert (D : (0 <= Z.ldiff a b)%Z) by (apply Z.ldiff_nonneg; left; exact Ha).
+    assert (S : (Z.land a b + Z.ldiff a b = a)%Z).
+    { rewrite E by (apply Z.bits_inj'; intros n Hn; rewrite !Z.land_spec, Z.ldiff_spec, Z.bits_0; destruct (Z.testbit a n), (Z.testbit b n); reflexivity).
+      apply Z.bits_inj'. intros n Hn. rewrite Z.lxor_spec, Z.land_spec, Z.ldiff_spec. destruct (Z.testbit a n), (Z.testbit b n); reflexivity. }
+    lia. }
+  intros a b Ha Hb. split; [apply L; exact Ha | rewrite Z.land_comm; apply L; exact Hb]. }
+assert (LOWER : forall w b, (0 <= w)%Z -> (Z.land (2 ^ w - 1) b = b mod 2 ^ w)%Z).
+{ intros w b Hw. rewrite Z.land_comm. replace (2 ^ w - 1)%Z with (Z.ones w) by (rewrite Z.ones_equiv; lia). apply Z.land_ones. exact Hw. }
+assert (L32 := fun b => LOWER 32%Z b ltac:(lia)). assert (L16 := fun b => LOWER 16%Z b ltac:(lia)). assert (L64 := fun b => LOWER 64%Z b ltac:(lia)).
+intros. repeat match goal with v := _ |- _ => subst v end.
+unfold is_uint64, is_uint32, is_uint16, is_uint8 in *.
+repeat match goal with H : _ /\ _ |- _ => destruct H end.
+rewrite ?LAND, ?U64, ?U32, ?U16.
+change 4294967295%Z with (2 ^ 32 - 1)%Z. change 65535%Z with (2 ^ 16 - 1)%Z. change 18446744073709551615%Z with (2 ^ 64 - 1)%Z.
+rewrite ?L32, ?L16, ?L64.
+repeat match goal with |- context [lsl ?x ?n] => rewrite (LSL x n) by lia end.
+repeat match goal with |- context [lsr ?x ?n] =>
+  rewrite (LSR x n), (Z.shiftr_div_pow2 x n) by lia;
+  assert (0 <= x / 2 ^ n)%Z by (apply Z.div_pos; lia);
+  assert (x / 2 ^ n < 2 ^ (64 - n))%Z by (apply Z.div_lt_upper_bound; lia) end.
+repeat match goal with |- context [(?x mod ?m)%Z] => rewrite (Z.mod_small x m) by lia end.
+repeat match goal with |- context [(?x mod ?m)%Z] =>
+  lazymatch goal with G : (0 <= x mod m < m)%Z |- _ => fail | _ => assert (0 <= x mod m < m)%Z by (apply Z.mod_pos_bound; lia) end end.
+repeat match goal with |- context [Z.land ?a ?b] =>
+  lazymatch goal with G : (0 <= Z.land a b <= a /\ Z.land a b <= b)%Z |- _ => fail | _ => assert (0 <= Z.land a b <= a /\ Z.land a b <= b)%Z by (apply LANDB; lia) end end.
+repeat match goal with |- context [(?x mod ?m)%Z] => rewrite (Z.mod_small x m) by lia end.
+repeat split; lia.
+"""
+MOVED = r"""(* The bytes that the call has copied, said of the same places by other names. *)
+assert (SS : forall p i j, shift (shift p i) j = shift p (i + j)).
+{ intros p i j. unfold shift. simpl. f_equal. lia. }
+assert (NB : base null = 0%Z) by reflexivity.
+intros. repeat match goal with v := _ |- _ => subst v end.
+unfold P_algo_copied. intros k. intros.
+repeat match goal with H : _ /\ _ |- _ => destruct H end.
+unfold is_uint32, is_uint64 in *.
+(* a place in an array that can be written is not NULL's *)
+assert (THERE : forall p j, (0 < base p)%Z -> ~ (shift p j = null) /\ ~ (null = shift p j)).
+{ intros p j Hp. split; intro E; apply (f_equal base) in E; rewrite NB in E; unfold shift in E; simpl in E; lia. }
+repeat match goal with V : _ \/ valid_rw _ ?p ?n |- _ => destruct V as [V | V]; [exfalso; nia | ] end.
+repeat match goal with V : valid_rw _ (shift ?p 0%Z) ?n |- _ =>
+  let Q := fresh "Q" in assert (Q : (0 < n)%Z) by nia; unfold valid_rw in V; destruct (V Q) as [? [? ?]]; clear V Q end.
+repeat match goal with V : (0 < base (shift ?p 0%Z))%Z |- _ => change (0 < base p)%Z in V; destruct (THERE p 0%Z V) end.
+repeat match goal with
+| H : ~ (shift ?p ?j = null) -> _ |- _ => specialize (H (proj1 (THERE p j ltac:(assumption))))
+| H : ~ (null = shift ?p ?j) -> _ |- _ => specialize (H (proj2 (THERE p j ltac:(assumption))))
+| H : (0 < ?n)%Z -> forall i, _ |- _ => specialize (H ltac:(nia))
+end.
+rewrite ?SS in *.
+match goal with H : forall i : Z, (0 <= i)%Z -> (i < _)%Z -> ?m _ = ?n _ |- ?m _ = ?n _ =>
+  let E := fresh "E" in assert (E := H k ltac:(lia) ltac:(lia)); rewrite ?SS in E;
+  match type of E with ?m (shift _ ?f) = ?n (shift _ ?g) =>
+    match goal with |- m (shift _ ?e) = n (shift _ ?h) =>
+      replace e with f by ring; replace h with g by ring; exact E end end end.
+"""
+
+
 def proofs(first):
     """goal -> its proof, from "Require Import" to before "Qed."."""
     out = {k: first + RESTS + ALIGN + end for k, end in ENDS.items()}
     out.update({k: first + LOWEST + end for k, end in ENDS_LOWEST.items()})
+    with open(WHOLE, encoding='utf-8') as f:
+        proof = f.read().split('Proof.\n', 1)[1]
+    whole = proof[proof.index('assert (P2 :'):proof.index('(* value << 8')]
+    for goals in (x[5] for x in MORE):
+        out.update({k: whole + text for k, text in goals.items()})
     return out
 
 
-def given(into):
-    """The ten scripts, before WP has put its goals in, written to into."""
+FULL = '-I core/primitives -I core -I semantics -I data -I algo -I . -DCANON_NO_REQUIRE -DNDEBUG'
+M4 = ('cortex_m4',)
+BOTH = ('x86_64', 'cortex_m4')
+# file, functions, preprocessing, more options, the models, and the goals with their proofs
+MORE = (
+    ('vmacros/vdrivers/bitset_verify.h', 'bitset_set,bitset_clear,bitset_toggle,bitset_clear_padding', FULL, [], BOTH,
+     {**{f'bitset_{k}_live_ensures_3_part3': ONEBIT for k in ('set', 'clear', 'toggle')},
+      'bitset_clear_padding_ensures_part1': CUT_PAD, 'bitset_clear_padding_ensures_below_part1': CUT_BELOW}),
+    ('vmacros/vdrivers/hashmap_verify.h', 'hm_home', '-CC ' + FULL, [], (*BOTH, 'msp430_small'), {'hm_home_ensures': BOUND}),
+    ('vmacros/vdrivers/hashmap_verify.h', 'hm_home', '-CC ' + FULL, [], ('cortex_m4', 'msp430_small'),
+     {'hm_home_ensures_home': 'unfold L_hm_home_of in *.\n' + BOUND}),
+    ('vmacros/vdrivers/random_verify.h', 'random_u32', '-CC ' + FULL, ['-warn-special-float', 'none'], BOTH,
+     {'random_u32_assert_turn': BOUND, 'random_u32_assert_back': BOUND}),
+    ('vmacros/vdrivers/crc_verify.h', 'crc_msb16_', '-CC ' + FULL, [], BOTH, {'crc_msb16_assert_rte_signed_overflow': BOUND}),
+    ('vmacros/vdrivers/filter_verify.h', 'algo_filter', '-CC ' + FULL, [], M4, {'algo_filter_assert_moved_part1': MOVED}),
+    ('vmacros/vdrivers/unique_verify.h', 'algo_unique', '-CC ' + FULL, [], M4, {'algo_unique_assert_moved_part1': MOVED}),
+    ('vmacros/vdrivers/reverse_verify.h', 'algo_reverse', '-CC ' + FULL, [], M4,
+     {'algo_reverse_assert_to_left': MOVED, 'algo_reverse_assert_to_right': MOVED}),
+)
+MORE_MODELS = (('x86_64', []), ('cortex_m4', ['-machdep', YAML % 'cortex_m4', '-enums', 'gcc-short-enums']),
+               ('msp430_small', ['-machdep', YAML % 'msp430_small']))
+
+
+def given(into, names=None):
+    """The ten scripts, or those of names, before WP has put its goals in, written to into."""
     with open(BITS, encoding='utf-8') as f:
         bits = f.read()
     theory, out = bits[:bits.index(GOAL)], {}
     os.makedirs(into)
     for name, proof in proofs(derived(bits)).items():
-        out[name] = (theory + GOAL + 'Theorem wp_goal : True.\nProof.\nRequire Import ZArith Lia.\n'
+        if name not in (names or (*ENDS, *ENDS_LOWEST)):
+            continue
+        # Lia alone where WP's memory is: ZArith has a shift of its own
+        out[name] = (theory + GOAL + f'Theorem wp_goal : True.\nProof.\nRequire Import {"" if names else "ZArith "}Lia.\n'
                      '(* WP\'s integer and bit theory, related to Coq\'s, from the axioms above alone,\n'
                      '   as in the scripts of bits.h. *)\n' + proof + 'Qed.\n\n')
         with open(os.path.join(into, f'{name}.v'), 'w', encoding='utf-8') as f:
@@ -345,7 +550,71 @@ def main(out):
     return min(refused + runs, 125)
 
 
+def more(out):
+    """The goals of MORE, measured: what WP asks of Coq, and whether Coq takes the script."""
+    out = os.path.abspath(out)
+    os.makedirs(out, exist_ok=True)
+    lib = os.path.join(subprocess.run(['why3', '--print-libdir'], capture_output=True, text=True,
+                                      check=True).stdout.strip(), 'coq')
+    with open(WHOLE, encoding='utf-8') as f:
+        known = set(f.read().splitlines())
+    ask = os.path.join(out, 'maps.v')
+    with open(ask, 'w', encoding='utf-8') as f:
+        f.write('Require Import BuiltIn.\nRequire map.Map.\nPrint map.Map.set.\nSearch map.Map.set.\n')
+    print("Why3's maps, which WP's memory is made of:")
+    print(subprocess.run(['coqtop', '-batch', '-R', lib, 'Why3', '-l', 'maps.v'], cwd=out, capture_output=True, text=True).stdout)
+    counts, shown, theory = {}, set(), False
+    for model, machdep in MORE_MODELS:
+        for n, (path, functions, cpp, options, models, goals) in enumerate(MORE):
+            if model not in models:
+                continue
+            session, report = os.path.join(out, f'session_{model}_{n}'), os.path.join(out, f'{model}-{n}.json')
+            was = given(os.path.join(session, 'interactive'), tuple(goals))
+            p = subprocess.run(['frama-c', '-wp', '-wp-rte', *machdep, *options, '-wp-model', 'Typed+Cast',
+                                '-wp-prover', 'alt-ergo,z3,cvc5,coq', '-wp-interactive', 'update', '-wp-session', session,
+                                '-wp-fct', functions, '-wp-timeout', '60', '-wp-split', '-wp-report-json', report,
+                                f'-cpp-extra-args={cpp}', path], cwd=ROOT, capture_output=True, text=True, errors='replace')
+            print(f'=== {model}: {path}: {functions}; exit status {p.returncode}')
+            said = re.search(r'^\[wp\] Proved goals: +(\d+) / (\d+).*(?:\n  .*)*', p.stdout, re.M)
+            print(said[0] if said else '\n'.join((p.stdout + p.stderr).splitlines()[-25:]))
+            print('\n'.join(x for x in p.stdout.splitlines()
+                            if re.match(r'\[wp\] \[(?:Timeout|Unknown|Failed|Failure|Invalid|Stepout)\]', x)))
+            found = agreement.load(report)[0] if os.path.exists(report) else {}
+            for name, text in was.items():
+                with open(os.path.join(session, 'interactive', f'{name}.v'), encoding='utf-8') as f:
+                    now = f.read()
+                proved, by = found.get(f'typed_cast_{name}', (False, {}))
+                if now == text:
+                    counts[model, name] = 'WP gave it no goal'
+                    print(f'-- {model}: {name}: WP has put no goal into its script; '
+                          f'{"proved by " + ", ".join(sorted(by)) if proved else "not proved, or not there"}')
+                    continue
+                at = os.path.join(out, f'{model}_{name}.v')
+                with open(at, 'w', encoding='utf-8') as f:
+                    f.write(now)
+                taken, foreign, last = coq(at, lib)
+                counts[model, name] = 'taken' if taken and not foreign and proved else 'not taken'
+                print(f'-- {model}: {name}: {counts[model, name]}; WP counts it {"proved" if proved else "not proved"}'
+                      + (f'; it rests on {", ".join(foreign)} besides' if foreign else ''))
+                if stated(now) not in shown:
+                    shown.add(stated(now))
+                    print('\n'.join('   ' + x for x in stated(now).splitlines()))
+                if not taken:
+                    print('\n'.join('   | ' + x for x in last))
+                if not theory and 'Inductive addr' in now:
+                    theory = True
+                    print("   WP's memory, and the predicates, as this script has them:\n"
+                          + '\n'.join('   : ' + x for x in now[:now.index(GOAL)].splitlines() if x and x not in known))
+    good = sum(v == 'taken' for v in counts.values())
+    line = f'{good} of {len(counts)} scripts taken: ' + '; '.join(
+        f'{m} {sum(v == "taken" for (x, _), v in counts.items() if x == m)} of {sum(x == m for x, _ in counts)}'
+        for m, _ in MORE_MODELS) + ''.join(f'; {m} {k} {v}' for (m, k), v in counts.items() if v != 'taken')
+    print(f'masks.py more: {line}')
+    print(f'::notice title=more masks in Coq (measured)::{line}')
+    return 0
+
+
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3) or sys.argv[2:] not in ([], ['more']):
         sys.exit(__doc__)
-    sys.exit(main(sys.argv[1]))
+    sys.exit(more(sys.argv[1]) if sys.argv[2:] else main(sys.argv[1]))

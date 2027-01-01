@@ -1292,5 +1292,94 @@
     "base": [],
     "changed": ["@count"],
     "count": {}
+  },
+  "bits-next": {
+    "record": "VERIFY-442",
+    "what": "what find_next gives from the capacity on, and where its loop begins: with them the two goals that the bitset's unit leaves of it",
+    "unit": "frama-c-bitset",
+    "base": ["bitset_find_next", "bitset_find_next_option"],
+    "changed": ["bitset_find_next", "bitset_find_next_option"]
+  },
+  "bits-next-m4": {
+    "record": "VERIFY-442",
+    "what": "the same at the Cortex-M4",
+    "diff": "bits-next",
+    "unit": "frama-c-bitset",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": ["bitset_find_next", "bitset_find_next_option"],
+    "changed": ["bitset_find_next", "bitset_find_next_option"]
+  },
+  "bits-next-smoke": {
+    "record": "VERIFY-442",
+    "what": "its smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "bits-next",
+    "unit": "frama-c-bitset",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["bitset_find_next", "bitset_find_next_option"]
+  },
+  "bits-next-count": {
+    "record": "VERIFY-442",
+    "what": "how many goals each proof job has, now and with it",
+    "diff": "bits-next",
+    "unit": "frama-c-bitset",
+    "base": [],
+    "changed": ["@count"],
+    "count": {}
+  },
+  "fill-apart-m4": {
+    "record": "VERIFY-442",
+    "what": "the loop that fills a vector of structs, at the Cortex-M4: that the vector lies apart from the slots, said before the loop",
+    "diff": "fill-apart",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_struct_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "base": ["vec_Rec_fill"],
+    "changed": ["vec_Rec_fill"]
+  },
+  "fill-kept-m4": {
+    "record": "VERIFY-442",
+    "what": "the same, and that the loop keeps the vector's own fields, said in the loop",
+    "diff": "fill-kept",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_struct_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "base": ["vec_Rec_fill"],
+    "changed": ["vec_Rec_fill"]
+  },
+  "fill-kept": {
+    "record": "VERIFY-442",
+    "what": "the same at x86_64, where CI proves the loop as it is",
+    "diff": "fill-kept",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_struct_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["vec_Rec_fill"],
+    "changed": ["vec_Rec_fill"]
+  },
+  "fill-kept-int": {
+    "record": "VERIFY-442",
+    "what": "the same of a vector of ints",
+    "diff": "fill-kept",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["vec_int_fill"],
+    "changed": ["vec_int_fill"]
+  },
+  "fill-kept-int-m4": {
+    "record": "VERIFY-442",
+    "what": "the same of a vector of ints, at the Cortex-M4",
+    "diff": "fill-kept",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "base": ["vec_int_fill"],
+    "changed": ["vec_int_fill"]
   }
 }
