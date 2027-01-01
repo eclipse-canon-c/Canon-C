@@ -89002,6 +89002,7 @@ both changes go into the headers with this push (VERIFY-427, VERIFY-428).
 | **ID**         | VERIFY-427 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-428; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: N1, N2, N4, N6 and N7 MATCH; N3, N5 and N8 MISS. CLOSED: five of eight ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-426's push, 84a85016: `2`, `8`, `9`, `17` and `22` green. `10`, `11` and `13` were green on VERIFY-423's, and the other fourteen that VERIFY-419's started, there. |
 | **Scope**      | `data/priority_queue.h`: contracts of the order and of the elements, for any comparator that writes nothing. `compare.h`: what the sorts said of values and of how often each is there, which both use now. The queue's driver, its lemmas, two functions that prove what they rest on, and three callers, with three families in `7`; and the pins of the proof, the agreement, Eva and E-ACSL. Seven pages. |
 | **Category**   | The priority queue's full treatment, its last part; measured by VERIFY-420, VERIFY-423, VERIFY-424 and VERIFY-426. |
@@ -89080,6 +89081,30 @@ writes nothing and answers by what it is given.
 With this each container of `data/` says of every call what a program relies
 on. What is left of `data/` is `bitset.h`'s population count and `set_all`,
 whose masks of ones WP does not know and CBMC checks.
+
+### Scored (2027-01-01)
+
+The push is eighteen commits, a3790228 the last. It started all twenty-three
+workflows, by the last commit alone: 878 jobs. Nine were red: six families of
+lemmas in `7`, `compcert (aarch64-macos)` in `3`, E-ACSL's job in `14`, and the
+hash map's sixteen functions in `18`. VERIFY-436 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| N1 | **MATCH.** 4210 of 4246, and the 36 names. |
+| N2 | **MATCH.** The same. |
+| N3 | **MISS.** `pq`, `pq_facts` and `pq_callers` as predicted. `pq_callers_lemmas` and `lemmas` stopped before WP, at a line of shell that looks for each file of lemmas in the drivers' own includes: `algo_count_lemmas.h` comes in by way of another. At the Cortex-M4, whose job has no such line, both are as predicted. |
+| N4 | **MATCH.** |
+| N5 | **MISS.** Eva as pinned at the ten models, 239 preconditions. E-ACSL is not: the bitset does not finish, as pinned, and `memory` fails, which VERIFY-428 changes. |
+| N6 | **MATCH.** The eight names as pinned, and the rules hold. |
+| N7 | **MATCH.** One, six and nine harnesses; the slowest 79 seconds. |
+| N8 | **MISS.** Four more families of lemmas stopped as the two of N3 did, and a harness of the hash map at ten minutes. |
+
+Five of eight. Everything of the queue's is proved as it was measured, at
+x86-64 and at the Cortex-M4. What failed is a check of mine on the drivers'
+includes, which my run before the push left out (VERIFY-436).
+
+**Closed.**
 
 ---
 
