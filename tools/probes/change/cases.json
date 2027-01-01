@@ -1381,5 +1381,121 @@
     "machdep": "cortex_m4",
     "base": ["vec_int_fill"],
     "changed": ["vec_int_fill"]
+  },
+  "bits-exact": {
+    "record": "VERIFY-446",
+    "what": "which bit bits.h's four searches find, and that none lies before it, or behind; and how many its count counts",
+    "unit": "frama-c-bits",
+    "base": ["bits_ctz", "bits_clz", "bits_ffs", "bits_fls", "bits_popcount"],
+    "changed": ["bits_ctz", "bits_clz", "bits_ffs", "bits_fls", "bits_popcount"]
+  },
+  "bits-exact-smoke": {
+    "record": "VERIFY-446",
+    "what": "its smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "bits-exact",
+    "unit": "frama-c-bits",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["bits_ctz", "bits_clz", "bits_ffs", "bits_fls", "bits_popcount"]
+  },
+  "bitset-exact": {
+    "record": "VERIFY-446",
+    "what": "which bit of a bitset its six searches find, and how many are set, from what bits.h's say then",
+    "unit": "frama-c-bitset",
+    "base": ["bitset_find_first", "bitset_find_next", "bitset_find_last", "bitset_find_first_option", "bitset_find_next_option", "bitset_find_last_option", "bitset_count", "bitset_is_full"],
+    "changed": ["bitset_find_first", "bitset_find_next", "bitset_find_last", "bitset_find_first_option", "bitset_find_next_option", "bitset_find_last_option", "bitset_count", "bitset_is_full"]
+  },
+  "bitset-exact-m4": {
+    "record": "VERIFY-446",
+    "what": "the same at the Cortex-M4",
+    "diff": "bitset-exact",
+    "unit": "frama-c-bitset",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": ["bitset_find_first", "bitset_find_next", "bitset_find_last", "bitset_find_first_option", "bitset_find_next_option", "bitset_find_last_option", "bitset_count", "bitset_is_full"],
+    "changed": ["bitset_find_first", "bitset_find_next", "bitset_find_last", "bitset_find_first_option", "bitset_find_next_option", "bitset_find_last_option", "bitset_count", "bitset_is_full"]
+  },
+  "bitset-exact-smoke": {
+    "record": "VERIFY-446",
+    "what": "its smoke tests",
+    "diff": "bitset-exact",
+    "unit": "frama-c-bitset",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["bitset_find_first", "bitset_find_next", "bitset_find_last", "bitset_find_first_option", "bitset_find_next_option", "bitset_find_last_option", "bitset_count", "bitset_is_full"]
+  },
+  "bitset-exact-count": {
+    "record": "VERIFY-446",
+    "what": "how many goals each proof job has, now and with both",
+    "diff": "bitset-exact",
+    "unit": "frama-c-bitset",
+    "base": [],
+    "changed": ["@count"],
+    "count": {}
+  },
+  "fill-pre-m4": {
+    "record": "VERIFY-446",
+    "what": "the loop that fills a vector of structs, at the Cortex-M4: what it keeps, and where it writes, said of the vector as it came",
+    "diff": "fill-pre",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_struct_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "base": ["vec_Rec_fill"],
+    "changed": ["vec_Rec_fill"]
+  },
+  "fill-pre": {
+    "record": "VERIFY-446",
+    "what": "the same at x86_64, where CI proves the loop as it is",
+    "diff": "fill-pre",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_struct_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["vec_Rec_fill"],
+    "changed": ["vec_Rec_fill"]
+  },
+  "fill-pre-int": {
+    "record": "VERIFY-446",
+    "what": "the same of a vector of ints",
+    "diff": "fill-pre",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["vec_int_fill"],
+    "changed": ["vec_int_fill"]
+  },
+  "fill-pre-int-m4": {
+    "record": "VERIFY-446",
+    "what": "the same of a vector of ints, at the Cortex-M4",
+    "diff": "fill-pre",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "base": ["vec_int_fill"],
+    "changed": ["vec_int_fill"]
+  },
+  "fill-pre-smoke": {
+    "record": "VERIFY-446",
+    "what": "its smoke tests",
+    "diff": "fill-pre",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_struct_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["vec_Rec_fill"]
+  },
+  "fill-pre-count": {
+    "record": "VERIFY-446",
+    "what": "how many goals each proof job has, now and with it",
+    "diff": "fill-pre",
+    "unit": "frama-c-vec",
+    "base": [],
+    "changed": ["@count"],
+    "count": {}
   }
 }

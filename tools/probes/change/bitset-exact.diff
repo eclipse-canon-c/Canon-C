@@ -1,0 +1,203 @@
+--- a/core/primitives/bits.h
++++ b/core/primitives/bits.h
+@@ -375,2 +375,24 @@
+
++/*@ // Bit i of a value is set.
++    predicate bits_is_set(u64 value, integer i) = (value & ((u64)1 << i)) != 0;
++
++    // How far a search for the lowest set bit has come: the first `done` bits
++    // are clear, v is what is above them, and its first `width` bits have one.
++    predicate bits_low_from(u64 value, u64 v, integer done, integer width) =
++        0 <= done && done + width <= 64 && v == (value >> done) &&
++        (\forall integer k; 0 <= k < done ==> !bits_is_set(value, k)) &&
++        (v & (((u64)1 << width) - 1)) != 0;
++
++    // And one for the highest: the last `done` bits are clear, v has the others
++    // at its upper end, and its last `width` bits have one.
++    predicate bits_high_from(u64 value, u64 v, integer done, integer width) =
++        0 <= done && done + width <= 64 && v == (u64)(value << done) &&
++        (\forall integer k; 64 - done <= k < 64 ==> !bits_is_set(value, k)) &&
++        (v >> (64 - width)) != 0;
++
++    // How many of a value's first n bits are set.
++    logic integer bits_count(u64 value, integer n) =
++        n <= 0 ? 0 : bits_count(value, n - 1) + ((value & ((u64)1 << (n - 1))) != 0 ? 1 : 0);
++*/
++
+ /**
+@@ -406,2 +428,3 @@
+     ensures 0 <= \result <= 64;
++    ensures exact: \result == bits_count(value, 64);
+  */
+@@ -460,2 +483,4 @@
+         ensures 0 <= \result <= 63;
++        ensures found: bits_is_set(value, 63 - \result);
++        ensures highest: \forall integer k; 63 - \result < k < 64 ==> !bits_is_set(value, k);
+     complete behaviors;
+@@ -476,7 +501,14 @@
+     u64 v = value;
++    /*@ assigns count, v; ensures at32: bits_high_from(value, v, count, 32); */
+     if ((v & 0xFFFFFFFF00000000ULL) == 0u) { count += 32u; v <<= 32u; }
++    /*@ assigns count, v; ensures at16: bits_high_from(value, v, count, 16); */
+     if ((v & 0xFFFF000000000000ULL) == 0u) { count += 16u; v <<= 16u; }
++    /*@ assigns count, v; ensures at8: bits_high_from(value, v, count, 8); */
+     if ((v & 0xFF00000000000000ULL) == 0u) { count +=  8u; v <<=  8u; }
++    /*@ assigns count, v; ensures at4: bits_high_from(value, v, count, 4); */
+     if ((v & 0xF000000000000000ULL) == 0u) { count +=  4u; v <<=  4u; }
++    /*@ assigns count, v; ensures at2: bits_high_from(value, v, count, 2); */
+     if ((v & 0xC000000000000000ULL) == 0u) { count +=  2u; v <<=  2u; }
++    /*@ assigns count; ensures at1: count <= 63 && bits_is_set(value, 63 - count) &&
++          \forall integer k; 63 - count < k < 64 ==> !bits_is_set(value, k); */
+     if ((v & 0x8000000000000000ULL) == 0u) { count +=  1u; }
+@@ -521,2 +553,4 @@
+         ensures 0 <= \result <= 63;
++        ensures found: bits_is_set(value, \result);
++        ensures lowest: \forall integer k; 0 <= k < \result ==> !bits_is_set(value, k);
+     complete behaviors;
+@@ -536,7 +570,14 @@
+     u64 v = value;
++    /*@ assigns count, v; ensures at32: bits_low_from(value, v, count, 32); */
+     if ((v & 0x00000000FFFFFFFFULL) == 0u) { count += 32u; v >>= 32u; }
++    /*@ assigns count, v; ensures at16: bits_low_from(value, v, count, 16); */
+     if ((v & 0x000000000000FFFFULL) == 0u) { count += 16u; v >>= 16u; }
++    /*@ assigns count, v; ensures at8: bits_low_from(value, v, count, 8); */
+     if ((v & 0x00000000000000FFULL) == 0u) { count +=  8u; v >>=  8u; }
++    /*@ assigns count, v; ensures at4: bits_low_from(value, v, count, 4); */
+     if ((v & 0x000000000000000FULL) == 0u) { count +=  4u; v >>=  4u; }
++    /*@ assigns count, v; ensures at2: bits_low_from(value, v, count, 2); */
+     if ((v & 0x0000000000000003ULL) == 0u) { count +=  2u; v >>=  2u; }
++    /*@ assigns count; ensures at1: count <= 63 && bits_is_set(value, count) &&
++          \forall integer k; 0 <= k < count ==> !bits_is_set(value, k); */
+     if ((v & 0x0000000000000001ULL) == 0u) { count +=  1u; }
+@@ -572,2 +613,4 @@
+         ensures 1 <= \result <= 64;
++        ensures found: bits_is_set(value, \result - 1);
++        ensures lowest: \forall integer k; 0 <= k < \result - 1 ==> !bits_is_set(value, k);
+     complete behaviors;
+@@ -606,2 +649,4 @@
+         ensures 1 <= \result <= 64;
++        ensures found: bits_is_set(value, \result - 1);
++        ensures highest: \forall integer k; \result - 1 < k < 64 ==> !bits_is_set(value, k);
+     complete behaviors;
+--- a/data/bitset.h
++++ b/data/bitset.h
+@@ -335,2 +335,7 @@
+
++  // How many of the first n bits are set.
++  logic integer bitset_ones{L}(Bitset* bs, integer n) =
++      n <= 0 ? 0 : bitset_ones(bs, n - 1) +
++          ((bs->words[bitset_word_l(n - 1)] & ((u64)1 << bitset_bitpos_l(n - 1))) != 0 ? 1 : 0);
++
+   predicate bitset_view{L}(Bitset* bs) =
+@@ -1300,2 +1305,3 @@
+     ensures \result <= 64 * bs->word_count || bs == \null || bs->words == \null;
++    ensures exact: bs != \null && bs->words != \null && bitset_pad(bs) ==> \result == bitset_ones(bs, bs->capacity);
+ */
+@@ -1306,2 +1312,3 @@
+         loop invariant total <= 64 * w;
++        loop invariant counted: total == bitset_ones(bs, 64 * w);
+         loop assigns w, total;
+@@ -1310,4 +1317,7 @@
+     for (usize w = 0; w < bs->word_count; w++) {
++        /*@ assert word: bitset_ones(bs, 64 * (w + 1)) == bitset_ones(bs, 64 * w) + bits_count(bs->words[w], 64); */
+         total += (usize)bits_popcount(bs->words[w]);
+     }
++    /*@ assert padding: bitset_pad(bs) ==> bitset_pad_meaning(bs); */
++    /*@ assert above: bitset_pad_meaning(bs) ==> bitset_ones(bs, 64 * bs->word_count) == bitset_ones(bs, bs->capacity); */
+     return total;
+@@ -1360,2 +1370,4 @@
+     ensures (bs == \null || bs->words == \null) ==> \result == \false;
++    ensures exact: bs != \null && bs->words != \null && bitset_pad(bs) ==>
++            (\result <==> \forall integer i; 0 <= i < bs->capacity ==> bitset_bit_set(bs, i));
+ */
+@@ -1363,2 +1375,4 @@
+     if (!bs || !bs->words) { return false; }
++    /*@ assert all: bitset_ones(bs, bs->capacity) == bs->capacity <==>
++          \forall integer i; 0 <= i < bs->capacity ==> bitset_bit_set(bs, i); */
+     return bitset_count(bs) == bs->capacity;
+@@ -1467,2 +1481,5 @@
+             (bs != \null && bs->words != \null && \result < bs->capacity);
++    ensures found: \result != BITSET_NPOS ==> bitset_bit_set(bs, \result);
++    ensures first: bs != \null && bs->words != \null ==> \forall integer i;
++            0 <= i < bs->capacity && i < \result ==> !bitset_bit_set(bs, i);
+ */
+@@ -1471,3 +1488,3 @@
+     /*@ loop invariant 0 <= w <= bs->word_count;
+-        loop invariant \forall integer k; 0 <= k < w ==> bs->words[k] == 0;
++        loop invariant \forall integer i; 0 <= i < 64 * w ==> !bitset_bit_set(bs, i);
+         loop assigns w;
+@@ -1476,2 +1493,6 @@
+     for (usize w = 0; w < bs->word_count; w++) {
++        /*@ assert place: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
++              bitset_word_l(i) == w && bitset_bitpos_l(i) == i - 64 * w; */
++        /*@ assert word: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
++              (bitset_bit_set(bs, i) <==> bits_is_set(bs->words[w], i - 64 * w)); */
+         if (bs->words[w] != 0u) {
+@@ -1515,2 +1536,5 @@
+     ensures past: bs != \null && bs->words != \null && prev >= bs->capacity ==> \result == BITSET_NPOS;
++    ensures found: \result != BITSET_NPOS ==> bitset_bit_set(bs, \result);
++    ensures next: bs != \null && bs->words != \null ==> \forall integer i;
++            prev < i < bs->capacity && i < \result ==> !bitset_bit_set(bs, i);
+ */
+@@ -1527,2 +1551,8 @@
+     u64 word = bs->words[w] >> bit;
++    /*@ assert shifted: \forall integer k; 0 <= k < 64 - bit ==>
++          (bits_is_set(word, k) <==> bits_is_set(bs->words[w], bit + k)); */
++    /*@ assert place: \forall integer i; start <= i < 64 * w + 64 ==>
++          bitset_word_l(i) == w && bitset_bitpos_l(i) == i - 64 * w; */
++    /*@ assert word: \forall integer i; start <= i < 64 * w + 64 ==>
++          (bitset_bit_set(bs, i) <==> bits_is_set(word, i - start)); */
+     if (word != 0u) {
+@@ -1534,2 +1564,3 @@
+         loop invariant after: w > start / 64;
++        loop invariant \forall integer i; start <= i < 64 * w ==> !bitset_bit_set(bs, i);
+         loop assigns w;
+@@ -1538,2 +1569,6 @@
+     for (w = w + 1u; w < bs->word_count; w++) {
++        /*@ assert place: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
++              bitset_word_l(i) == w && bitset_bitpos_l(i) == i - 64 * w; */
++        /*@ assert word: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
++              (bitset_bit_set(bs, i) <==> bits_is_set(bs->words[w], i - 64 * w)); */
+         if (bs->words[w] != 0u) {
+@@ -1569,2 +1604,5 @@
+             (bs != \null && bs->words != \null && \result < bs->capacity);
++    ensures found: \result != BITSET_NPOS ==> bitset_bit_set(bs, \result);
++    ensures last: bs != \null && bs->words != \null && bitset_pad(bs) ==> \forall integer i;
++            0 <= i < bs->capacity && (\result == BITSET_NPOS || \result < i) ==> !bitset_bit_set(bs, i);
+ */
+@@ -1572,4 +1610,6 @@
+     if (!bs || !bs->words) { return BITSET_NPOS; }
++    /*@ assert padding: bitset_pad(bs) ==> bitset_pad_meaning(bs); */
+     usize w = bs->word_count;
+     /*@ loop invariant w <= bs->word_count;
++        loop invariant \forall integer i; 64 * w <= i < 64 * bs->word_count ==> !bitset_bit_set(bs, i);
+         loop assigns w;
+@@ -1578,2 +1618,6 @@
+     while (w-- > 0) {
++        /*@ assert place: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
++              bitset_word_l(i) == w && bitset_bitpos_l(i) == i - 64 * w; */
++        /*@ assert word: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
++              (bitset_bit_set(bs, i) <==> bits_is_set(bs->words[w], i - 64 * w)); */
+         if (bs->words[w] != 0u) {
+@@ -1581,2 +1625,3 @@
+                         (BITSET_BITS_PER_WORD - 1u - (usize)bits_clz(bs->words[w]));
++            /*@ assert highest: 64 * w <= bit < 64 * w + 64 && bitset_bit_set(bs, bit); */
+             return (bit < bs->capacity) ? bit : BITSET_NPOS;
+@@ -1627,2 +1672,5 @@
+     ensures \result.has_value ==> \result.value < bs->capacity;
++    ensures found: \result.has_value ==> bitset_bit_set(bs, \result.value);
++    ensures first: bs != \null && bs->words != \null ==> \forall integer i;
++            0 <= i < bs->capacity && (!\result.has_value || i < \result.value) ==> !bitset_bit_set(bs, i);
+ */
+@@ -1660,2 +1708,5 @@
+     ensures \result.has_value ==> \result.value > prev;
++    ensures found: \result.has_value ==> bitset_bit_set(bs, \result.value);
++    ensures next: bs != \null && bs->words != \null ==> \forall integer i;
++            prev < i < bs->capacity && (!\result.has_value || i < \result.value) ==> !bitset_bit_set(bs, i);
+ */
+@@ -1682,2 +1733,5 @@
+     ensures \result.has_value ==> \result.value < bs->capacity;
++    ensures found: \result.has_value ==> bitset_bit_set(bs, \result.value);
++    ensures last: bs != \null && bs->words != \null && bitset_pad(bs) ==> \forall integer i;
++            0 <= i < bs->capacity && (!\result.has_value || \result.value < i) ==> !bitset_bit_set(bs, i);
+ */

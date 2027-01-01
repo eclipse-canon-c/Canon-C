@@ -41,5 +41,9 @@
 # VERIFY-440 makes the contracts; the Cortex-M4's goals stay where they are.
 # VERIFY-442: find_next's two clauses, and the loop that fills a vector of structs
 # at the Cortex-M4; nine cases.
-alone bits-next bits-next-m4 bits-next-smoke bits-next-count fill-apart-m4
-fill-kept-m4 fill-kept fill-kept-int fill-kept-int-m4
+# VERIFY-444 makes find_next's. Of the loop's sixteen, four are left.
+# VERIFY-446: which bit the searches of bits.h and of the bitset find, how many are
+# set, and that loop again; twelve cases.
+alone bits-exact bits-exact-smoke bitset-exact bitset-exact-m4
+bitset-exact-smoke bitset-exact-count fill-pre-m4 fill-pre fill-pre-int
+fill-pre-int-m4 fill-pre-smoke fill-pre-count

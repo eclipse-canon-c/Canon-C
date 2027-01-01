@@ -1,0 +1,81 @@
+--- a/core/primitives/bits.h
++++ b/core/primitives/bits.h
+@@ -375,2 +375,24 @@
+
++/*@ // Bit i of a value is set.
++    predicate bits_is_set(u64 value, integer i) = (value & ((u64)1 << i)) != 0;
++
++    // How far a search for the lowest set bit has come: the first `done` bits
++    // are clear, v is what is above them, and its first `width` bits have one.
++    predicate bits_low_from(u64 value, u64 v, integer done, integer width) =
++        0 <= done && done + width <= 64 && v == (value >> done) &&
++        (\forall integer k; 0 <= k < done ==> !bits_is_set(value, k)) &&
++        (v & (((u64)1 << width) - 1)) != 0;
++
++    // And one for the highest: the last `done` bits are clear, v has the others
++    // at its upper end, and its last `width` bits have one.
++    predicate bits_high_from(u64 value, u64 v, integer done, integer width) =
++        0 <= done && done + width <= 64 && v == (u64)(value << done) &&
++        (\forall integer k; 64 - done <= k < 64 ==> !bits_is_set(value, k)) &&
++        (v >> (64 - width)) != 0;
++
++    // How many of a value's first n bits are set.
++    logic integer bits_count(u64 value, integer n) =
++        n <= 0 ? 0 : bits_count(value, n - 1) + ((value & ((u64)1 << (n - 1))) != 0 ? 1 : 0);
++*/
++
+ /**
+@@ -406,2 +428,3 @@
+     ensures 0 <= \result <= 64;
++    ensures exact: \result == bits_count(value, 64);
+  */
+@@ -460,2 +483,4 @@
+         ensures 0 <= \result <= 63;
++        ensures found: bits_is_set(value, 63 - \result);
++        ensures highest: \forall integer k; 63 - \result < k < 64 ==> !bits_is_set(value, k);
+     complete behaviors;
+@@ -476,7 +501,14 @@
+     u64 v = value;
++    /*@ assigns count, v; ensures at32: bits_high_from(value, v, count, 32); */
+     if ((v & 0xFFFFFFFF00000000ULL) == 0u) { count += 32u; v <<= 32u; }
++    /*@ assigns count, v; ensures at16: bits_high_from(value, v, count, 16); */
+     if ((v & 0xFFFF000000000000ULL) == 0u) { count += 16u; v <<= 16u; }
++    /*@ assigns count, v; ensures at8: bits_high_from(value, v, count, 8); */
+     if ((v & 0xFF00000000000000ULL) == 0u) { count +=  8u; v <<=  8u; }
++    /*@ assigns count, v; ensures at4: bits_high_from(value, v, count, 4); */
+     if ((v & 0xF000000000000000ULL) == 0u) { count +=  4u; v <<=  4u; }
++    /*@ assigns count, v; ensures at2: bits_high_from(value, v, count, 2); */
+     if ((v & 0xC000000000000000ULL) == 0u) { count +=  2u; v <<=  2u; }
++    /*@ assigns count; ensures at1: count <= 63 && bits_is_set(value, 63 - count) &&
++          \forall integer k; 63 - count < k < 64 ==> !bits_is_set(value, k); */
+     if ((v & 0x8000000000000000ULL) == 0u) { count +=  1u; }
+@@ -521,2 +553,4 @@
+         ensures 0 <= \result <= 63;
++        ensures found: bits_is_set(value, \result);
++        ensures lowest: \forall integer k; 0 <= k < \result ==> !bits_is_set(value, k);
+     complete behaviors;
+@@ -536,7 +570,14 @@
+     u64 v = value;
++    /*@ assigns count, v; ensures at32: bits_low_from(value, v, count, 32); */
+     if ((v & 0x00000000FFFFFFFFULL) == 0u) { count += 32u; v >>= 32u; }
++    /*@ assigns count, v; ensures at16: bits_low_from(value, v, count, 16); */
+     if ((v & 0x000000000000FFFFULL) == 0u) { count += 16u; v >>= 16u; }
++    /*@ assigns count, v; ensures at8: bits_low_from(value, v, count, 8); */
+     if ((v & 0x00000000000000FFULL) == 0u) { count +=  8u; v >>=  8u; }
++    /*@ assigns count, v; ensures at4: bits_low_from(value, v, count, 4); */
+     if ((v & 0x000000000000000FULL) == 0u) { count +=  4u; v >>=  4u; }
++    /*@ assigns count, v; ensures at2: bits_low_from(value, v, count, 2); */
+     if ((v & 0x0000000000000003ULL) == 0u) { count +=  2u; v >>=  2u; }
++    /*@ assigns count; ensures at1: count <= 63 && bits_is_set(value, count) &&
++          \forall integer k; 0 <= k < count ==> !bits_is_set(value, k); */
+     if ((v & 0x0000000000000001ULL) == 0u) { count +=  1u; }
+@@ -572,2 +613,4 @@
+         ensures 1 <= \result <= 64;
++        ensures found: bits_is_set(value, \result - 1);
++        ensures lowest: \forall integer k; 0 <= k < \result - 1 ==> !bits_is_set(value, k);
+     complete behaviors;
+@@ -606,2 +649,4 @@
+         ensures 1 <= \result <= 64;
++        ensures found: bits_is_set(value, \result - 1);
++        ensures highest: \forall integer k; \result - 1 < k < 64 ==> !bits_is_set(value, k);
+     complete behaviors;

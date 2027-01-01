@@ -143,3 +143,12 @@ that the bitset's unit leaves of it. And the loop that fills a vector of structs
 of which the Cortex-M4 leaves sixteen goals: a struct's field of 32 bits and the
 vector's length are of one type there, so that WP keeps them in one memory, and a
 slot that is written could be the length. Two forms say that it is not.
+
+Run 16, VERIFY-446: which bit the searches find, and how many bits are set. `bits.h`
+said how large the result of its four searches, and of its count, can be, and no more,
+and the bitset's functions no more for that. With `bitset-exact.diff` they say which
+bit it is, and that none lies before it, or behind, and that a count is the number of
+bits that are set. The steps of the two searches, the count and four facts of the
+bitset's are for Coq (`tools/coq/exact.py`), and are the goals that these cases leave. And the loop that fills a vector of structs, a third time: run
+15's second form left four of its sixteen goals, each asked of the vector as the loop
+leaves it; this form speaks of the vector as it came.
