@@ -136,18 +136,18 @@
  *
  * Formal verification:
  * ────────────────────────────────────────────────────────────────────────────
- * Every public function carries an ACSL contract suitable for Frama-C WP
- * under the Typed+Cast memory model. pool.h includes memory.h transitively
- * (which pulls in ptr.h, slice.h, checked.h, contract.h), so the full
- * substrate residual surface re-emerges in the pool.h proof run as inherited
- * residuals. pool.h is a SIBLING of arena.h (both include memory.h) rather
- * than a descendant — it provides a second independent observation of the
- * substrate's residual propagation. pool.h-own residuals are expected to
- * cluster at the ptr_offset / ptr_elem call sites (the VERIFY-006 empty
- * `nonnull` behavior cascade) plus the checked_mul overflow goal (VERIFY-002
- * class); pool.h has no per-allocation alignment-pad arithmetic, so arena.h's
- * cat 2b arithmetic-chain residual class does not appear. See the planned
- * VERIFY entry in docs/verification.md for the residual analysis.
+ * Every public function carries an ACSL contract, which WP proves under the
+ * Typed+Cast memory model. The predicate pool_invariant says what a live
+ * pool is: an arena, the pool's place in it, the size and the number of its
+ * objects, and how many are in use. pool_init gives it; each function that
+ * changes a pool asks for it and gives it back. pool.h includes memory.h
+ * (which pulls in ptr.h, slice.h, checked.h and contract.h), so its proof
+ * job proves those headers' functions again, and leaves the goals there
+ * that their own jobs leave.
+ *
+ * docs/verification.md says of each function what is proved, and how many
+ * goals are left, and VERIFY-010 in docs/deviations.md what was argued of
+ * the pool's own.
  *
  * @sa pool_init(), pool_alloc(), pool_get(), pool_reset()
  * @sa core/primitives/ptr.h      — ptr_offset, ptr_elem for index/offset calculation
@@ -601,6 +601,8 @@ static inline void* pool_get(Pool* pool, usize i) {
   behavior in_bounds:
     assumes pool != \null && pool->arena != \null && i < pool->used;
     ensures \result != \null;
+    ensures address: (const u8*)\result ==
+        pool->arena->buffer + pool->base_mark + i * pool->object_size;
   complete behaviors;
   disjoint behaviors;
 */
@@ -659,10 +661,16 @@ static inline bool  pool_is_empty(const Pool* pool)        { return !pool || (po
     complete behaviors; disjoint behaviors; */
 static inline usize pool_object_size(const Pool* pool)     { return pool ? pool->object_size : 0u; }
 
-/*@ requires pool == \null || pool_invariant_read(pool); assigns \nothing; */
-static inline usize pool_memory_used(const Pool* pool)     { return pool ? (pool->object_size * pool->used)     : 0u; }
+/*@ requires pool == \null || pool_invariant_read(pool); assigns \nothing;
+    ensures \result == (pool == \null ? 0 : pool->object_size * pool->used); */
+static inline usize pool_memory_used(const Pool* pool) {
+    /*@ assert fits: pool == \null || pool->used == 0 ||
+          pool->used * pool->object_size <= pool->capacity * pool->object_size; */
+    return pool ? (pool->object_size * pool->used) : 0u;
+}
 
-/*@ requires pool == \null || pool_invariant_read(pool); assigns \nothing; */
+/*@ requires pool == \null || pool_invariant_read(pool); assigns \nothing;
+    ensures \result == (pool == \null ? 0 : pool->object_size * pool->capacity); */
 static inline usize pool_memory_reserved(const Pool* pool) { return pool ? (pool->object_size * pool->capacity) : 0u; }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -680,6 +688,11 @@ static inline usize pool_memory_reserved(const Pool* pool) { return pool ? (pool
   requires pool == \null || pool_invariant(pool);
   assigns  \nothing;
   ensures  \result.len == 0 ==> \result.ptr == \null;
+  ensures none: (pool == \null || pool->arena == \null || pool->used == 0) ==>
+      \result.ptr == \null && \result.len == 0;
+  ensures view: pool != \null && pool->arena != \null && pool->used > 0 ==>
+      \result.ptr == pool->arena->buffer + pool->base_mark &&
+      \result.len == pool->object_size * pool->used;
 */
 static inline bytes_t pool_as_bytes(Pool* pool) {
     void* base;
@@ -687,6 +700,7 @@ static inline bytes_t pool_as_bytes(Pool* pool) {
     require_msg(pool->end_mark <= pool->arena->offset,
                 "pool_as_bytes: the arena was reset below the pool");
     base = ptr_offset(pool->arena->buffer, pool->base_mark);
+    /*@ assert fits: pool->used * pool->object_size <= pool->capacity * pool->object_size; */
     return bytes_from(base, pool->object_size * pool->used);
 }
 
@@ -697,6 +711,11 @@ static inline bytes_t pool_as_bytes(Pool* pool) {
   requires pool == \null || pool_invariant_read(pool);
   assigns  \nothing;
   ensures  \result.len == 0 ==> \result.ptr == \null;
+  ensures none: (pool == \null || pool->arena == \null || pool->used == 0) ==>
+      \result.ptr == \null && \result.len == 0;
+  ensures view: pool != \null && pool->arena != \null && pool->used > 0 ==>
+      \result.ptr == pool->arena->buffer + pool->base_mark &&
+      \result.len == pool->object_size * pool->used;
 */
 static inline cbytes_t pool_as_cbytes(const Pool* pool) {
     const void* base;
@@ -704,6 +723,7 @@ static inline cbytes_t pool_as_cbytes(const Pool* pool) {
     require_msg(pool->end_mark <= pool->arena->offset,
                 "pool_as_cbytes: the arena was reset below the pool");
     base = ptr_offset_const(pool->arena->buffer, pool->base_mark);
+    /*@ assert fits: pool->used * pool->object_size <= pool->capacity * pool->object_size; */
     return cbytes_from(base, pool->object_size * pool->used);
 }
 
@@ -715,6 +735,11 @@ static inline cbytes_t pool_as_cbytes(const Pool* pool) {
 /*@
   requires pool == \null || pool_invariant(pool);
   assigns  \nothing;
+  ensures none: (pool == \null || pool->arena == \null) ==>
+      \result.ptr == \null && \result.len == 0;
+  ensures view: pool != \null && pool->arena != \null ==>
+      \result.ptr == pool->arena->buffer + pool->base_mark &&
+      \result.len == pool->object_size * pool->capacity;
 */
 static inline bytes_t pool_reserved_bytes(Pool* pool) {
     void* base;
@@ -731,6 +756,11 @@ static inline bytes_t pool_reserved_bytes(Pool* pool) {
 /*@
   requires pool == \null || pool_invariant_read(pool);
   assigns  \nothing;
+  ensures none: (pool == \null || pool->arena == \null) ==>
+      \result.ptr == \null && \result.len == 0;
+  ensures view: pool != \null && pool->arena != \null ==>
+      \result.ptr == pool->arena->buffer + pool->base_mark &&
+      \result.len == pool->object_size * pool->capacity;
 */
 static inline cbytes_t pool_reserved_cbytes(const Pool* pool) {
     const void* base;

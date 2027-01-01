@@ -11,6 +11,8 @@
 # VERIFY-413: what a call that works leaves, as VERIFY-408's cases found it, each prover alone.
 # VERIFY-428: mem_swap, for regions of any size, as VERIFY-426 found its goals, each prover
 # alone.
+# VERIFY-435: what twelve functions answer, and a vector without a buffer cut at 0, as
+# VERIFY-432 found their goals, each prover alone.
 one Alt-Ergo typed_cast_pool_init_ensures_part4
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part04
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part06
@@ -58,10 +60,9 @@ two CVC5+Z3 typed_cast_checked_mul_overflow_ensures_part3
 two CVC5+Z3 typed_cast_checked_mul_u64_no_overflow_ensures_part3
 two CVC5+Z3 typed_cast_checked_mul_u64_overflow_ensures_part3
 two CVC5+Z3 typed_cast_pool_alloc_zero_assigns_normal_part3
-two CVC5+Z3 typed_cast_pool_as_bytes_call_bytes_from_requires_2
-two CVC5+Z3 typed_cast_pool_as_bytes_ensures_part4
-two CVC5+Z3 typed_cast_pool_as_cbytes_call_cbytes_from_requires_2
-two CVC5+Z3 typed_cast_pool_as_cbytes_ensures_part4
+two CVC5+Z3 typed_cast_pool_as_bytes_assert_fits
+two CVC5+Z3 typed_cast_pool_as_cbytes_assert_fits
+two CVC5+Z3 typed_cast_pool_memory_used_assert_fits
 two CVC5+Z3 typed_cast_ptr_elem_call_ptr_offset_requires_in_object
 two CVC5+Z3 typed_cast_ptr_elem_const_call_ptr_offset_const_requires_in_object
 two CVC5+Z3 typed_cast_ptr_elem_const_ensures

@@ -248,11 +248,8 @@
  *   F2. slice_init on an items==NULL vec (e.g. from empty()) with
  *       start == end == 0 passes the guard and computes &v->items[0] ==
  *       NULL + 0 — pedantic UB (C99 6.5.6), harmless at runtime, but WP's
- *       RTE will flag the pointer arithmetic. Upstream fix: add `!v->items`
- *       to the early-return guard (semantics preserved: empty slice).
- *       Until patched, the `ok` behavior below assumes v->items != \null;
- *       the report-only run should show exactly this goal orange if the
- *       assumption is removed.
+ *       RTE will flag the pointer arithmetic. Since VERIFY-435 the function
+ *       asks for the buffer too, and gives the empty slice that it gave.
  *   F3. vec_defn.h's old claim that double instantiation per TU is safe
  *       was wrong (no guard is possible inside a macro; C99 rejects
  *       repeated typedefs) — fixed in the same patch that adds the split.
@@ -1192,19 +1189,15 @@ static inline bool vec_int_iter_next(borrowed(vec_int_iter*) it, borrowed(int*) 
 
 /* ── Slice ─────────────────────────────────────────────────────────────────── */
 
-/* Finding F2: the `ok` behavior assumes v->items != \null. The shipped
- * guard does NOT — an empty()-constructed vec sliced [0,0) reaches
- * &v->items[0] == NULL + 0 (pedantic UB, C99 6.5.6). Driver precondition
- * excludes the case until the upstream one-token guard fix lands; the
- * report-only run should confirm the RTE goal by removing the exclusion. */
+/* A vec without a buffer has no place to cut at, [0,0) included: the empty
+ * slice (finding F2, VERIFY-435). */
 /*@ requires v == \null || vec_int_view(v);
-    requires (v != \null && v->items == \null) ==> !(start == 0 && end == 0);
     assigns \nothing;
     behavior invalid:
-      assumes v == \null || start > end || (v != \null && end > v->len);
+      assumes v == \null || v->items == \null || start > end || end > v->len;
       ensures \result.items == \null && \result.len == 0;
     behavior ok:
-      assumes v != \null && start <= end && end <= v->len;
+      assumes v != \null && v->items != \null && start <= end && end <= v->len;
       ensures \result.items == v->items + start;
       ensures \result.len == end - start;
     complete behaviors;

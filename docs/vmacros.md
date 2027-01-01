@@ -277,7 +277,7 @@ own, `algo_typed_cover.c`.
 
 | Driver              | Verifies module  | Shape            | Cover TU (MC/DC)                 |
 |---------------------|------------------|------------------|---------------------------------|
-| `vec_verify.h`      | `data/vec/`      | B (confirmed)    | ✅ `vmacros/coverage/vec_cover.c` (landed, 98.8%, 158/160 since VERIFY-429, 157/160 since VERIFY-062, MCDC-010) |
+| `vec_verify.h`      | `data/vec/`      | B (confirmed)    | ✅ `vmacros/coverage/vec_cover.c` (landed, 98.8%, 160/162 since VERIFY-435, 158/160 since VERIFY-429, 157/160 since VERIFY-062, MCDC-010) |
 | `deque_verify.h`    | `data/deque/`    | B (confirmed)    | ✅ `vmacros/coverage/deque_cover.c` (landed, 100%, 82/82, MCDC-011) |
 | `bitset_verify.h`   | `data/bitset.h`  | **Interposition** — see below | — not a cover TU; `bitset.h` is measured directly (144/144 since VERIFY-403, MCDC-012) |
 | `vec_range_verify.h` | `data/vec/vec_range.h` | B, in-place under `-CC` | ✅ `vmacros/coverage/vec_range_cover.c` (90.5%, 38/42, MCDC-017) |
@@ -770,12 +770,11 @@ variant**: vec_cover instantiates `DEFINE_VEC(static inline, int)`
 directly (rather than including the WP driver, as result_cover does),
 so the 152 generated conditions (140 `DEFINE_VEC` + 12
 `DEFINE_VEC_SLICE` facade views) attribute to **`vec_cover.c`
-itself**, alongside 6 scaffolding-loop conditions. One known
-exclusion is in force: `slice_init` on an items==NULL vec with
-`[0,0)` (pedantic UB, VERIFY-018 finding F2), which its contract leaves
-out until the function asks for the pointer itself. (Since VERIFY-429 the
+itself**, alongside 6 scaffolding-loop conditions. (Since VERIFY-429 the
 program makes `malloc` fail, as `dynvec_cover.c` does, and two outcomes are
-left, those that WP proves dead.)
+left, those that WP proves dead. Until VERIFY-435 one call was left out,
+`slice_init` with `[0,0)` of a vec without a buffer, which added 0 to NULL:
+VERIFY-018's finding F2. The function asks for the buffer since.)
 
 Three Shape-B modules now confirm the pattern independently, across
 all three attribution variants (cover-TU direct, driver-header,
@@ -798,9 +797,9 @@ routing alone.
 | `algo_lemmas_verify.h` | `7`, family `lemmas` | 79 of 81 |
 | `any_all_verify.h` | `7`, family `any_all` | 96 of 100 |
 | `array_verify.h` | `frama-c-array` | 2018 of 2038 |
-| `bitset_verify.h` | `frama-c-bitset` | 4314 of 4387 |
-| `borrow_cc_experiment.h` | `7`, family `borrow` | 1953 of 1965 |
-| `callers_verify.h` | `7`, family `callers` | 338 of 338 |
+| `bitset_verify.h` | `frama-c-bitset` | 4322 of 4395 |
+| `borrow_cc_experiment.h` | `7`, family `borrow` | 1958 of 1970 |
+| `callers_verify.h` | `7`, family `callers` | 400 of 400 |
 | `compare_order_verify.h` | `frama-c-compare-order` | 3156 of 3156 |
 | `crc_verify.h` | `7`, family `crc` | 327 of 328 |
 | `cstr_join_verify.h` | `7`, family `cstr_join` | 289 of 290 |
@@ -822,7 +821,7 @@ routing alone.
 | `pq_cc_experiment.h` | `7`, family `pq` | 238 of 246 |
 | `priority_queue_callers_verify.h` | `7`, family `pq_callers`<br>`7`, family `pq_callers_lemmas` | 49 of 49<br>4 of 4 |
 | `priority_queue_facts_verify.h` | `7`, family `pq_facts` | 31 of 31 |
-| `priority_queue_verify.h` | `frama-c-priority-queue` | 4210 of 4246 |
+| `priority_queue_verify.h` | `frama-c-priority-queue` | 4213 of 4249 |
 | `queue_verify.h` | `7`, family `queue` | 180 of 180 |
 | `random_verify.h` | `7`, family `random` | 128 of 133 |
 | `range_verify.h` | `frama-c-range` | 1671 of 1677 |
@@ -832,7 +831,7 @@ routing alone.
 | `search_verify.h` | `7`, family `search` | 278 of 281 |
 | `slice_cc_experiment.h` | `7`, family `slice` | 730 of 738 |
 | `sort_verify.h` | `7`, family `sort` | 776 of 779 |
-| `stack_verify.h` | `frama-c-stack` | 5292 of 5359 |
+| `stack_verify.h` | `frama-c-stack` | 5300 of 5367 |
 | `stopwatch_verify.h` | `7`, family `stopwatch` | 59 of 59 |
 | `str_join_verify.h` | `7`, family `str_join` | 250 of 250 |
 | `str_split_verify.h` | `7`, family `str_split` | 559 of 559 |
@@ -840,12 +839,12 @@ routing alone.
 | `str_view_verify.h` | `7`, family `str_view` | 241 of 245 |
 | `unique_verify.h` | `7`, family `unique` | 106 of 107 |
 | `util_lemmas_verify.h` | `7`, family `util_lemmas` | 46 of 49 |
-| `vec_cc_experiment.h` | `7`, family `vec` | 5091 of 5158 |
-| `vec_fmt_verify.h` | `frama-c-vec-fmt` | 4678 of 4723 |
-| `vec_range_verify.h` | `frama-c-vec-range` | 4600 of 4643 |
+| `vec_cc_experiment.h` | `7`, family `vec` | 5099 of 5166 |
+| `vec_fmt_verify.h` | `frama-c-vec-fmt` | 4686 of 4731 |
+| `vec_range_verify.h` | `frama-c-vec-range` | 4603 of 4646 |
 | `vec_slice_cc_experiment.h` | `7`, family `vec_slice` | 83 of 84 |
-| `vec_struct_cc_experiment.h` | `7`, family `vec_struct` | 5089 of 5156 |
-| `vec_verify.h` | `frama-c-vec` | 5042 of 5133 |
+| `vec_struct_cc_experiment.h` | `7`, family `vec_struct` | 5097 of 5164 |
+| `vec_verify.h` | `frama-c-vec` | 5050 of 5141 |
 
 <!-- trace.py: end -->
 

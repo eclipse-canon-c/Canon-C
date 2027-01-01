@@ -59,8 +59,8 @@
  * (docs/verification.md, "Past memcmp's call"), and two of array.h's, its
  * elements read as bytes (VERIFY-052). CBMC runs tools/cbmc/'s harnesses
  * through its own models of the functions. CPAchecker runs memory.h's and
- * slice.h's, measured, not held, its predicate analysis told to handle
- * memcpy (VERIFY-245): cpa.predicate.enableMemoryAssignmentFunctions=true.
+ * slice.h's, held to what its predicate analysis answers where it is told to
+ * handle memcpy: cpa.predicate.enableMemoryAssignmentFunctions=true (VERIFY-245).
  * 2 · Platforms' job freestanding holds each header a freestanding build
  * can use to calling these five, and the compiler's helpers it pins
  * (tools/freestanding/).

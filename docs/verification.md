@@ -19,9 +19,9 @@ goal that is left.
 | what | how much |
 |:--|:--|
 | headers proved in units of their own | **27**, of `core/`, `semantics/` and `data/`, with 534 functions; `lifetime.h` in one configuration of four |
-| goals of these units | 66032: **65391 proved (99.03%)**, 641 left, each with its name and its argument |
-| goals of the families | 21415 in 42 families of `7`: 21177 proved (98.89%), 238 left. They prove 128 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
-| of the units' goals, those that one prover alone proves | 283, and 894 that two of the three do (`13`) |
+| goals of these units | 66137: **65496 proved (99.03%)**, 641 left, each with its name and its argument |
+| goals of the families | 21498 in 42 families of `7`: 21260 proved (98.89%), 238 left. They prove 128 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
+| of the units' goals, those that one prover alone proves | 283, and 893 that two of the three do (`13`) |
 | proved in Coq | the 12 goals of `bits.h` that the provers leave (`12`), counted as left above |
 | functions that CBMC checks | 545, by 42 files of harnesses (`18`) |
 | and CPAchecker | the claims of 206 of them, and no signed overflow in 351 (`19`) |
@@ -399,17 +399,18 @@ them do, and since VERIFY-422 the eleventh's:
 | `queue.h` | first in, first out: `enqueue` puts an element behind the last and leaves the others where they are, `dequeue` gives the first, and each other moves up by one |
 | `deque_impl.h` | a push at either end leaves the other elements as they were; and that a deque does not overlap its own buffer, nor `out` lie in it, is asked of the caller |
 | `bitset.h` | `set`, `clear`, `toggle` and `assign` leave every other bit; what `is_disjoint` found; and which words `and` leaves, which bits `or` and `xor`, from what both bitsets held (VERIFY-422) |
-| `pool.h` | a slot may be written, all of it |
-| `arena.h` | where a block of `arena_try_alloc` lies, and that the arena keeps its buffer |
+| `pool.h` | a slot may be written, all of it; which slot `pool_get_const` gives, and what the views of bytes hold (VERIFY-435) |
+| `arena.h` | where a block of `arena_try_alloc` lies, and that the arena keeps its buffer; where the free bytes start (VERIFY-435) |
 | `memory.h` | the bytes that `mem_set`, `mem_swap_buf` and the four that take a view leave; what `mem_is_all` and `mem_is_zero` found |
 | `slice.h` | how much a typed view's `take` takes, and where the bytes of a view start |
 | `stringbuf.h` | `append_n` takes a text that fits |
 | `priority_queue.h` | `pop` and `peek` give the front element; no element comes before it, for a comparator that is an order; and no call loses an element or makes one up (VERIFY-427) |
-| `vec_impl.h` | what `remove_option` leaves, as `remove` does |
-| `borrow.h` | what `borrowed_str_from_cstr` views |
+| `vec_impl.h` | what `remove_option` leaves, as `remove` does; and that a vector without a buffer, cut at 0, is the empty view (VERIFY-435) |
+| `borrow.h` | what `borrowed_str_from_cstr` views, and what a cut of a borrowed string is (VERIFY-435) |
+| `ptr.h` | the distance to one past an object's end, as well as into it; and what `ptr_is_aligned` answers (VERIFY-435) |
 
 The eighteen are proved on every push, from the contracts alone, in 7's family
-`callers`, beside the five of the refused calls. What a caller still cannot take
+`callers`, beside the five of the refused calls and four of VERIFY-435's. What a caller still cannot take
 from a contract: how many bits `bitset_count` counted, that `bitset_set_all` sets
 each, and which one `bitset_find_next` found; that `mem_secure_zero` leaves
 zeros, which it writes through a pointer to volatile, whose contents WP does
@@ -1193,7 +1194,7 @@ does E-ACSL as the program runs.
 |  |  |
 |:--|:--|
 | 21 functions | `align_down`, `align_padding`, `align_up`, `is_aligned`, `is_power_of_two`, `ptr_align_down`, `ptr_align_padding`, `ptr_align_up`, `ptr_diff`, `ptr_elem`, `ptr_elem_const`, `ptr_in_range`, `ptr_is_aligned`, `ptr_is_valid`, `ptr_offset`, `ptr_offset_const`, `ptr_or`, `ptr_or_const`, `ptr_range_in_range`, `ptr_retreat`, `ptr_span` |
-| proved | **981 of 985 goals** (99.59%), by `frama-c-ptr` in `4`, from `core/primitives/ptr.h` with the memory model Typed+Cast |
+| proved | **984 of 988 goals** (99.60%), by `frama-c-ptr` in `4`, from `core/primitives/ptr.h` with the memory model Typed+Cast |
 | left | 4: **4 of its own**, below |
 | at other machine models | at 11 others in `11`: no goal is left that x86-64 proves |
 | conditions covered | 42 of 42 |
@@ -1217,12 +1218,12 @@ Its own that are left:
   or down, and the padding between;
 - of `ptr_offset`, `ptr_retreat` and `ptr_elem`, where the result points. The caller
   sees to it that this is in the same object or one past its end;
-- of `ptr_span`, how many bytes lie between two pointers into one object;
-- of `ptr_in_range` and `ptr_range_in_range`, the answer, by addresses.
+- of `ptr_diff` and `ptr_span`, how many bytes lie between two pointers into one object,
+  each of which may be one past its end;
+- of `ptr_is_aligned`, `ptr_in_range` and `ptr_range_in_range`, the answer, by addresses.
 
-**They do not say** that a size rounded up is a multiple, and the nearest one; what
-`ptr_diff` gives; nor what `ptr_is_aligned` answers of a pointer that is not NULL. CBMC
-checks the three.
+**They do not say** that a size rounded up is a multiple, and the nearest one. CBMC
+checks it.
 
 **CBMC** checks each function for every input, with pointers into an object of any
 size below 2^56 bytes. It reports every negative `ptr_diff` as an overflow, which C
@@ -1302,7 +1303,7 @@ struct of three bytes.
 |  |  |
 |:--|:--|
 | 27 functions | `mem_align`, `mem_align_to`, `mem_alloc`, `mem_alloc_array_checked`, `mem_compare`, `mem_copy`, `mem_copy_bytes`, `mem_equal`, `mem_equal_bytes`, `mem_free`, `mem_get_alignment`, `mem_is_aligned`, `mem_is_all`, `mem_is_power_of_two`, `mem_is_zero`, `mem_is_zero_bytes`, `mem_move`, `mem_move_bytes`, `mem_regions_overlap`, `mem_secure_zero`, `mem_secure_zero_bytes`, `mem_set`, `mem_set_bytes`, `mem_swap`, `mem_swap_buf`, `mem_zero`, `mem_zero_bytes` |
-| proved | **2105 of 2134 goals** (98.64%), by `frama-c-memory` in `4`, from `core/memory.h` with the memory model Typed+Cast |
+| proved | **2108 of 2137 goals** (98.64%), by `frama-c-memory` in `4`, from `core/memory.h` with the memory model Typed+Cast |
 | left | 29: **17 of its own**, below, 8 of `slice.h`'s, 4 of `ptr.h`'s |
 | at other machine models | at 11 others in `11`: no goal is left that x86-64 proves |
 | conditions covered | 130 of 130 |
@@ -1353,7 +1354,7 @@ functions with a size, and have no contract of their own.
 |  |  |
 |:--|:--|
 | 22 functions | `arena_alloc`, `arena_alloc_aligned`, `arena_alloc_aligned_zero`, `arena_alloc_zero`, `arena_as_bytes`, `arena_as_cbytes`, `arena_buffer_bytes`, `arena_buffer_cbytes`, `arena_capacity`, `arena_free_bytes`, `arena_free_cbytes`, `arena_init`, `arena_is_empty`, `arena_is_full`, `arena_mark`, `arena_remaining`, `arena_reset`, `arena_reset_secure`, `arena_reset_to`, `arena_try_alloc`, `arena_try_alloc_aligned`, `arena_used` |
-| proved | **2862 of 2893 goals** (98.93%), by `frama-c-arena` in `4`, from `core/arena.h` with the memory model Typed+Cast |
+| proved | **2865 of 2896 goals** (98.93%), by `frama-c-arena` in `4`, from `core/arena.h` with the memory model Typed+Cast |
 | left | 31: **2 of its own**, below, 17 of `memory.h`'s, 8 of `slice.h`'s, 4 of `ptr.h`'s |
 | at other machine models | at 11 others in `11`: no goal is left that x86-64 proves |
 | conditions covered | 64 of 66; `callsite_cover` |
@@ -1379,10 +1380,10 @@ Its own that are left:
 - of every allocation that works, where its block lies, and that it may be written; of
   one that does not, that it gives NULL, or `false`, and leaves the offset;
 - that the zeroing ones leave zeros, two parts of which are left (the table above);
-- that `arena_reset_to` goes back to a mark, and takes none that lies ahead.
+- that `arena_reset_to` goes back to a mark, and takes none that lies ahead;
+- where the free bytes start, and how many there are.
 
-**They do not say** that a block is aligned, nor where `arena_free_bytes` starts. CBMC
-checks both.
+**They do not say** that a block is aligned. CBMC checks it.
 
 **CBMC** checks the 23 functions, `arena_stats` among them, for any arena that the invariant
 allows, with its buffer at any address modulo 16.
@@ -1397,7 +1398,7 @@ The invariant rules them out, and WP proves it; the code asks all the same (MCDC
 |  |  |
 |:--|:--|
 | 21 functions | `pool_alloc`, `pool_alloc_zero`, `pool_as_bytes`, `pool_as_cbytes`, `pool_capacity`, `pool_get`, `pool_get_const`, `pool_init`, `pool_is_empty`, `pool_is_full`, `pool_memory_reserved`, `pool_memory_used`, `pool_object_size`, `pool_remaining`, `pool_reserved_bytes`, `pool_reserved_cbytes`, `pool_reset`, `pool_reset_secure`, `pool_try_alloc`, `pool_try_alloc_zero`, `pool_used` |
-| proved | **3384 of 3415 goals** (99.09%), by `frama-c-pool` in `4`, from `core/pool.h` with the memory model Typed+Cast |
+| proved | **3426 of 3457 goals** (99.10%), by `frama-c-pool` in `4`, from `core/pool.h` with the memory model Typed+Cast |
 | left | 31: none of its own, 17 of `memory.h`'s, 8 of `slice.h`'s, 4 of `ptr.h`'s, 2 of `arena.h`'s |
 | at other machine models | at 11 others in `11`: 1 left that x86-64 proves, `pool_init_ensures_part4` |
 | conditions covered | 76 of 76 |
@@ -1415,14 +1416,14 @@ The invariant rules them out, and WP proves it; the code asks all the same (MCDC
 - that an allocation gives the next slot, which may be written, all of it, and zeroed
   where the name says so; or NULL when none is left, and then as many are in use as
   before;
-- that `pool_get` gives the slot at an index that is in use, and NULL for any other;
+- that `pool_get` and `pool_get_const` give the slot at an index that is in use, and NULL
+  for any other;
+- how many bytes are in use and in all, and that the four views of bytes are those;
 - that a reset takes every slot back, and keeps the region;
 - of `pool_init`, that it makes an empty pool of as many slots as asked; or that it
   refuses, and then leaves the pool as it was, and the arena's offset.
 
-**They do not say** when `pool_init` refuses, which slot `pool_get_const` gives, nor what
-`pool_memory_used`, `pool_memory_reserved` and the four views of bytes give. CBMC checks
-each.
+**They do not say** when `pool_init` refuses. CBMC checks it.
 
 **CBMC** checks the 21 functions: `pool_init` for sizes of up to 512 bytes and counts of up
 to 32, and for either above `CANON_ARENA_MAX_SIZE`; the others for any pool of up to 32
@@ -1435,7 +1436,7 @@ slots.
 |  |  |
 |:--|:--|
 | 12 functions | `lifetime_assert_valid`, `region_assert_borrow_valid`, `region_assert_open`, `region_attach_arena`, `region_begin`, `region_end`, `region_has_parent`, `region_hook_count`, `region_id`, `region_is_open`, `region_register`, `region_set_parent` |
-| proved | **3045 of 3079 goals** (98.90%), by `frama-c-region` in `4`, from `core/region.h` with the memory model Typed+Cast, `-wp-variant-with-terminates` |
+| proved | **3048 of 3082 goals** (98.90%), by `frama-c-region` in `4`, from `core/region.h` with the memory model Typed+Cast, `-wp-variant-with-terminates` |
 | left | 34: **3 of its own**, below, 17 of `memory.h`'s, 8 of `slice.h`'s, 4 of `ptr.h`'s, 2 of `arena.h`'s |
 | at other machine models | at 11 others in `11`: no goal is left that x86-64 proves |
 | conditions covered | 24 of 24 |
@@ -1582,7 +1583,7 @@ for it reads each where `is_ok` says so.
 |  |  |
 |:--|:--|
 | 24 functions | `borrowed_bytes_empty`, `borrowed_bytes_eq`, `borrowed_bytes_from`, `borrowed_bytes_from_cbytes`, `borrowed_bytes_from_lifetime`, `borrowed_bytes_get`, `borrowed_bytes_is_valid`, `borrowed_bytes_len`, `borrowed_bytes_slice`, `borrowed_ptr_eq`, `borrowed_ptr_from`, `borrowed_ptr_from_lifetime`, `borrowed_ptr_get`, `borrowed_ptr_is_valid`, `borrowed_ptr_null`, `borrowed_str_empty`, `borrowed_str_eq`, `borrowed_str_from`, `borrowed_str_from_cstr`, `borrowed_str_from_lifetime`, `borrowed_str_get`, `borrowed_str_is_valid`, `borrowed_str_len`, `borrowed_str_slice` |
-| proved | **1609 of 1621 goals** (99.26%), by `frama-c-borrow` in `5`, from `semantics/borrow.h` with the memory model Typed+Cast |
+| proved | **1614 of 1626 goals** (99.26%), by `frama-c-borrow` in `5`, from `semantics/borrow.h` with the memory model Typed+Cast |
 | left | 12: **4 of its own**, below, 8 of `slice.h`'s |
 | at other machine models | at Cortex-M4 in `10` and at MSP430X's, of 16 bits, in `10`: no goal is left that x86-64 proves |
 | conditions covered | 36 of 38; `typed_cover` |
@@ -1598,9 +1599,9 @@ Its own that are left:
 
 <!-- trace.py: end -->
 
-**Its contracts say** what each borrow views and which label it carries, that NULL gives an
-empty view, and that two borrows are equal if and only if their bytes are. **They do not
-say** what `borrowed_str_slice` cuts, only that the label goes with it. CBMC checks that.
+**Its contracts say** what each borrow views and which label it carries, a cut of another
+among them, that NULL gives an empty view, and that two borrows are equal if and only if
+their bytes are.
 
 `DEFINE_BORROWED_SLICE`'s nine functions have their contracts in the macro; `7`'s family
 `borrow` proves them, at `i32`.
@@ -1649,10 +1650,10 @@ succeeds (VERIFY-017).
 |  |  |
 |:--|:--|
 | 37 functions | `vec_T_alloc`, `vec_T_append_array`, `vec_T_arena_alloc`, `vec_T_at`, `vec_T_capacity`, `vec_T_clear`, `vec_T_data`, `vec_T_empty`, `vec_T_extend`, `vec_T_fill`, `vec_T_first`, `vec_T_free`, `vec_T_get`, `vec_T_get_option`, `vec_T_get_unchecked`, `vec_T_init`, `vec_T_insert`, `vec_T_is_empty`, `vec_T_is_full`, `vec_T_iter_init`, `vec_T_iter_next`, `vec_T_last`, `vec_T_len`, `vec_T_lifetime_close_`, `vec_T_lifetime_open_`, `vec_T_pop`, `vec_T_pop_option`, `vec_T_push`, `vec_T_push_unchecked`, `vec_T_remaining`, `vec_T_remove`, `vec_T_remove_option`, `vec_T_set`, `vec_T_slice_get`, `vec_T_slice_init`, `vec_T_swap`, `vec_T_try_push` |
-| proved | **5042 of 5133 goals** (98.23%), by `frama-c-vec` in `6`, from `vmacros/vdrivers/vec_verify.h` with the memory model Typed+Cast |
+| proved | **5050 of 5141 goals** (98.23%), by `frama-c-vec` in `6`, from `vmacros/vdrivers/vec_verify.h` with the memory model Typed+Cast |
 | left | 91: **48 of its own**, below, 17 of `memory.h`'s, 8 of `slice.h`'s, 6 of `option.h`'s, 6 of `result.h`'s, 4 of `ptr.h`'s, 2 of `arena.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
-| conditions covered | 158 of 160; `callsite_cover` |
+| conditions covered | 160 of 162; `callsite_cover` |
 | checked by CBMC | 7 functions |
 | in Eva's programs | `vec` |
 | smoke tests that fail | 21 |
@@ -1682,9 +1683,6 @@ annotations stand in the macro and are taken out of this unit: `7`'s family `vec
 proves it all. `7` proves the same functions at a struct (`vec_struct`), and the three views of
 `DEFINE_VEC_SLICE` (`vec_slice`).
 
-**They do not admit** `slice_init(v, 0, 0)` of a vector without a buffer, for the function adds 0 to NULL
-there, which C leaves undefined (VERIFY-018, F2, open).
-
 **CBMC** checks the six functions in which goals are left, and `as_bytes`.
 
 ### `data/vec/vec_range.h`
@@ -1694,7 +1692,7 @@ there, which C leaves undefined (VERIFY-018, F2, open).
 |  |  |
 |:--|:--|
 | one function | `vec_T_extend_from_range` |
-| proved | **4600 of 4643 goals** (99.07%), by `frama-c-vec-range` in `6`, from `vmacros/vdrivers/vec_range_verify.h` with the memory model Typed+Cast, `-CC` |
+| proved | **4603 of 4646 goals** (99.07%), by `frama-c-vec-range` in `6`, from `vmacros/vdrivers/vec_range_verify.h` with the memory model Typed+Cast, `-CC` |
 | left | 43: none of its own, 17 of `memory.h`'s, 8 of `slice.h`'s, 6 of `result.h`'s, 6 of `range.h`'s, 4 of `ptr.h`'s, 2 of `arena.h`'s |
 | at other machine models | at Cortex-M4 in `10`: 1 left that x86-64 proves, `vec_int_extend_from_range_loop_invariant_5_preserved_part3`; `vec_int_extend_from_range_loop_invariant_5_preserved_part4` in one run and not in the next |
 | conditions covered | 38 of 42 |
@@ -1719,7 +1717,7 @@ length hold after a refusal.
 |  |  |
 |:--|:--|
 | 2 functions | `vec_T_to_stringbuf`, `vec_T_to_stringbuf_cb` |
-| proved | **4678 of 4723 goals** (99.05%), by `frama-c-vec-fmt` in `6`, from `vmacros/vdrivers/vec_fmt_verify.h` with the memory model Typed+Cast, `-CC` |
+| proved | **4686 of 4731 goals** (99.05%), by `frama-c-vec-fmt` in `6`, from `vmacros/vdrivers/vec_fmt_verify.h` with the memory model Typed+Cast, `-CC` |
 | left | 45: **4 of its own**, below, 17 of `memory.h`'s, 8 of `slice.h`'s, 6 of `result.h`'s, 4 of `ptr.h`'s, 4 of `borrow.h`'s, 2 of `arena.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 26 of 26 |
@@ -1777,7 +1775,7 @@ say what a queue is: first in, first out. `7`'s family `queue` proves them from 
 |  |  |
 |:--|:--|
 | 14 functions | `stack_T_capacity`, `stack_T_clear`, `stack_T_init`, `stack_T_is_empty`, `stack_T_is_full`, `stack_T_len`, `stack_T_peek`, `stack_T_peek_option`, `stack_T_pop`, `stack_T_pop_option`, `stack_T_push`, `stack_T_push_unchecked`, `stack_T_remaining`, `stack_T_try_push` |
-| proved | **5292 of 5359 goals** (98.75%), by `frama-c-stack` in `6`, from `vmacros/vdrivers/stack_verify.h` with the memory model Typed+Cast, `-CC` |
+| proved | **5300 of 5367 goals** (98.75%), by `frama-c-stack` in `6`, from `vmacros/vdrivers/stack_verify.h` with the memory model Typed+Cast, `-CC` |
 | left | 67: none of its own, 24 of `vec.h`'s, 17 of `memory.h`'s, 8 of `slice.h`'s, 6 of `option.h`'s, 6 of `result.h`'s, 4 of `ptr.h`'s, 2 of `arena.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 5 of 6 |
@@ -1797,7 +1795,7 @@ popped first, and a refused call changes nothing.
 |  |  |
 |:--|:--|
 | 32 functions | `bitset_and`, `bitset_as_borrowed_bytes`, `bitset_as_bytes`, `bitset_as_cbytes`, `bitset_assign`, `bitset_capacity`, `bitset_clear`, `bitset_clear_all`, `bitset_clear_padding`, `bitset_close`, `bitset_count`, `bitset_find_first`, `bitset_find_first_option`, `bitset_find_last`, `bitset_find_last_option`, `bitset_find_next`, `bitset_find_next_option`, `bitset_init`, `bitset_is_disjoint`, `bitset_is_empty`, `bitset_is_full`, `bitset_lifetime_close_`, `bitset_lifetime_open_`, `bitset_mask_of`, `bitset_not`, `bitset_or`, `bitset_set`, `bitset_set_all`, `bitset_test`, `bitset_toggle`, `bitset_word_of`, `bitset_xor` |
-| proved | **4314 of 4387 goals** (98.34%), by `frama-c-bitset` in `6`, from `vmacros/vdrivers/bitset_verify.h` with the memory model Typed+Cast |
+| proved | **4322 of 4395 goals** (98.34%), by `frama-c-bitset` in `6`, from `vmacros/vdrivers/bitset_verify.h` with the memory model Typed+Cast |
 | left | 73: **22 of its own**, below, 17 of `memory.h`'s, 12 of `bits.h`'s, 8 of `slice.h`'s, 6 of `option.h`'s, 4 of `ptr.h`'s, 4 of `borrow.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 144 of 144; `callsite_cover` |
@@ -1873,7 +1871,7 @@ bytes, as it says: for a type with padding two equal values can differ there.
 |  |  |
 |:--|:--|
 | 29 functions | `stringbuf_append`, `stringbuf_append_bytes`, `stringbuf_append_char`, `stringbuf_append_fmt`, `stringbuf_append_fmt_va`, `stringbuf_append_n`, `stringbuf_append_str`, `stringbuf_as_borrowed_bytes`, `stringbuf_as_borrowed_str`, `stringbuf_as_bytes`, `stringbuf_as_cbytes`, `stringbuf_as_str`, `stringbuf_buffer_as_borrowed_bytes`, `stringbuf_buffer_bytes`, `stringbuf_buffer_cbytes`, `stringbuf_capacity`, `stringbuf_clear`, `stringbuf_close`, `stringbuf_init_arena`, `stringbuf_init_buffer`, `stringbuf_is_arena_backed`, `stringbuf_is_empty`, `stringbuf_is_full`, `stringbuf_len`, `stringbuf_lifetime_close_`, `stringbuf_lifetime_open_`, `stringbuf_remaining`, `stringbuf_str`, `stringbuf_truncate` |
-| proved | **4226 of 4261 goals** (99.18%), by `frama-c-stringbuf` in `6`, from `data/stringbuf.h` with the memory model Typed+Cast |
+| proved | **4234 of 4269 goals** (99.18%), by `frama-c-stringbuf` in `6`, from `data/stringbuf.h` with the memory model Typed+Cast |
 | left | 35: none of its own, 17 of `memory.h`'s, 8 of `slice.h`'s, 4 of `ptr.h`'s, 4 of `borrow.h`'s, 2 of `arena.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 136 of 138 |
@@ -1931,7 +1929,7 @@ contract, and the values one after the other are not stated as a whole.
 |  |  |
 |:--|:--|
 | 24 functions | `pq_as_bytes`, `pq_as_cbytes`, `pq_capacity`, `pq_cmp_`, `pq_heapify`, `pq_init`, `pq_is_empty`, `pq_is_full`, `pq_left_child_`, `pq_len`, `pq_parent_`, `pq_peek`, `pq_peek_raw`, `pq_pop`, `pq_pop_raw`, `pq_push`, `pq_push_result`, `pq_remaining`, `pq_remove_at`, `pq_remove_at_result`, `pq_right_child_`, `pq_sift_down_`, `pq_sift_up_`, `pq_swap_` |
-| proved | **4210 of 4246 goals** (99.15%), by `frama-c-priority-queue` in `6`, from `vmacros/vdrivers/priority_queue_verify.h` with the memory model Typed+Cast |
+| proved | **4213 of 4249 goals** (99.15%), by `frama-c-priority-queue` in `6`, from `vmacros/vdrivers/priority_queue_verify.h` with the memory model Typed+Cast |
 | left | 36: **1 of its own**, below, 17 of `memory.h`'s, 8 of `slice.h`'s, 6 of `result.h`'s, 4 of `ptr.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 77 of 78; `typed_cover` |
@@ -2096,7 +2094,7 @@ bodies of macros, through drivers that use the macro and add no contract
 to `6` proves from contracts of its own, or the macro's functions that no other
 job proves; `vec_slice`, `pq` and `queue` run WP on the functions they name alone. The
 others below `queue` hold no function of the library's: `callers`,
-`hashmap_callers` and `pq_callers` are 32 that use it; `data_lemmas`,
+`hashmap_callers` and `pq_callers` are 36 that use it; `data_lemmas`,
 `hashmap_facts` and `pq_facts` are what the proofs of the queue, of the hash map
 and of the priority queue's callers stand on; and the rest belongs to `algo/`'s
 proofs and `util/`'s. The names left unproved are in `vmacros/vdrivers/cc_pins/`.
@@ -2106,14 +2104,14 @@ proofs and `util/`'s. The names left unproved are in `vmacros/vdrivers/cc_pins/`
 | slice | `DEFINE_SLICE`'s 14 | 730/738 | at `i32`, with slice.h's own 27 |
 | result | 17 | 207/213 | `CANON_RESULT(int, VErr)`'s |
 | option | 16 | 222/228 | `CANON_OPTION(int)`'s |
-| borrow | `DEFINE_BORROWED_SLICE`'s 9 | 1953/1965 | at `i32`, with borrow.h's own 24 |
-| vec | 37 | 5091/5158 | `DEFINE_VEC(int)`'s, `fill`'s loop with its annotations |
+| borrow | `DEFINE_BORROWED_SLICE`'s 9 | 1958/1970 | at `i32`, with borrow.h's own 24 |
+| vec | 37 | 5099/5166 | `DEFINE_VEC(int)`'s, `fill`'s loop with its annotations |
 | deque | 24 | 1838/1850 | `DEFINE_DEQUE`'s at `int` |
-| vec_struct | 37 | 5089/5156 | the vector and Option at a struct of 16 bytes (VERIFY-037, VERIFY-038) |
+| vec_struct | 37 | 5097/5164 | the vector and Option at a struct of 16 bytes (VERIFY-037, VERIFY-038) |
 | vec_slice | 3 | 83/84 | `DEFINE_VEC_SLICE`'s views at `int` (VERIFY-369) |
 | pq | 17 | 238/246 | `DEFINE_PRIORITY_QUEUE`'s typed functions at `int` (VERIFY-369), which pass the queue's order on (VERIFY-427) |
 | queue | 14 | 180/180 | `DEFINE_QUEUE`'s at `int`: first in, first out, from the deque's contracts (VERIFY-413) |
-| callers | 23 | 338/338 | what a caller can prove from the contracts alone: five go on after a call that a full container refused (VERIFY-407), seventeen with what a call gave them (VERIFY-413), and one asks two joined bitsets for a bit of each (VERIFY-422) |
+| callers | 27 | 400/400 | what a caller can prove from the contracts alone: five go on after a call that a full container refused (VERIFY-407), seventeen with what a call gave them (VERIFY-413), one asks two joined bitsets for a bit of each (VERIFY-422), and four go by what VERIFY-435 added |
 | data_lemmas | none | 52/54 | every lemma that `data/`'s families use, and the hash map's; and that two claims false on purpose are not proved (VERIFY-413, VERIFY-414) |
 | hashmap_facts | 5 | 85/85 | what the hash map's lemmas take as axioms, each by a loop, in functions that nothing calls (VERIFY-414) |
 | hashmap_facts_lemmas | none | 4/4 | the three lemmas that `hashmap_facts` uses, in its driver (VERIFY-414) |

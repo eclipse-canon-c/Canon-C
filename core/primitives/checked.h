@@ -59,10 +59,10 @@
  * functions (builtins cannot be modeled by WP). Division and modulo
  * have no builtin path and are verified directly under all builds.
  *
- * Verification status (as of v1.3.x baseline):
- *   - Overflow-detecting ops: see docs/verification.md, checked.h section
- *   - Division/modulo ops: 100% automatic discharge expected — no nonlinear
- *     reasoning required; only zero check and the single ISIZE_MIN/-1 guard
+ * Verification status: WP proves every goal, of the overflow-detecting
+ * functions' portable code and of the divisions (docs/verification.md). The
+ * builtins' code, which WP does not read, CBMC checks, and the portable code
+ * with it (tools/cbmc/checked.c).
  *
  * Note that VERIFY-001 (compiler intrinsic path scope deviation) applies
  * only to add/sub/mul. Division and modulo have no builtin path and are

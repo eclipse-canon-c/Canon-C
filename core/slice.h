@@ -54,10 +54,10 @@
  *
  * Type invariants are encoded as named ACSL predicates (`bytes_invariant`,
  * `cbytes_invariant`, `str_invariant`) and validity predicates with `{L}`
- * labels (`bytes_valid`, `cbytes_valid`, `str_valid`). These are the lemmas
- * WP uses to discharge the four `!ptr` defensive branches in bytes_slice,
- * bytes_skip, str_slice, and str_skip as unreachable — closing the gap
- * documented in MCDC-002 (docs/deviations.md).
+ * labels (`bytes_valid`, `cbytes_valid`, `str_valid`). A function asks for
+ * its slice's invariant and gives it of each slice that it returns. A slice of
+ * NULL has the length 0, and is a view of nothing however it is cut: that is
+ * an input like another, and no defect (MCDC-002, retired).
  *
  * Equality functions (bytes_equal, str_equal, str_starts_with, str_ends_with)
  * say when their answer is true: when the bytes are the same, by the
@@ -65,24 +65,24 @@
  * contract of memcmp says (VERIFY-396; VERIFY-007 had left it to testing).
  *
  * Macro-generated functions (DEFINE_SLICE(T) — slice_T_from, slice_T_at,
- * slice_T_first, etc.) are NOT WP-verified in this baseline. The C
- * preprocessor strips ACSL annotation comments inside #define bodies
- * before macro expansion, so contracts cannot be carried into the
- * generated code through the macro. The contract comments inside the
- * macro body are retained as human-readable documentation; they will
- * convert to real ACSL the day a separate slice_verify.h instantiates
- * DEFINE_SLICE(i32) for analysis. Until then, slice_T_* functions are
- * validated by testing and fuzzing only. See VERIFY-007 for the full
- * scope statement.
+ * slice_T_first, etc.) carry their contracts in the macro's body. A
+ * preprocessor run as Frama-C runs it by default (-C) strips comments from
+ * the body before it expands the macro, and WP then sees no contract on
+ * them (VERIFY-007). Under -CC GCC keeps them, and WP proves the functions
+ * so: at i32, which vmacros/vdrivers/slice_cc_experiment.h makes, and at
+ * the element types of the units that make their own (VERIFY-025,
+ * VERIFY-052). test/core/slice_test.c calls them too. The note at
+ * DEFINE_SLICE, below, says what a program that proves its own code with
+ * them has to do.
  *
  * When Frama-C is running, `__FRAMAC__` is defined automatically. slice.h
  * uses this transitively through contract.h, where the contract handler
  * body is replaced by a non-terminating loop to hide stdio from WP while
  * preserving the `ensures \false` / `exits \false` contract.
  *
- * Verification status (as of v1.3.x baseline):
+ * Verification status:
  *   - bytes_t / cbytes_t / str_t functions: WP-verified, see verification.md
- *   - DEFINE_SLICE(T) macro: documentation only, see VERIFY-007
+ *   - DEFINE_SLICE(T)'s functions: WP-verified under -CC, as above
  *
  * Performance:
  * ────────────────────────────────────────────────────────────────────────────

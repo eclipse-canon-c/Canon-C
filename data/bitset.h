@@ -1110,9 +1110,9 @@ static inline void bitset_not(borrowed(Bitset*) bs) {
    bitset_count cannot claim `\result <= capacity`. bits_popcount is
    specified at range strength only (0 <= \result <= 64, by a written
    decision in bits.h), so the best available is
-   `\result <= 64 * word_count`. bitset_is_full delegates to count and is
-   therefore capped too -- it gets a frame and nothing more. Not a gap in
-   bitset; an inherited limit, same class as the find_* minimality cap.
+   `\result <= 64 * word_count`. bitset_is_full delegates to count, and says
+   nothing of its answer; find_first and find_last do not say that theirs is
+   the first and the last. CBMC checks all four exactly (VERIFY-431).
    ──────────────────────────────────────────────────────────────────────────── */
 
 /*@ requires bs == \null || other == \null || bitset_mut(bs);

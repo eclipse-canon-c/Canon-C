@@ -731,8 +731,8 @@ jobs:
   #
   # PINNED at phase B's runs 2 and 3 (VERIFY-060), with
   # VERIFY-376's 12 goals, VERIFY-390's 4 and VERIFY-396's 38 more: at x86_64 with char
-  # unsigned, 2864 / 2893, the two goals proved; at AArch64 with char signed,
-  # 2862 / 2893, both unproved. The verdict step prints MATCH or MISS for the
+  # unsigned, 2867 / 2896, the two goals proved; at AArch64 with char signed,
+  # 2865 / 2896, both unproved. The verdict step prints MATCH or MISS for the
   # line and for the two goals, and exits 0 only if both match. A red run
   # means the two goals no longer follow char: read the log and record it.
   # -------------------------------------------------------------------------
@@ -747,8 +747,8 @@ jobs:
       fail-fast: false
       matrix:
         control:
-          - { name: x86_64_unsigned_char, frama_c_model: x86_64, file: "",                                             char: unsigned, proved: "2864 / 2893", two: proved }
-          - { name: aarch64_signed_char,  frama_c_model: "",     file: tools/machdeps/machdep_aarch64_linux_gnu.yaml, char: signed,   proved: "2862 / 2893", two: unproved }
+          - { name: x86_64_unsigned_char, frama_c_model: x86_64, file: "",                                             char: unsigned, proved: "2867 / 2896", two: proved }
+          - { name: aarch64_signed_char,  frama_c_model: "",     file: tools/machdeps/machdep_aarch64_linux_gnu.yaml, char: signed,   proved: "2865 / 2896", two: unproved }
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup

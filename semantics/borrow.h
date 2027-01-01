@@ -181,9 +181,9 @@
  * header never dereferences it (it is a debug tag), so to the specs it is
  * inert data — stored and propagated, never read through.
  *
- * DEFINE_BORROWED_SLICE is deliberately outside the verified surface —
- * macro-family disposition tracked in docs/vmacros.md alongside
- * DEFINE_SLICE (documented + tested, not WP-verified).
+ * DEFINE_BORROWED_SLICE's functions carry their contracts in the macro's
+ * body, as DEFINE_SLICE's do: WP proves them under -CC, which keeps comments
+ * there (vmacros/vdrivers/borrow_cc_experiment.h; docs/vmacros.md).
  *
  * See docs/deviations.md VERIFY-016 for the goal inventory and residuals.
  *
@@ -769,6 +769,15 @@ static inline bool borrowed_str_eq(borrowed_str a, borrowed_str b)
 /*@ requires ok_b: str_valid(b.str);
     assigns \nothing;
     ensures source_inherited: \result.source == b.source;
+    behavior returns_empty:
+        assumes b.str.ptr == \null || start >= b.str.len || end <= start;
+        ensures empty: \result.str.ptr == \null && \result.str.len == 0;
+    behavior returns_sub:
+        assumes b.str.ptr != \null && start < b.str.len && start < end;
+        ensures sub_ptr: \result.str.ptr == b.str.ptr + start;
+        ensures sub_len: \result.str.len == \min(end, b.str.len) - start;
+    complete behaviors;
+    disjoint behaviors;
 */
 static inline borrowed_str borrowed_str_slice(borrowed_str b,
                                                usize start, usize end)

@@ -23,7 +23,8 @@
  * callee what its contract gives as a result; the frame that a behavior states
  * for itself it does not take, only that of the whole function. So the headers
  * say it as a result, `unchanged`, and these prove that a caller can use it.
- * The other eighteen follow them (VERIFY-408, VERIFY-413, VERIFY-422). */
+ * The other twenty-two follow them (VERIFY-408, VERIFY-413, VERIFY-422,
+ * VERIFY-432). */
 #ifndef CANON_VDRIVER_CALLERS_VERIFY_H
 #define CANON_VDRIVER_CALLERS_VERIFY_H
 
@@ -290,6 +291,42 @@ static inline bool use_bitset_or(Bitset* b, u64* w, Bitset* c, u64* x) {
     bitset_set(c, 70u);
     bitset_or(b, c);
     return bitset_test(b, 3u) && bitset_test(b, 70u);
+}
+
+/*@ requires \valid_read(a + (0 .. n - 1)) && 0 < n < 1000;
+    assigns  \nothing;
+    ensures  whole: \result == n;
+ */
+static inline usize use_distance(const u8* a, usize n) {
+    return ptr_span(ptr_offset_const(a, n), a);      /* from one past the end */
+}
+
+/*@ requires pool_invariant(p) && p->used > 1;
+    assigns  \nothing;
+    ensures  second: \result == \true;
+ */
+static inline bool use_pool_view(Pool* p) {
+    const bytes_t used = pool_as_bytes(p);
+    return pool_get_const(p, 1u) == (const void*)(used.ptr + pool_object_size(p));
+}
+
+/*@ requires \valid_read(t + (0 .. 3));
+    assigns  \nothing;
+    ensures  second: \result == t[1];
+ */
+static inline char use_borrowed_cut(const char* t) {
+    const borrowed_str whole = borrowed_str_from(str_from(t, 4u), NULL);
+    const borrowed_str part  = borrowed_str_slice(whole, 1u, 3u);
+    return borrowed_str_get(&part).ptr[0];
+}
+
+/*@ assigns \nothing;
+    ensures nothing: \result == \true;
+ */
+static inline bool use_no_vec(void) {
+    vec_int v = vec_int_empty();
+    const vec_int_slice s = vec_int_slice_init(&v, 0u, 0u);
+    return s.items == NULL && s.len == 0u;
 }
 
 #endif /* CANON_VDRIVER_CALLERS_VERIFY_H */

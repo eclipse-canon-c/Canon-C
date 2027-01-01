@@ -871,6 +871,11 @@ static void test_slice_init_sub_range(void)
     EXPECT(*vec_int_slice_get(&s, 1) == 20);
     s = vec_int_slice_init(&v, 2, 2);          /* of no items, and yet at a place */
     EXPECT(s.len == 0 && s.items == &buf[2]);
+    v = vec_int_empty();                       /* without a buffer there is no place */
+    s = vec_int_slice_init(&v, 0, 0);
+    EXPECT(s.len == 0 && s.items == NULL);
+    s = vec_int_slice_init(NULL, 0, 0);        /* nor in no vector */
+    EXPECT(s.len == 0 && s.items == NULL);
 }
 
 static void test_slice_invalid_range_returns_empty(void)
@@ -1367,7 +1372,7 @@ static void vec_suppress_unused_option_fns(void)
 /* A wrong use of each function that asks, by its message. */
 static void test_contracts_fire(void)
 {
-    static int           buf[1];
+    static int           buf[2];      /* the vector has one of them */
     static vec_int       v;
     static vec_int       none;
     static vec_int_slice s;

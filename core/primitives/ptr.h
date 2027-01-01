@@ -70,8 +70,8 @@
  * specification - they prove the formula but not all mathematical
  * consequences. This mirrors the bits.h pattern (VERIFY-004) where WP's
  * integer theory cannot reason across bitwise operations and pointer-
- * integer round-trips. Full correctness is verified by testing, fuzzing,
- * and MC/DC coverage. See docs/deviations.md entry VERIFY-006 for details.
+ * integer round-trips. CBMC checks the exact results (tools/cbmc/ptr.c), and
+ * the tests do. See VERIFY-006 in docs/deviations.md.
  *
  * Compile-time invariant: static_require asserts CANON_USIZE_MAX equals
  * SIZE_MAX at compile time. Every overflow check in this file depends on
@@ -614,6 +614,7 @@ static inline void* ptr_align_down(void* p, usize align) {
         ensures \result == \false;
     behavior nonnull:
         assumes p != \null;
+        ensures \result <==> (((usize)(uintptr_t)p & (align - 1)) == 0);
     complete behaviors;
     disjoint behaviors;
  */
@@ -885,10 +886,11 @@ static inline void* ptr_retreat(void* p, usize n) {
  * @sa ptr_span(), ptr_offset()
  */
 /*@
-    requires \valid_read((char*)to);
-    requires \valid_read((char*)from);
+    requires to != \null && from != \null;
+    requires in_object: \object_pointer((char*)to) && \object_pointer((char*)from);
     requires \base_addr((char*)to) == \base_addr((char*)from);
     assigns  \nothing;
+    ensures  \result == (char*)to - (char*)from;
  */
 static inline isize ptr_diff(const void* to, const void* from) {
     require_msg(to   != NULL, "ptr_diff: 'to' is NULL");
@@ -923,8 +925,8 @@ static inline isize ptr_diff(const void* to, const void* from) {
  * @sa ptr_diff(), ptr_in_range()
  */
 /*@
-    requires \valid_read((char*)to);
-    requires \valid_read((char*)from);
+    requires to != \null && from != \null;
+    requires in_object: \object_pointer((char*)to) && \object_pointer((char*)from);
     requires \base_addr((char*)to) == \base_addr((char*)from);
     requires (char*)to >= (char*)from;
     assigns  \nothing;

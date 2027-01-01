@@ -54,10 +54,8 @@
  *       memory_failures.h). Covered.
  *   All other conditions in the measured set are driven to both outcomes.
  *
- * KNOWN EXCLUSION: slice_init on an items==NULL vec with [0,0) is pedantic
- * UB (NULL + 0; finding F2 in vec_verify.h) and is NOT exercised until the
- * upstream guard fix lands. The `!v` and range-check legs of slice_init's
- * condition are covered through other inputs.
+ * slice_init asks for the buffer too since VERIFY-435: of a vec without one,
+ * [0,0) was NULL + 0, which C leaves undefined (finding F2 in vec_verify.h).
  *
  * Facade coverage: this TU also instantiates DEFINE_SLICE(int) +
  * DEFINE_VEC_SLICE(int) so vec.h's three view functions (as_slice /
@@ -258,7 +256,8 @@ int main(void)
         s = vec_int_slice_init(&t, 0, 999);  g_usink = s.len;  /* end>len   */
         s = vec_int_slice_init(&t, 1, 3);    g_usink = s.len;  /* ok, sub   */
         g_sink = *vec_int_slice_get(&s, 0);        /* raw, precond ok */
-        /* F2 exclusion: no slice_init(&e, 0, 0) until upstream guard fix. */
+        t = vec_int_empty();
+        s = vec_int_slice_init(&t, 0, 0);    g_usink = s.len;  /* !v->items */
     }
 
     /* ── heap / arena constructors ─────────────────────────────────────── */

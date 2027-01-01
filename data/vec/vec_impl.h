@@ -1763,7 +1763,8 @@ linkage bool fn(borrowed(IterType*) it, borrowed(type*) out) { \
  *
  * @post result.items points into v's buffer at &v->items[start]
  * @post result.len == end - start
- * @post Returns empty slice (items=NULL, len=0) on invalid range
+ * @post Returns empty slice (items=NULL, len=0) on invalid range, and of a
+ *       vec without a buffer
  *
  * @note Invalidated by any modification to v.
  * @note Does not copy data — O(1) regardless of slice size.
@@ -1774,20 +1775,19 @@ linkage bool fn(borrowed(IterType*) it, borrowed(type*) out) { \
  */
 #define IMPL_VEC_SLICE_INIT(linkage, SliceType, fn, VecType, type) \
 /*@ requires v == \null || (\valid_read(v) && v->len <= v->capacity && v->capacity <= CANON_VEC_MAX_CAPACITY / sizeof(*v->items) && (v->items == \null <==> v->capacity == 0) && (v->capacity > 0 ==> \valid_read(v->items + (0 .. v->capacity - 1)))); \
-    requires (v != \null && v->items == \null) ==> !(start == 0 && end == 0);    \
     assigns \nothing;                                                            \
     behavior invalid:                                                            \
-    assumes v == \null || start > end || (v != \null && end > v->len);           \
+    assumes v == \null || v->items == \null || start > end || end > v->len;      \
     ensures \result.items == \null && \result.len == 0;                          \
     behavior ok:                                                                 \
-    assumes v != \null && start <= end && end <= v->len;                         \
+    assumes v != \null && v->items != \null && start <= end && end <= v->len;    \
     ensures \result.items == v->items + start;                                   \
     ensures \result.len == end - start;                                          \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage SliceType fn(borrowed(VecType*) v, usize start, usize end) { \
     SliceType s = CANON_ZERO_INIT_; \
-    if (!v || start > end || end > v->len) { return s; } \
+    if (!v || !v->items || start > end || end > v->len) { return s; } \
     s.items = &v->items[start]; \
     s.len   = end - start; \
     return s; \

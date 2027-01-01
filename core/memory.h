@@ -102,9 +102,9 @@
  * inherited residuals from checked.h, ptr.h, and slice.h propagate
  * unchanged — composable verification's central claim.
  *
- * Macro instantiations (mem_alloc_array, mem_alloc_type, mem_zero_type, etc.)
- * are documented but not directly WP-verified — see VERIFY-007 (slice.h
- * DEFINE_SLICE precedent) for the macro verification rationale.
+ * The macros (mem_alloc_array, mem_alloc_type, mem_zero_type, etc.) have no
+ * contract of their own: each expands to an expression, and ACSL has contracts
+ * for functions alone. What they call has one.
  *
  * @sa core/primitives/ptr.h     — pointer arithmetic and alignment
  * @sa core/primitives/checked.h — overflow-detecting arithmetic
@@ -1233,13 +1233,13 @@ static inline void mem_secure_zero_bytes(bytes_t b) {
  *
  * Caller must free with mem_free().
  *
- * Verification scope: per the slice.h precedent (VERIFY-007 macros),
- * this macro is documented but not directly WP-verified. Its body is
- * Type-independent except for sizeof(Type), and its correctness is a
- * transitive consequence of mem_alloc_array_checked's verified
- * behavior plus C's sizeof semantics. Validated by testing on a
- * representative type (i32) and through the overflow test cases
- * in memory_test.c.
+ * Verification scope: a macro that expands to an expression has no
+ * contract of its own. Its body is Type-independent except for
+ * sizeof(Type), and its correctness is a consequence of
+ * mem_alloc_array_checked's contract, which WP proves, and of C's sizeof:
+ * the proof of a program that uses it reads both there. Tested at a
+ * representative type (i32), and with counts that overflow, in
+ * memory_test.c.
  *
  * Spec (transitively verified through mem_alloc_array_checked):
  *   - sizeof(Type) > 0  (always true for valid types)

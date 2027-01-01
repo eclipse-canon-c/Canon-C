@@ -114,7 +114,7 @@ jobs:
           # address; WP does not implement \dangling, so the two goals at its
           # call for str_equal's no_dangling_a and no_dangling_b are added,
           # unproved. Before: 2777 / 2796 and 19.
-          - { family: borrow, driver: borrow_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: frama-c-borrow, proved: "1953 / 1965", unproved: 12  }
+          - { family: borrow, driver: borrow_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: frama-c-borrow, proved: "1958 / 1970", unproved: 12  }
           # vec: +20 at VERIFY-033/034 (arena_alloc{,_aligned} frame clauses,
           # 2 clauses x 2 functions x 5 split parts; CC #13 measured 5394/5586,
           # 192 unproved, roll-call unchanged). Ratcheted by VERIFY-034 addendum.
@@ -203,7 +203,7 @@ jobs:
           # VERIFY-376 predicted pins: vec and vec_struct +12 each, what
           # mem_copy's and mem_swap's contracts say of the bytes, all proved.
           # Before: vec 5554 / 5623, vec_struct 5552 / 5621.
-          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "5091 / 5158", unproved: 67  }
+          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "5099 / 5166", unproved: 67  }
           - { family: deque, driver: deque_cc_experiment.h,  model: "Typed",      budget: 300, driver_job: frama-c-deque,  proved: "1838 / 1850", unproved: 12  }
           # vec_struct: VERIFY-037/038 — vec and option at a struct type (Rec).
           # First pinned as a prediction (38404b9); measured at CC #27; ratcheted
@@ -216,7 +216,7 @@ jobs:
           # 5488 / 5581 and 93.
           # VERIFY-062: as cc-vec's, run 2's line (5542 / 5611 before).
           # VERIFY-173: as cc-vec's, +2 (5550 / 5619 before).
-          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "5089 / 5156", unproved: 67  }
+          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "5097 / 5164", unproved: 67  }
           # vec_slice and pq: VERIFY-369 ('72, '73), predicted from VERIFY-360's
           # probe: DEFINE_VEC_SLICE's three views and DEFINE_PRIORITY_QUEUE's 17
           # typed functions, at int. WP runs on those functions alone (fct,
@@ -253,7 +253,7 @@ jobs:
           # (VERIFY-407, as VERIFY-405 measured); seventeen each ask one thing
           # that a reader takes for granted (VERIFY-413, as VERIFY-408 did), and
           # the eighteenth joins two bitsets (VERIFY-422, as VERIFY-417 did).
-          - { family: callers, driver: callers_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "338 / 338", unproved: 0, fct: "caller_stack,caller_vec,caller_deque,caller_queue,caller_pool,use_stack,use_queue,use_deque,use_vec,use_array,use_priority_queue,use_bitset,use_bitset_or,use_text,use_pool,use_arena,use_set,use_is_zero,use_copy_bytes,use_slice,use_str,use_range,use_checked" }
+          - { family: callers, driver: callers_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "400 / 400", unproved: 0, fct: "caller_stack,caller_vec,caller_deque,caller_queue,caller_pool,use_stack,use_queue,use_deque,use_vec,use_array,use_priority_queue,use_bitset,use_bitset_or,use_text,use_pool,use_arena,use_set,use_is_zero,use_copy_bytes,use_slice,use_str,use_range,use_checked,use_distance,use_pool_view,use_borrowed_cut,use_no_vec" }
           # algo/'s nine modules (VERIFY-374), a driver each, *_verify.h: the
           # generic functions, 21 in all, and the 19 typed ones their macros
           # make, at int; for any callback that writes nothing (compare.h) and

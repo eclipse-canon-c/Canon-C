@@ -265,9 +265,9 @@ typedef struct {
      __FRAMAC__ block at the top of this header) the stdio surface
      contributes zero residuals, so diag.h adds no new residual class to
      the project ledger.
-   - Inherited: the contract.h handler pair only (typed_cast_ prefix,
-     definition-presence under CANON_NO_REQUIRE) — the smallest inherited
-     surface of any residual-carrying header.
+   - Inherited: none since VERIFY-039's G14, which closed the contract.h
+     handler pair (typed_cast_ prefix, definition-presence under
+     CANON_NO_REQUIRE). Every goal of this header's unit is proved.
    - The overflow clamp in diag_push carries a named dead-code assert
      (dead_by_invariant_clamp), PROVED — the cross-stream half of
      MCDC-009 outcome 1. MCDC-009 outcome 2 (diag_render's n<0 skip) is

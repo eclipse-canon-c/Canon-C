@@ -59,7 +59,7 @@ vmacros/coverage/result_cover.c                   6         6  -
 vmacros/coverage/smallvec_cover.c               100       100  -
 vmacros/coverage/stack_cover.c                    5         6  VERIFY-049
 vmacros/coverage/typed_cover.c                   74        74  -
-vmacros/coverage/vec_cover.c                    158       160  MCDC-010
+vmacros/coverage/vec_cover.c                    160       162  MCDC-010
 vmacros/coverage/vec_fmt_cover.c                 26        26  -
 vmacros/coverage/vec_range_cover.c               38        42  MCDC-017
 vmacros/vdrivers/result_verify.h                 22        22  -

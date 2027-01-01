@@ -638,7 +638,7 @@ data/vec/vec.h               vec_u32_remove                                 7   
 data/vec/vec.h               vec_u32_remove_option                          2         11
 data/vec/vec.h               vec_u32_set                                    3         10
 data/vec/vec.h               vec_u32_slice_get                              1          2
-data/vec/vec.h               vec_u32_slice_init                             4         14
+data/vec/vec.h               vec_u32_slice_init                             5         16
 data/vec/vec.h               vec_u32_swap                                   3         10
 data/vec/vec.h               vec_u32_try_push                               4         15
 data/vec/vec_fmt.h           vec_u32_to_stringbuf                           8         36

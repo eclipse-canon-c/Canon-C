@@ -14,14 +14,18 @@ each day until then is in [`traceability-notes.md`](traceability-notes.md).
 
 | record | day | what | predictions held |
 |:--|:--|:--|--:|
-| VERIFY-434 | 2027-01-01 | A Second Checker for `saturating.h`, `semantics/` and `data/`, and K-Induction Where Its Default Decides Nothing, All Measured First | — |
-| VERIFY-433 | 2027-01-01 | What Is Proved at x86-64 Alone, Asked at Other Models Too: `algo/`, `util/` and the Macros' Functions at the Cortex-M4, and `saturating.h` at Twelve | — |
-| VERIFY-432 | 2027-01-01 | What Twelve Functions Answer, in Contracts That WP Can Prove, Measured First; and a Pointer One Past the End | — |
-| VERIFY-431 | 2027-01-01 | Nine Answers That No Contract States, Checked by CBMC | — |
-| VERIFY-430 | 2027-01-01 | The Verification Page Says What Holds Today | — |
-| VERIFY-429 | 2027-01-01 | What Checks Each Header, in a Table That a Script Makes; the History on a Page of Its Own; and the Other Pages Read Again | — |
-| VERIFY-428 | 2027-01-01 | One Swap for Elements of Any Size, through 64 Bytes of Stack | — |
-| VERIFY-427 | 2027-01-01 | No Element Comes before a Priority Queue's Front: Its Order, in Its Header, for Any Comparator | — |
+| VERIFY-438 | 2027-01-01 | That a Rounded Size Is a Multiple, and a Block Aligned: Contracts That Say So, and Their Masks in Coq, Measured First; and False Statements That No Prover May Prove | — |
+| VERIFY-437 | 2027-01-01 | Held: What Is Proved at the Cortex-M4 and at Twelve Models More, and What a Second Checker Finds above `core/` | — |
+| VERIFY-436 | 2027-01-01 | Nine Red Jobs of the Last Push: a Shell Line That Followed One Include, an Old Number, a Label That E-ACSL Misreads, and a Solver That Is Slow by Chance | — |
+| VERIFY-435 | 2027-01-01 | What Twelve Functions Answer, in Their Headers; a Vector without a Buffer, Cut at 0; and What the Headers Said of Their Own Proofs | — |
+| VERIFY-434 | 2027-01-01 | A Second Checker for `saturating.h`, `semantics/` and `data/`, and K-Induction Where Its Default Decides Nothing, All Measured First | 2 of 7 |
+| VERIFY-433 | 2027-01-01 | What Is Proved at x86-64 Alone, Asked at Other Models Too: `algo/`, `util/` and the Macros' Functions at the Cortex-M4, and `saturating.h` at Twelve | 2 of 5 |
+| VERIFY-432 | 2027-01-01 | What Twelve Functions Answer, in Contracts That WP Can Prove, Measured First; and a Pointer One Past the End | 4 of 6 |
+| VERIFY-431 | 2027-01-01 | Nine Answers That No Contract States, Checked by CBMC | 2 of 3 |
+| VERIFY-430 | 2027-01-01 | The Verification Page Says What Holds Today | 2 of 3 |
+| VERIFY-429 | 2027-01-01 | What Checks Each Header, in a Table That a Script Makes; the History on a Page of Its Own; and the Other Pages Read Again | 2 of 3 |
+| VERIFY-428 | 2027-01-01 | One Swap for Elements of Any Size, through 64 Bytes of Stack | 5 of 8 |
+| VERIFY-427 | 2027-01-01 | No Element Comes before a Priority Queue's Front: Its Order, in Its Header, for Any Comparator | 5 of 8 |
 | VERIFY-426 | 2027-01-01 | The Two Changes to Come, Measured Together: One Swap for Elements of Any Size, and the Priority Queue's Unit Whole | 5 of 6 |
 | VERIFY-425 | 2027-01-01 | How Much Stack a Call Needs, Measured for Every Function; and That None Calls Itself | 3 of 3 |
 | VERIFY-424 | 2027-01-01 | The Priority Queue's Order with the Swap That It Has Had All Along; and a Faster Swap for the Sorts and reverse, Measured before They Change | 8 of 8 |

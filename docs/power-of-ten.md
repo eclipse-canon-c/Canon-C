@@ -161,8 +161,8 @@ The rule asks for two assertions a function on average, free of side
 effects, each with a recovery when it fails.
 
 - **Contracts**: `core/`, `semantics/` and `data/` carry 616 ACSL contracts,
-  with 882 `requires` and 1920 `ensures` clauses, between four and five a
-  contract, and 116 loop invariants (VERIFY-428); `algo/`, since VERIFY-370,
+  with 881 `requires` and 1936 `ensures` clauses, between four and five a
+  contract, and 116 loop invariants (VERIFY-435); `algo/`, since VERIFY-370,
   43, with 139, 92 and 98. WP
   proves them, `core/`'s to `data/`'s in its 28 units and `algo/`'s in the
   families of `7`, but for the goals their pins name; CBMC and CPAchecker check

@@ -74,11 +74,11 @@
  *   Zero cost in release builds.
  *
  * Formal verification: every public function carries an ACSL contract
- * suitable for Frama-C WP under the Typed+Cast memory model. See
- * docs/verification.md (VERIFY-009) for the residual category analysis
- * and docs/deviations.md for the manually-discharged goals (including
- * the OWN-002 no-cycle property, which is runtime-validated rather than
- * formally proved — see test/core/arena_test.c).
+ * that WP proves under the Typed+Cast memory model. See docs/verification.md
+ * for what is proved and what is left, and VERIFY-009 in docs/deviations.md
+ * for why what is left holds. That a reset never brings back a lifetime ID
+ * that the arena has had (OWN-002) is of a build with CANON_LIFETIME_DEBUG,
+ * which WP does not read: CBMC runs it, and test/core/arena_test.c tests it.
  *
  * @sa arena_alloc(), arena_alloc_aligned(), arena_mark(), arena_reset_to()
  * @sa core/primitives/lifetime.h — canonical home of region_id_t and lifetime_t
@@ -818,6 +818,7 @@ static inline cbytes_t arena_buffer_cbytes(const Arena* arena) {
   ensures arena->offset >= arena->capacity ==>
       (\result.ptr == \null && \result.len == 0);
   ensures arena->offset < arena->capacity ==>
+      \result.ptr == arena->buffer + arena->offset &&
       \result.len == arena->capacity - arena->offset;
 */
 static inline bytes_t arena_free_bytes(Arena* arena) {
@@ -833,6 +834,7 @@ static inline bytes_t arena_free_bytes(Arena* arena) {
   ensures arena->offset >= arena->capacity ==>
       (\result.ptr == \null && \result.len == 0);
   ensures arena->offset < arena->capacity ==>
+      \result.ptr == arena->buffer + arena->offset &&
       \result.len == arena->capacity - arena->offset;
 */
 static inline cbytes_t arena_free_cbytes(const Arena* arena) {
@@ -845,11 +847,11 @@ static inline cbytes_t arena_free_cbytes(const Arena* arena) {
 /* ============================================================================
    Typed allocation macros
 
-   DOCUMENTED, NOT WP-VERIFIED — the C preprocessor strips ACSL annotations
-   from macro bodies before expansion, so these macros follow the same
-   disposition as memory.h's mem_alloc_type family (see VERIFY-008 and the
-   DEFINE_SLICE precedent in VERIFY-007): documented here, validated by unit
-   tests in test/core/arena_test.c, expanded and exercised at call sites.
+   No contract of their own: each expands to an expression, and ACSL has
+   contracts for functions alone. What they call has one, arena_alloc and the
+   rest, and a proof of a caller reads the expression as it stands there. So
+   for memory.h's mem_alloc_type family too. test/core/arena_test.c tests
+   them.
 
    Overflow guard on the array variants
    ─────────────────────────────────────────────────────────────────────────
