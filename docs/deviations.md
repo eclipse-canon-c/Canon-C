@@ -90128,6 +90128,7 @@ them all.
 | **ID**         | VERIFY-438 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-427 to VERIFY-434 and with VERIFY-435, VERIFY-436, VERIFY-437; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: A1 and A3 to A8 MATCH; A2, A9 and A10 MISS. CLOSED: seven of ten ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-434's push, a3790228; the tree with VERIFY-435 to VERIFY-437. |
 | **Scope**      | `tools/probes/change/`: a diff and eighteen cases. `tools/coq/masks.py` and a job of `12`. Nothing of the library. |
 | **Category**   | A measurement, as VERIFY-432 was of what VERIFY-435 makes. |
@@ -90208,3 +90209,31 @@ and print the text of what stays.
 
 The change in the headers, with the eight scripts in `12`; `aligned` for the
 pool's slots; and the false statements as a check of every push.
+
+### Scored (2027-01-01)
+
+The push is sixteen commits, 7fd422f0 the last. It started all twenty-three
+workflows, by the last commit alone: 873 jobs. Eighty-one were red: eighty
+proof jobs in `4`, `6`, `7`, `9`, `10`, `11` and `13`, for the same two goals,
+and E-ACSL's in `14`. VERIFY-439 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** 87 of 93, the six. |
+| A2 | **MISS.** `mask-memory` 73 of 75, the two. `mask-pool` 71 of 72: the three provers together do not find `pool_init_ensures_part4`, which CVC5 alone finds in 107 seconds. |
+| A3 | **MATCH.** 528 of 530, the two. |
+| A4 | **MATCH.** 87 of 93, 73 of 75, 530 of 530 and 71 of 72. |
+| A5 | **MATCH.** 113 smoke tests, none failed. |
+| A6 | **MATCH.** None of the seven by any of the three, at either width. |
+| A7 | **MATCH.** All eight, `mem_get_alignment`'s two among them, at the three models: 24 scripts of 24, each in under a second. |
+| A8 | **MATCH.** In 39 of 39. |
+| A9 | **MISS.** None of the twenty by any prover, in 400 seconds or in 200. |
+| A10 | **MISS.** With VERIFY-435's X1. |
+
+Seven of ten. WP can say that a block is aligned, and Coq proves what the
+provers cannot. Beside the scores, one thing that this record says is not so:
+that `align_up` by `align_down` gives the same machine code. At `-Os`, where
+the one is not put into the other, a caller needs 16 to 32 bytes more of stack.
+So VERIFY-440 leaves `align_up` its own mask, and Coq two goals more.
+
+**Closed.**
