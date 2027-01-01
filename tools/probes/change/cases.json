@@ -1114,5 +1114,183 @@
     "count": {"callers": {"file": "vmacros/vdrivers/callers_verify.h", "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG", "fct": "caller_stack,caller_vec,caller_deque,caller_queue,caller_pool,use_stack,use_queue,use_deque,use_vec,use_array,use_priority_queue,use_bitset,use_bitset_or,use_text,use_pool,use_arena,use_set,use_is_zero,use_copy_bytes,use_slice,use_str,use_range,use_checked,use_distance,use_pool_view,use_borrowed_cut,use_no_vec"}},
     "base": [],
     "changed": ["@count"]
+  },
+  "mask-ptr": {
+    "record": "VERIFY-438",
+    "what": "ptr.h's alignment functions: what they give as multiples, align_up by align_down; the masks' own goals are left, six in three functions, which 12 gives to Coq",
+    "diff": "mask",
+    "unit": "frama-c-ptr",
+    "base": ["is_aligned", "align_down", "align_up", "align_padding", "ptr_align_up", "ptr_align_down", "ptr_is_aligned", "ptr_align_padding"],
+    "changed": ["is_aligned", "align_down", "align_up", "align_padding", "ptr_align_up", "ptr_align_down", "ptr_is_aligned", "ptr_align_padding"]
+  },
+  "mask-memory": {
+    "record": "VERIFY-438",
+    "what": "the sizes that mem_align and mem_align_to give, and what is aligned, from ptr.h's contracts",
+    "diff": "mask",
+    "unit": "frama-c-memory",
+    "base": ["mem_align", "mem_align_to", "mem_is_aligned", "mem_get_alignment"],
+    "changed": ["mem_align", "mem_align_to", "mem_is_aligned", "mem_get_alignment"]
+  },
+  "mask-arena": {
+    "record": "VERIFY-438",
+    "what": "that a block of the arena's lies at a multiple of its alignment, and when a block fits",
+    "diff": "mask",
+    "unit": "frama-c-arena",
+    "base": ["arena_alloc", "arena_alloc_aligned", "arena_alloc_zero", "arena_alloc_aligned_zero", "arena_try_alloc", "arena_try_alloc_aligned"],
+    "changed": ["arena_alloc", "arena_alloc_aligned", "arena_alloc_zero", "arena_alloc_aligned_zero", "arena_try_alloc", "arena_try_alloc_aligned"]
+  },
+  "mask-pool": {
+    "record": "VERIFY-438",
+    "what": "pool_init, which rounds its objects' size with mem_align",
+    "diff": "mask",
+    "unit": "frama-c-pool",
+    "base": ["pool_init"],
+    "changed": ["pool_init"]
+  },
+  "mask-false": {
+    "record": "VERIFY-438",
+    "what": "statements that are false, of a mask and of a rest by any size: none is to be proved",
+    "diff": "mask",
+    "unit": "frama-c-ptr",
+    "file": "vmacros/vdrivers/masks_false.h",
+    "base": [],
+    "changed": ["@false_down", "@false_low", "@false_pad", "@false_strict", "@false_rest", "@false_whole", "@false_itself"]
+  },
+  "mask-ptr-m4": {
+    "record": "VERIFY-438",
+    "what": "the same at the Cortex-M4",
+    "diff": "mask",
+    "unit": "frama-c-ptr",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["is_aligned", "align_down", "align_up", "align_padding", "ptr_align_up", "ptr_align_down", "ptr_is_aligned", "ptr_align_padding"]
+  },
+  "mask-memory-m4": {
+    "record": "VERIFY-438",
+    "what": "the same at the Cortex-M4",
+    "diff": "mask",
+    "unit": "frama-c-memory",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["mem_align", "mem_align_to", "mem_is_aligned", "mem_get_alignment"]
+  },
+  "mask-arena-m4": {
+    "record": "VERIFY-438",
+    "what": "the same at the Cortex-M4",
+    "diff": "mask",
+    "unit": "frama-c-arena",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["arena_alloc", "arena_alloc_aligned", "arena_alloc_zero", "arena_alloc_aligned_zero", "arena_try_alloc", "arena_try_alloc_aligned"]
+  },
+  "mask-pool-m4": {
+    "record": "VERIFY-438",
+    "what": "the same at the Cortex-M4",
+    "diff": "mask",
+    "unit": "frama-c-pool",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["pool_init"]
+  },
+  "mask-false-m4": {
+    "record": "VERIFY-438",
+    "what": "the false statements at the Cortex-M4's width",
+    "diff": "mask",
+    "unit": "frama-c-ptr",
+    "file": "vmacros/vdrivers/masks_false.h",
+    "machdep": "cortex_m4",
+    "base": [],
+    "changed": ["@false_down", "@false_low", "@false_pad", "@false_strict", "@false_rest", "@false_whole", "@false_itself"]
+  },
+  "mask-ptr-smoke": {
+    "record": "VERIFY-438",
+    "what": "their smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "mask",
+    "unit": "frama-c-ptr",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["is_aligned", "align_down", "align_up", "align_padding", "ptr_align_up", "ptr_align_down", "ptr_is_aligned", "ptr_align_padding"]
+  },
+  "mask-memory-smoke": {
+    "record": "VERIFY-438",
+    "what": "their smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "mask",
+    "unit": "frama-c-memory",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["mem_align", "mem_align_to", "mem_is_aligned", "mem_get_alignment"]
+  },
+  "mask-arena-smoke": {
+    "record": "VERIFY-438",
+    "what": "their smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "mask",
+    "unit": "frama-c-arena",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["arena_alloc", "arena_alloc_aligned", "arena_alloc_zero", "arena_alloc_aligned_zero", "arena_try_alloc", "arena_try_alloc_aligned"]
+  },
+  "m4-filter": {
+    "record": "VERIFY-438",
+    "what": "filter's copied element, which the Cortex-M4 alone leaves: each prover alone, for 400 s, with the goals' text",
+    "diff": "",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/filter_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I algo -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "options": ["-wp-timeout", "400"],
+    "base": [],
+    "changed": ["algo_filter"]
+  },
+  "m4-unique": {
+    "record": "VERIFY-438",
+    "what": "unique's, which the Cortex-M4 alone leaves: each prover alone, for 400 s, with the goals' text",
+    "diff": "",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/unique_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I algo -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "options": ["-wp-timeout", "400"],
+    "base": [],
+    "changed": ["algo_unique"]
+  },
+  "m4-reverse": {
+    "record": "VERIFY-438",
+    "what": "reverse's two, which the Cortex-M4 alone leaves: each prover alone, for 400 s, with the goals' text",
+    "diff": "",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/reverse_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I algo -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "options": ["-wp-timeout", "400"],
+    "base": [],
+    "changed": ["algo_reverse"]
+  },
+  "m4-fill": {
+    "record": "VERIFY-438",
+    "what": "the loop that fills a vector of structs, which the Cortex-M4 alone leaves: each prover alone, for 200 s, with the goals' text",
+    "diff": "",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_struct_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I algo -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "options": ["-wp-timeout", "200"],
+    "base": [],
+    "changed": ["vec_Rec_fill"]
+  },
+  "mask-count": {
+    "record": "VERIFY-438",
+    "what": "how many goals each proof job has, now and with the change",
+    "diff": "mask",
+    "unit": "frama-c-ptr",
+    "base": [],
+    "changed": ["@count"],
+    "count": {}
   }
 }

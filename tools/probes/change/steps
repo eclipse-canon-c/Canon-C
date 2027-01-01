@@ -34,6 +34,10 @@
 # VERIFY-427 makes the queue's order, VERIFY-428 the swap.
 # VERIFY-432: what twelve functions of ptr.h, arena.h, pool.h, borrow.h and the
 # vector answer, which their contracts do not say; nineteen cases.
-alone says-ptr says-arena says-pool says-borrow says-vec says-vec-macro says-vec-struct
-says-callers says-ptr-m4 says-arena-m4 says-pool-m4 says-borrow-m4 says-vec-m4 says-ptr-smoke
-says-arena-smoke says-pool-smoke says-borrow-smoke says-vec-smoke says-count
+# VERIFY-435 makes them, and its callers stay, in 7's family callers.
+# VERIFY-438: the alignment functions' contracts in multiples, with false
+# statements beside them that no prover may prove; and the twenty goals that the
+# Cortex-M4 alone leaves, for longer; eighteen cases.
+alone mask-ptr mask-memory mask-arena mask-pool mask-false mask-ptr-m4 mask-memory-m4
+mask-arena-m4 mask-pool-m4 mask-false-m4 mask-ptr-smoke mask-memory-smoke mask-arena-smoke
+m4-filter m4-unique m4-reverse m4-fill mask-count

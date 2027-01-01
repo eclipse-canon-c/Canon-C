@@ -126,3 +126,13 @@ hold, where an arena's free bytes start, what a cut of a borrowed string is, wha
 pointer one past the end, which their comments allow. And a vector without a
 buffer cut at 0, which added 0 to NULL (VERIFY-018, F2). Four callers go by them,
 each of which today's contracts leave without a proof.
+
+Run 14, VERIFY-438: `ptr.h`'s alignment functions say what they give as a formula
+of masks, which no prover relates to multiples. The change says it in multiples,
+so that a caller can use it, `mem_align` and the arena's two allocations first; and
+only three functions speak of a mask still. Their six goals, and two of
+`mem_get_alignment`'s, `12` gives to Coq (`tools/coq/masks.py`). `masks_false.h`
+states seven false things of masks and rests, each with its counterexample: a
+prover that proves one cannot be believed on the others. And the twenty goals that
+`7` leaves at the Cortex-M4 alone (VERIFY-437) are asked of each prover by itself,
+for 400 seconds, or 200 for the loop's sixteen, with the text of those that stay.

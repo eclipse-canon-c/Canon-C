@@ -15,6 +15,7 @@ stay pinned there.
 |---|---|
 | `session/interactive/<goal>.v` | The twelve proofs. Each file is the script WP writes for its goal, byte for byte, with the proof after WP's `intros` line. WP names each file after its goal without the `typed_` prefix. |
 | `replay.sh` | The check. It compiles each script as Why3 runs Coq, and checks that the proof rests only on names declared in its own script (`Print Assumptions`). It then runs `frama-c-bits`'s command with Coq added, in WP's batch mode, at x86_64 and the nine machine models of `proofs-machdeps.yml`, each on a copy of the session. Each model must give 100 / 100, every goal of the nine functions that have the twelve, with Coq credited with twelve. |
+| `masks.py` | The alignment masks of `core/primitives/ptr.h` and `core/memory.h`, eight goals, measured (VERIFY-438): that `n & ~(align - 1)` is the multiple of `align` below `n`, and what follows, for any power of two. It gives Coq the proofs in a copy of the tree with the change that `tools/probes/change/mask.diff` holds, at three models, and prints each script as WP leaves it. |
 | `phase_a.sh` | Phase A's tool. It writes the twelve scripts as WP gives them, without proofs, and prints the sources of Why3's Coq library. |
 
 **Versions.** Coq 8.18.0 and Why3 1.7.2's Coq library (opam package

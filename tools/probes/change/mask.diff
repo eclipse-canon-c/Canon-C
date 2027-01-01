@@ -1,0 +1,332 @@
+--- a/core/arena.h
++++ b/core/arena.h
+@@ -155,20 +155,22 @@
+   // (VERIFY-066's probe); the predicate means the same as with the \let.
+   predicate arena_can_fit{L}(Arena *a, integer size, integer alignment) =
+       a->offset <= CANON_USIZE_MAX
+-          - ((((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
+-              & ~(alignment - 1))
+-             - (usize)(uintptr_t)(a->buffer + a->offset)) &&
++          - ((alignment - 1) - ((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
++             % alignment) &&
+       a->offset
+-          + ((((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
+-              & ~(alignment - 1))
+-             - (usize)(uintptr_t)(a->buffer + a->offset))
++          + ((alignment - 1) - ((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
++             % alignment)
+           <= CANON_USIZE_MAX - size &&
+       a->offset
+-          + ((((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
+-              & ~(alignment - 1))
+-             - (usize)(uintptr_t)(a->buffer + a->offset))
++          + ((alignment - 1) - ((usize)(uintptr_t)(a->buffer + a->offset) + alignment - 1)
++             % alignment)
+           + size <= a->capacity;
+
++  // A block that begins `skipped` bytes after `from` lies at a multiple of
++  // alignment: of its address, which is from's and skipped more.
++  predicate arena_block_aligned(u8 *from, integer skipped, integer alignment) =
++      ((usize)(uintptr_t)from + skipped) % alignment == 0;
++
+   predicate mark_in_arena(Arena *a, ArenaMark mark) =
+       arena_invariant(a) &&
+       mark <= a->offset;
+@@ -395,6 +397,8 @@
+     ensures address: (u8*)\result == (u8*)arena->buffer + (arena->offset - size);
+     ensures \valid((u8*)\result + (0 .. size - 1));
+     ensures arena->offset >= \old(arena->offset) + size;
++    ensures aligned: arena_block_aligned(arena->buffer + \old(arena->offset),
++        arena->offset - size - \old(arena->offset), CANON_DEFAULT_ALIGN);
+     ensures arena->offset <= arena->capacity;
+     ensures arena_invariant(arena);
+   behavior does_not_fit:
+@@ -452,6 +456,8 @@
+     ensures address: (u8*)\result == (u8*)arena->buffer + (arena->offset - size);
+     ensures \valid((u8*)\result + (0 .. size - 1));
+     ensures arena->offset >= \old(arena->offset) + size;
++    ensures aligned: arena_block_aligned(arena->buffer + \old(arena->offset),
++        arena->offset - size - \old(arena->offset), alignment);
+     ensures arena->offset <= arena->capacity;
+     ensures arena_invariant(arena);
+   behavior does_not_fit:
+@@ -503,6 +509,8 @@
+   ensures frame_capacity: arena->capacity == \old(arena->capacity);
+   ensures none:  \result == \null ==> arena->offset == \old(arena->offset);
+   ensures taken: \result != \null ==> arena->offset >= \old(arena->offset) + size;
++  ensures aligned: \result != \null ==> arena_block_aligned(arena->buffer + \old(arena->offset),
++        arena->offset - size - \old(arena->offset), CANON_DEFAULT_ALIGN);
+   ensures \result == \null || \valid((u8*)\result + (0 .. size - 1));
+   ensures \result != \null ==>
+       \forall integer i; 0 <= i < size ==> ((u8*)\result)[i] == 0;
+@@ -524,6 +532,8 @@
+   ensures frame_capacity: arena->capacity == \old(arena->capacity);
+   ensures none:  \result == \null ==> arena->offset == \old(arena->offset);
+   ensures taken: \result != \null ==> arena->offset >= \old(arena->offset) + size;
++  ensures aligned: \result != \null ==> arena_block_aligned(arena->buffer + \old(arena->offset),
++        arena->offset - size - \old(arena->offset), alignment);
+   ensures \result == \null || \valid((u8*)\result + (0 .. size - 1));
+   ensures \result != \null ==>
+       \forall integer i; 0 <= i < size ==> ((u8*)\result)[i] == 0;
+@@ -584,6 +594,8 @@
+         (u8*)*out == (u8*)arena->buffer + (arena->offset - size);
+     ensures taken:   *out != \null ==>
+         arena->offset >= \old(arena->offset) + size;
++    ensures aligned: *out != \null ==> arena_block_aligned(arena->buffer + \old(arena->offset),
++        arena->offset - size - \old(arena->offset), CANON_DEFAULT_ALIGN);
+   complete behaviors;
+   disjoint behaviors;
+ */
+@@ -617,6 +629,8 @@
+         (u8*)*out == (u8*)arena->buffer + (arena->offset - size);
+     ensures taken:   *out != \null ==>
+         arena->offset >= \old(arena->offset) + size;
++    ensures aligned: *out != \null ==> arena_block_aligned(arena->buffer + \old(arena->offset),
++        arena->offset - size - \old(arena->offset), alignment);
+   complete behaviors;
+   disjoint behaviors;
+ */
+--- a/core/memory.h
++++ b/core/memory.h
+@@ -143,7 +143,7 @@
+   // casts truncated, and for an alignment above 2^32 the predicate held of
+   // pointers the code reports unaligned (VERIFY-047 W1).
+   predicate is_aligned_addr(void *ptr, integer alignment) =
+-      alignment > 0 && ((uintptr_t)ptr & (uintptr_t)(alignment - 1)) == 0;
++      alignment > 0 && (uintptr_t)ptr % alignment == 0;
+
+   // Bytes-region read validity: either size == 0 (no read needed) or
+   // every byte in [ptr, ptr + size) is readable.
+@@ -365,7 +365,7 @@
+
+   behavior normal:
+     assumes size > 0 && size <= CANON_USIZE_MAX - (CANON_DEFAULT_ALIGN - 1);
+-    ensures \result >= size;
++    ensures size <= \result < size + CANON_DEFAULT_ALIGN;
+     ensures \result % CANON_DEFAULT_ALIGN == 0;
+
+   complete behaviors;
+@@ -402,7 +402,7 @@
+
+   behavior normal:
+     assumes size > 0 && size <= CANON_USIZE_MAX - (alignment - 1);
+-    ensures \result >= size;
++    ensures size <= \result < size + alignment;
+     ensures \result % alignment == 0;
+
+   complete behaviors;
+--- a/core/primitives/ptr.h
++++ b/core/primitives/ptr.h
+@@ -322,7 +322,7 @@
+     requires align > 0;
+     requires (align & (align - 1)) == 0;
+     assigns  \nothing;
+-    ensures  \result <==> ((n & (align - 1)) == 0);
++    ensures  \result <==> (n % align == 0);
+  */
+ static inline bool is_aligned(usize n, usize align) {
+     require_msg(is_power_of_two(align), "is_aligned: align must be a nonzero power of two");
+@@ -330,83 +330,85 @@
+ }
+
+ /**
+- * @brief Round n up to the nearest multiple of align
++ * @brief Round n down to the nearest multiple of align
+  *
+  * @param n     Value to round
+  * @param align Alignment requirement (must be a nonzero power of two)
+  *
+- * @return Smallest multiple of align that is >= n
++ * @return Largest multiple of align that is <= n
+  *
+  * @pre is_power_of_two(align)
+- * @pre n <= CANON_USIZE_MAX - (align - 1) prevents overflow
+  *
+- * @remark Compiles to: (n + align - 1) & ~(align - 1)
+- * @remark align_up(0, a) == 0 for any valid a
++ * @remark Compiles to: n & ~(align - 1)
++ * @remark align_down(0, a) == 0 for any valid a
+  * @remark Idempotent on already-aligned values
++ * @remark Cannot overflow - always produces a value <= n
+  *
+- * @note The ensures clause specifies the formula only. The mathematical
+- *       consequences (result is a multiple of align, result >= n, result
+- *       minus n is less than align) are not provable through WP's integer
+- *       theory across the bitwise AND. Verified by testing and MC/DC
+- *       coverage. See VERIFY-006 in docs/deviations.md.
++ * @note The ensures clause specifies the formula only. See align_up for
++ *       rationale. VERIFY-006 in docs/deviations.md.
+  *
+  * Example:
+  * @code
+- *   align_up(13, 8)        // → 16
+- *   align_up(16, 8)        // → 16
+- *   align_up( 0, 8)        // → 0
++ *   align_down(13, 8)      // → 8
++ *   align_down(16, 8)      // → 16
++ *   align_down( 7, 8)      // → 0
+  * @endcode
+  *
+- * @sa align_down(), align_padding(), ptr_align_up()
++ * @sa align_up(), align_padding(), ptr_align_down()
+  */
+ /*@
+     requires align > 0;
+     requires (align & (align - 1)) == 0;
+-    requires n <= CANON_USIZE_MAX - (align - 1);
+     assigns  \nothing;
+-    ensures  \result == ((n + align - 1) & ~(align - 1));
++    ensures  exact: \result == n - n % align;
++    ensures  multiple: \result % align == 0;
+  */
+-static inline usize align_up(usize n, usize align) {
+-    require_msg(is_power_of_two(align), "align_up: align must be a nonzero power of two");
+-    return (n + align - 1u) & ~(align - 1u);
++static inline usize align_down(usize n, usize align) {
++    require_msg(is_power_of_two(align), "align_down: align must be a nonzero power of two");
++    return n & ~(align - 1u);
+ }
+
+ /**
+- * @brief Round n down to the nearest multiple of align
++ * @brief Round n up to the nearest multiple of align
+  *
+  * @param n     Value to round
+  * @param align Alignment requirement (must be a nonzero power of two)
+  *
+- * @return Largest multiple of align that is <= n
++ * @return Smallest multiple of align that is >= n
+  *
+  * @pre is_power_of_two(align)
++ * @pre n <= CANON_USIZE_MAX - (align - 1) prevents overflow
+  *
+- * @remark Compiles to: n & ~(align - 1)
+- * @remark align_down(0, a) == 0 for any valid a
++ * @remark Compiles to: (n + align - 1) & ~(align - 1)
++ * @remark align_up(0, a) == 0 for any valid a
+  * @remark Idempotent on already-aligned values
+- * @remark Cannot overflow - always produces a value <= n
+  *
+- * @note The ensures clause specifies the formula only. See align_up for
+- *       rationale. VERIFY-006 in docs/deviations.md.
++ * @note The ensures clause specifies the formula only. The mathematical
++ *       consequences (result is a multiple of align, result >= n, result
++ *       minus n is less than align) are not provable through WP's integer
++ *       theory across the bitwise AND. Verified by testing and MC/DC
++ *       coverage. See VERIFY-006 in docs/deviations.md.
+  *
+  * Example:
+  * @code
+- *   align_down(13, 8)      // → 8
+- *   align_down(16, 8)      // → 16
+- *   align_down( 7, 8)      // → 0
++ *   align_up(13, 8)        // → 16
++ *   align_up(16, 8)        // → 16
++ *   align_up( 0, 8)        // → 0
+  * @endcode
+  *
+- * @sa align_up(), align_padding(), ptr_align_down()
++ * @sa align_down(), align_padding(), ptr_align_up()
+  */
+ /*@
+     requires align > 0;
+     requires (align & (align - 1)) == 0;
++    requires n <= CANON_USIZE_MAX - (align - 1);
+     assigns  \nothing;
+-    ensures  \result == (n & ~(align - 1));
++    ensures  nearest: n <= \result < n + align;
++    ensures  multiple: \result % align == 0;
+  */
+-static inline usize align_down(usize n, usize align) {
+-    require_msg(is_power_of_two(align), "align_down: align must be a nonzero power of two");
+-    return n & ~(align - 1u);
++static inline usize align_up(usize n, usize align) {
++    require_msg(is_power_of_two(align), "align_up: align must be a nonzero power of two");
++    return align_down(n + (align - 1u), align);
+ }
+
+ /**
+@@ -442,7 +444,9 @@
+     requires align > 0;
+     requires (align & (align - 1)) == 0;
+     assigns  \nothing;
+-    ensures  \result == ((n + align - 1) & ~(align - 1)) - n;
++    ensures  exact: \result == (align - 1) - (n + align - 1) % align;
++    ensures  least: \result < align;
++    ensures  multiple: (n + \result) % align == 0;
+  */
+ static inline usize align_padding(usize n, usize align) {
+     require_msg(is_power_of_two(align), "align_padding: align must be a nonzero power of two");
+@@ -511,8 +515,8 @@
+         ensures \result == \null;
+     behavior nonnull:
+         assumes p != \null;
+-        ensures  address: (usize)(uintptr_t)\result ==
+-                          (((usize)(uintptr_t)p + align - 1) & ~(align - 1));
++        ensures  nearest: (usize)(uintptr_t)p <= (usize)(uintptr_t)\result < (usize)(uintptr_t)p + align;
++        ensures  multiple: (usize)(uintptr_t)\result % align == 0;
+     complete behaviors;
+     disjoint behaviors;
+  */
+@@ -566,8 +570,8 @@
+         ensures \result == \null;
+     behavior nonnull:
+         assumes p != \null;
+-        ensures  address: (usize)(uintptr_t)\result ==
+-                          ((usize)(uintptr_t)p & ~(align - 1));
++        ensures  exact: (usize)(uintptr_t)\result == (usize)(uintptr_t)p - (usize)(uintptr_t)p % align;
++        ensures  multiple: (usize)(uintptr_t)\result % align == 0;
+     complete behaviors;
+     disjoint behaviors;
+  */
+@@ -614,7 +618,7 @@
+         ensures \result == \false;
+     behavior nonnull:
+         assumes p != \null;
+-        ensures \result <==> (((usize)(uintptr_t)p & (align - 1)) == 0);
++        ensures \result <==> ((usize)(uintptr_t)p % align == 0);
+     complete behaviors;
+     disjoint behaviors;
+  */
+@@ -658,8 +662,8 @@
+         ensures \result < align;
+         // VERIFY-036 F4: the exact value, align_padding's ensures with its
+         // argument substituted; callers need it to relate pad to an address.
+-        ensures exact: \result == (((usize)(uintptr_t)p + align - 1) & ~(align - 1))
+-                                   - (usize)(uintptr_t)p;
++        ensures exact: \result == (align - 1) - ((usize)(uintptr_t)p + align - 1) % align;
++        ensures multiple: ((usize)(uintptr_t)p + \result) % align == 0;
+     complete behaviors;
+     disjoint behaviors;
+  */
+--- /dev/null
++++ b/vmacros/vdrivers/masks_false.h
+@@ -0,0 +1,28 @@
++/* masks_false.h -- statements that are false, of `&`, `~` and `%`, which no
++ * prover may prove (VERIFY-438).
++ *
++ * The contracts of ptr.h's alignment functions come to rest on what the provers
++ * say of a rest by a size that is no number yet. An older Alt-Ergo than CI's,
++ * 2.0.0, proved three of these, false_down, false_low and false_rest. Each has
++ * its counterexample beside it; "check" keeps one from being used for the next.
++ */
++#include "core/primitives/ptr.h"
++
++/*@ check lemma false_down: \forall integer n, a;                   // n = 1, a = 3: 1, and 0
++        0 <= n <= CANON_USIZE_MAX && 0 < a <= CANON_USIZE_MAX ==>
++        (n & (usize)(~(a - 1))) == n - n % a;
++    check lemma false_low: \forall integer n, a;                    // n = 1, a = 3: 0, and 1
++        0 <= n <= CANON_USIZE_MAX && 0 < a <= CANON_USIZE_MAX ==>
++        (n & (usize)(a - 1)) == n % a;
++    check lemma false_pad: \forall integer n, a;                    // n = 2, a = 3: 2 + 2
++        0 <= n <= CANON_USIZE_MAX && 0 < a <= CANON_USIZE_MAX ==>
++        (n + ((usize)(-n) & (usize)(a - 1))) % a == 0;
++    check lemma false_strict: \forall integer n, a;                 // n = 3, a = 4
++        0 <= n <= CANON_USIZE_MAX && 1 < a <= CANON_USIZE_MAX && (a & (a - 1)) == 0 ==>
++        (n & (usize)(a - 1)) < a - 1;
++    check lemma false_rest: \forall integer n, a;                   // n = 3, a = 4
++        0 <= n && 1 < a ==> (n + 1) % a == n % a + 1;
++    check lemma false_whole: \forall integer n, a;                  // n = 4, a = 4
++        0 <= n && 0 < a ==> n % a == n;
++    check lemma false_itself: \false;
++*/
