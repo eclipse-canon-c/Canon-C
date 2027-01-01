@@ -14,7 +14,8 @@
 # VERIFY-422: 36 goals more, 73 left where 72 were (4255 / 4327 before).
 # VERIFY-428 predicts 24 goals more, 73 left where 73 were (4290 / 4363 before).
 # VERIFY-435 predicts 8 goals more, 73 left as before (4314 / 4387).
-proved 4322 / 4395
+# VERIFY-439 predicts 71 left where 73 were (4322 / 4395 before).
+proved 4324 / 4395
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures
@@ -73,8 +74,6 @@ typed_cast_mem_equal_call_memcmp_requires_danglingness_s2
 typed_cast_mem_free_call_free_requires_freeable
 typed_cast_mem_get_alignment_nonnull_ensures_2_part2
 typed_cast_mem_get_alignment_nonnull_ensures_part2
-typed_cast_mem_is_aligned_nonnull_aligned_ensures
-typed_cast_mem_is_aligned_nonnull_unaligned_ensures
 typed_cast_option_usize_and_then_assert_rte_function_pointer
 typed_cast_option_usize_combine_with_assert_rte_function_pointer
 typed_cast_option_usize_eq_assert_rte_function_pointer_part2

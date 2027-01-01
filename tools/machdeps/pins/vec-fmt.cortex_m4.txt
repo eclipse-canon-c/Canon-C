@@ -11,7 +11,8 @@
 # VERIFY-413 predicts 120 goals more, 43 left where 43 were (4536 / 4579 before).
 # VERIFY-428 predicts 24 goals more, 43 left where 43 were (4656 / 4699 before).
 # VERIFY-435 predicts 8 goals more, 43 left as before (4680 / 4723).
-proved 4688 / 4731
+# VERIFY-439 predicts 41 left where 43 were (4688 / 4731 before).
+proved 4690 / 4731
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures
@@ -36,8 +37,6 @@ typed_cast_mem_equal_call_memcmp_requires_danglingness_s2
 typed_cast_mem_free_call_free_requires_freeable
 typed_cast_mem_get_alignment_nonnull_ensures_2_part2
 typed_cast_mem_get_alignment_nonnull_ensures_part2
-typed_cast_mem_is_aligned_nonnull_aligned_ensures
-typed_cast_mem_is_aligned_nonnull_unaligned_ensures
 typed_cast_ptr_align_padding_nonnull_ensures_part2
 typed_cast_result_Bool_Error_and_then_assert_rte_function_pointer
 typed_cast_result_Bool_Error_eq_assert_rte_function_pointer

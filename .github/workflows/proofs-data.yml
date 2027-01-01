@@ -202,8 +202,8 @@ jobs:
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5483 / 5576 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
           # VERIFY-062 measured: +8 goals, all proved (5495 / 5588 before): 5507 / 5600 at run 1 (366832e, vec_init's conditional), 5503 / 5596 at run 2 (ba39dea, its if), held at run 3 (12ee338); enforced from run 4.
           # VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5503 / 5596 before).
-          if [ "${PROVED_COUNT}" != "5050 / 5141" ]; then
-            echo "FAIL: proved-goal summary changed (baseline: 5050 / 5141)."
+          if [ "${PROVED_COUNT}" != "5052 / 5141" ]; then
+            echo "FAIL: proved-goal summary changed (baseline: 5052 / 5141)."
             echo "      The goal surface drifted — reclassify in VERIFY-018,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -219,7 +219,7 @@ jobs:
           # (5429 -> 5467), all 38 prove, and 2 previously-unproved goals
           # flip, so proved moves +40 (5231 -> 5271) and the residual set
           # loses exactly the F4 pair. Ratchet DOWN, per this job's rule.
-          EXPECTED_UNPROVED=91   # VERIFY-399: 93 -> 91, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-040 round 2 predicted: 94 -> 93, held at CI #1375 (round 1 predicted: 95 -> 94; VERIFY-039 G18 predicted: 97 -> 95; G14 to G17 predicted: 112 -> 97; G11 (Bool, Error) predicted: 126 -> 112; G11 option: 152 -> 126; G3 ratchet, CI #1344: 152 as at G2; G2: 158, G1: 161, F4: 177, F3: 181, F5: 183, F1: 184))
+          EXPECTED_UNPROVED=89   # VERIFY-439: 91 -> 89, mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (VERIFY-399: 93 -> 91, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-040 round 2 predicted: 94 -> 93, held at CI #1375 (round 1 predicted: 95 -> 94; VERIFY-039 G18 predicted: 97 -> 95; G14 to G17 predicted: 112 -> 97; G11 (Bool, Error) predicted: 126 -> 112; G11 option: 152 -> 126; G3 ratchet, CI #1344: 152 as at G2; G2: 158, G1: 161, F4: 177, F3: 181, F5: 183, F1: 184)))
           TIMEOUT_COUNT=$(grep -cE "^\[wp\] \[Timeout\]" wp_vec_output.txt || true)
           UNKNOWN_COUNT=$(grep -cE "^\[wp\] \[Unknown\]" wp_vec_output.txt || true)
           FAILED_COUNT=$(grep -cE "^\[wp\] \[(Failed|Failure)\]" wp_vec_output.txt || true)
@@ -304,8 +304,6 @@ jobs:
             "typed_cast_mem_align_normal_ensures_2_part3"
             "typed_cast_mem_align_to_normal_ensures_part3"
             "typed_cast_mem_align_to_normal_ensures_2_part3"
-            "typed_cast_mem_is_aligned_nonnull_aligned_ensures"
-            "typed_cast_mem_is_aligned_nonnull_unaligned_ensures"
             "typed_cast_mem_get_alignment_nonnull_ensures_part2"
             "typed_cast_mem_get_alignment_nonnull_ensures_2_part2"
             "typed_cast_mem_compare_call_memcmp_requires_danglingness_s1"
@@ -991,8 +989,8 @@ jobs:
           eval $(opam env --switch=frama-c)
           # ---- ENFORCED as of VERIFY-020, baseline CI #1259 (95526a9) ----
           ENFORCE=1   # 0 at VERIFY-385's push, which measured bitset_or's new contract
-          EXPECTED_UNPROVED=73   # VERIFY-422: 72 -> 73, which bits and, or and xor leave (VERIFY-399: 74 -> 72, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-040 round 2 predicted: 76 -> 74 (round 1 predicted: 78 -> 76; VERIFY-039 G18 predicted: 80 -> 78; G14 to G17 predicted: 98 -> 80; G13 predicted: 96 -> 98; G11: 122 -> 96; G10: 138 -> 122; G8, CI #1354: 138; entry 3 loop bounds, CI #1353: 139; entry 3 / G6, CI #1352: 149; VERIFY-036 F1 ratchet, CI #1326: 168, was 169)))
-          EXPECTED_PROVED="4322 / 4395"   # VERIFY-435: +8 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (4314 / 4387 before); VERIFY-428: +24 goals, +24 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (4290 / 4363 before); VERIFY-422: +36 goals, +35 proved, which bits and, or and xor leave, as VERIFY-417 measured (4255 / 4327 before); VERIFY-413: +55 goals, +55 proved, what a call that works leaves, as VERIFY-408 measured (4200 / 4272 before); VERIFY-400: +122 goals, +122 proved, what a read-only view's five functions do, three lengths, and what borrowed_str_eq compares, as VERIFY-397 measured (4078 / 4150 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (5063 / 5137 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (5025 / 5099 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (5021 / 5095 before); VERIFY-385 measured: +23 goals, bitset_or clears the padding and says so, all proved; pinned by VERIFY-386 (4998 / 5072 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (4986 / 5060 before), VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4974 / 5048 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +2 goals, ptr.h's two in_object calls, all proved (4972 / 5046 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved (4978 / 5052 before); VERIFY-040 round 2 predicted: bitset_assign returns before its calls when bs or its words are null; its null frame's two parts prove, and nine goals are added, all proved, the guard's check and two parts of each of its four postconditions (round 1 predicted: two assertions on bitset_init's word count added and proved, and its two goals on the count prove: 4967 / 5043; VERIFY-039 G18 predicted: memory.h's two frames prove, no goal added or removed: 4963 / 5041; G14 to G17 predicted: 22 goals removed and 12 added: 4961 / 5041; G13 predicted: two goals added, both unproved: 4953 / 5051; G11: 4953 / 5049; G10: 4920 / 5042; G8, CI #1354: 4898 / 5036; entry 3 loop bounds, CI #1353: 4887 / 5026; entry 3 / G6, CI #1352: 4877 / 5026; G3: 4858 / 5026; F4: 4855 / 5023; F1: 4853 / 5021; VERIFY-023: 4853 / 5022)
+          EXPECTED_UNPROVED=71   # VERIFY-439: 73 -> 71, mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (VERIFY-422: 72 -> 73, which bits and, or and xor leave (VERIFY-399: 74 -> 72, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-040 round 2 predicted: 76 -> 74 (round 1 predicted: 78 -> 76; VERIFY-039 G18 predicted: 80 -> 78; G14 to G17 predicted: 98 -> 80; G13 predicted: 96 -> 98; G11: 122 -> 96; G10: 138 -> 122; G8, CI #1354: 138; entry 3 loop bounds, CI #1353: 139; entry 3 / G6, CI #1352: 149; VERIFY-036 F1 ratchet, CI #1326: 168, was 169))))
+          EXPECTED_PROVED="4324 / 4395"   # VERIFY-439: mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (4322 / 4395 before); VERIFY-435: +8 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (4314 / 4387 before); VERIFY-428: +24 goals, +24 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (4290 / 4363 before); VERIFY-422: +36 goals, +35 proved, which bits and, or and xor leave, as VERIFY-417 measured (4255 / 4327 before); VERIFY-413: +55 goals, +55 proved, what a call that works leaves, as VERIFY-408 measured (4200 / 4272 before); VERIFY-400: +122 goals, +122 proved, what a read-only view's five functions do, three lengths, and what borrowed_str_eq compares, as VERIFY-397 measured (4078 / 4150 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (5063 / 5137 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (5025 / 5099 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (5021 / 5095 before); VERIFY-385 measured: +23 goals, bitset_or clears the padding and says so, all proved; pinned by VERIFY-386 (4998 / 5072 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (4986 / 5060 before), VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4974 / 5048 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +2 goals, ptr.h's two in_object calls, all proved (4972 / 5046 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved (4978 / 5052 before); VERIFY-040 round 2 predicted: bitset_assign returns before its calls when bs or its words are null; its null frame's two parts prove, and nine goals are added, all proved, the guard's check and two parts of each of its four postconditions (round 1 predicted: two assertions on bitset_init's word count added and proved, and its two goals on the count prove: 4967 / 5043; VERIFY-039 G18 predicted: memory.h's two frames prove, no goal added or removed: 4963 / 5041; G14 to G17 predicted: 22 goals removed and 12 added: 4961 / 5041; G13 predicted: two goals added, both unproved: 4953 / 5051; G11: 4953 / 5049; G10: 4920 / 5042; G8, CI #1354: 4898 / 5036; entry 3 loop bounds, CI #1353: 4887 / 5026; entry 3 / G6, CI #1352: 4877 / 5026; G3: 4858 / 5026; F4: 4855 / 5023; F1: 4853 / 5021; VERIFY-023: 4853 / 5022)
           WP_MODEL="Typed+Cast"   # forced by as_bytes / as_cbytes
           # ------------------------------------------------------------------
           FAILURES=0
@@ -1166,8 +1164,6 @@ jobs:
               "typed_cast_mem_align_normal_ensures_2_part3"
               "typed_cast_mem_align_to_normal_ensures_part3"
               "typed_cast_mem_align_to_normal_ensures_2_part3"
-              "typed_cast_mem_is_aligned_nonnull_aligned_ensures"
-              "typed_cast_mem_is_aligned_nonnull_unaligned_ensures"
               "typed_cast_mem_get_alignment_nonnull_ensures_part2"
               "typed_cast_mem_get_alignment_nonnull_ensures_2_part2"
               "typed_cast_mem_compare_call_memcmp_requires_danglingness_s1"
@@ -1731,11 +1727,11 @@ jobs:
           awk -v s="${MEM_START}" 'NR>=s && /CHECKS=\(/ {f=1} f {print} f && /^ *\)/ {exit}' "${WF}" \
             | grep -o '"typed_cast_[^"]*"' | tr -d '"' | sort -u > /tmp/mem_checks.txt
           MEM_N=$(wc -l < /tmp/mem_checks.txt)
-          # 29 since VERIFY-399 (31 since VERIFY-039 G18, 33 since G14 to G17,
-          # 48 before).
-          if [ "${MEM_N}" -ne 29 ]; then
+          # 27 since VERIFY-439 (29 since VERIFY-399, 31 since VERIFY-039 G18,
+          # 33 since G14 to G17, 48 before).
+          if [ "${MEM_N}" -ne 27 ]; then
             echo "FAIL: parsed ${MEM_N} names from frama-c-memory's CHECKS,"
-            echo "      expected 29. The extraction is broken; ARM B is VOID."
+            echo "      expected 27. The extraction is broken; ARM B is VOID."
             exit 1
           fi
           grep -E "^\[wp\] \[(Timeout|Unknown)\] " wp_pq_output.txt \
@@ -1759,7 +1755,7 @@ jobs:
           MISSING_N=$(wc -l < /tmp/armb_missing.txt)
           EXTRA_N=$(wc -l < /tmp/armb_extra.txt)
           INH_N=$(comm -12 /tmp/mem_checks.txt /tmp/pq_resid.txt | wc -l)
-          echo "  memory.h names present:   ${INH_N} / 31"
+          echo "  memory.h names present:   ${INH_N} / 27"
           echo "  memory.h names MISSING:   ${MISSING_N}   (predicted 0 -- completeness)"
           [ "${MISSING_N}" -gt 0 ] && sed 's/^/      /' /tmp/armb_missing.txt
           echo "  substrate goals EXTRA:    ${EXTRA_N}   (predicted 0 -- soundness of context)"
@@ -1942,7 +1938,7 @@ jobs:
             # Three count predictions refuted (< 60, < 90, < 130); the
             # comparator-boundary and separation-class predictions held.
             #
-            # The 36-name residual set = 29 inherited from memory.h (taken
+            # The 34-name residual set = 27 inherited from memory.h (taken
             # from the memory job's own list at run time, so the two pins
             # cannot drift apart silently) + 6 result(bool, Error), the
             # run-time checks on the combinators' pointers (20 until
@@ -1974,8 +1970,8 @@ jobs:
             # that attempt and not in the re-run, a goal at the 120 s
             # limit. VERIFY-039 G21.)
             # ===============================================================
-            EXPECTED_PROVED="4213 / 4249"   # VERIFY-435: +3 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (4210 / 4246 before); VERIFY-428: -9 goals, -9 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (4219 / 4255 before); VERIFY-427: +198 goals, +198 proved, the order of the queue's elements, and that no call loses one, for any comparator, as VERIFY-424 measured (4021 / 4057 before); VERIFY-413: +45 goals, +45 proved, what a call that works leaves, as VERIFY-408 measured (3976 / 4012 before); VERIFY-407: +44 goals, +44 proved, what a refused call leaves, as VERIFY-405 measured (3932 / 3968 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (3811 / 3847 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (4796 / 4834 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (4758 / 4796 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (4754 / 4792 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (4742 / 4780 before), VERIFY-365 predicted: +20 goals, the exact results of the four at f32 and f64, all proved (4722 / 4760 before); VERIFY-362 predicted: +40 goals, the exact results of compare.h's 20 comparators at integer types, all proved (4682 / 4720 before), as VERIFY-360's probe measured them; VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (4680 / 4718 before); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4668 / 4706 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +23 goals, ptr.h's two in_object calls and the queue's fifteen calls, in 21 goals as WP 25 splits them, all proved (4645 / 4683 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved (4651 / 4689 before); VERIFY-040 round 2 predicted: regions_overlap stated by \\separated, the three copies' preconditions prove, and push_result's assertion of its slot's step is added and proved (VERIFY-039 G21 predicted: three assertions added and proved, and the two slot goals prove: 4647 / 4688; G18 predicted: memory.h's two frames prove, no goal added or removed, as in memory.h's unit: 4642 / 4685; G14 to G17 predicted: 22 goals removed and 11 added: 4640 / 4685; G11 (Bool, Error) predicted: 4636 / 4696, 56 goals added, all proved, and 14 closed; G12: 4566 / 4640; G3, CI #1344: 4526 / 4602; VERIFY-036 F4: 4523 / 4599; VERIFY-036 F1: 4521 / 4597)
-            EXPECTED_UNPROVED=36   # VERIFY-399: 38 -> 36, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-040 round 2 predicted: 41 -> 38 (VERIFY-039 G21 predicted: 43 -> 41; G18 predicted: 45 -> 43; G14 to G17 predicted: 60 -> 45; G11 (Bool, Error) predicted: 74 -> 60; G12: 76 -> 74; VERIFY-036 F1 ratchet, CI #1326: 76, was 77))
+            EXPECTED_PROVED="4215 / 4249"   # VERIFY-439: mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (4213 / 4249 before); VERIFY-435: +3 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (4210 / 4246 before); VERIFY-428: -9 goals, -9 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (4219 / 4255 before); VERIFY-427: +198 goals, +198 proved, the order of the queue's elements, and that no call loses one, for any comparator, as VERIFY-424 measured (4021 / 4057 before); VERIFY-413: +45 goals, +45 proved, what a call that works leaves, as VERIFY-408 measured (3976 / 4012 before); VERIFY-407: +44 goals, +44 proved, what a refused call leaves, as VERIFY-405 measured (3932 / 3968 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (3811 / 3847 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (4796 / 4834 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (4758 / 4796 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (4754 / 4792 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (4742 / 4780 before), VERIFY-365 predicted: +20 goals, the exact results of the four at f32 and f64, all proved (4722 / 4760 before); VERIFY-362 predicted: +40 goals, the exact results of compare.h's 20 comparators at integer types, all proved (4682 / 4720 before), as VERIFY-360's probe measured them; VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (4680 / 4718 before); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4668 / 4706 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +23 goals, ptr.h's two in_object calls and the queue's fifteen calls, in 21 goals as WP 25 splits them, all proved (4645 / 4683 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved (4651 / 4689 before); VERIFY-040 round 2 predicted: regions_overlap stated by \\separated, the three copies' preconditions prove, and push_result's assertion of its slot's step is added and proved (VERIFY-039 G21 predicted: three assertions added and proved, and the two slot goals prove: 4647 / 4688; G18 predicted: memory.h's two frames prove, no goal added or removed, as in memory.h's unit: 4642 / 4685; G14 to G17 predicted: 22 goals removed and 11 added: 4640 / 4685; G11 (Bool, Error) predicted: 4636 / 4696, 56 goals added, all proved, and 14 closed; G12: 4566 / 4640; G3, CI #1344: 4526 / 4602; VERIFY-036 F4: 4523 / 4599; VERIFY-036 F1: 4521 / 4597)
+            EXPECTED_UNPROVED=34   # VERIFY-439: 36 -> 34, mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (VERIFY-399: 38 -> 36, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-040 round 2 predicted: 41 -> 38 (VERIFY-039 G21 predicted: 43 -> 41; G18 predicted: 45 -> 43; G14 to G17 predicted: 60 -> 45; G11 (Bool, Error) predicted: 74 -> 60; G12: 76 -> 74; VERIFY-036 F1 ratchet, CI #1326: 76, was 77)))
             PIN_NAMES=(
             "typed_cast_result_Bool_Error_and_then_assert_rte_function_pointer"
             "typed_cast_result_Bool_Error_eq_assert_rte_function_pointer"
@@ -2002,7 +1998,7 @@ jobs:
             PIN_N=$(wc -l < /tmp/pq_pin_all.txt)
             comm -23 /tmp/pq_pin_all.txt /tmp/pq_resid.txt > /tmp/pq_missing.txt
             comm -13 /tmp/pq_pin_all.txt /tmp/pq_resid.txt > /tmp/pq_unpinned.txt
-            echo "  --- Roll-call (set equality, ${PIN_N} pinned = 31 memory + 6 result + 1 own) ---"
+            echo "  --- Roll-call (set equality, ${PIN_N} pinned = 27 memory + 6 result + 1 own) ---"
             echo "    missing (pinned, now proved):    $(wc -l < /tmp/pq_missing.txt)"; sed 's/^/      /' /tmp/pq_missing.txt
             echo "    unpinned (new, unproved):        $(wc -l < /tmp/pq_unpinned.txt)"; sed 's/^/      /' /tmp/pq_unpinned.txt
             if [ "${PIN_N}" -ne "${EXPECTED_UNPROVED}" ]; then
@@ -2357,7 +2353,7 @@ jobs:
                   by[u].add(n)
           pred = by['frama-c-arena'] | by['frama-c-range'] | {n for n in by['cc-vec'] if n.startswith('typed_result_Bool_Error_')}
           obs = {rc.norm(l.strip()) for l in open('/tmp/vr_rest.txt') if l.strip()}
-          print('  P2  inherited and fresh: observed %d, predicted %d (pred 45; 43 since VERIFY-399)' % (len(obs), len(pred)))
+          print('  P2  inherited and fresh: observed %d, predicted %d (pred 45; 43 since VERIFY-399; 41 since VERIFY-439)' % (len(obs), len(pred)))
           for t, s in (('predicted, not observed', sorted(pred - obs)), ('observed, not predicted', sorted(obs - pred))):
               print('      %s: %d' % (t, len(s)))
               for n in s:
@@ -2373,15 +2369,16 @@ jobs:
             # is ZERO; all 45 were inherited or fresh, and equal by name to the
             # union of frama-c-arena's 33 and frama-c-range's 8 (two shared)
             # and result at (Bool, Error)'s six, as cc-vec pins them. Since
-            # VERIFY-399, which closed the two shared, checked.h's, they are 43:
-            #   31  arena.h's closure (memory, ptr, slice)
+            # VERIFY-399, which closed the two shared, checked.h's, and since
+            # VERIFY-439, which closed two of memory.h's, they are 41:
+            #   29  arena.h's closure (memory, ptr, slice)
             #    6  option_isize's run-time checks on its pointers (range.h)
             #    6  result__Bool_Error's run-time checks on its pointers
             # A pinned name that starts proving is a RATCHET; a new name is a
             # finding. Neither is ever absorbed silently.
             # ===============================================================
-            EXPECTED_PROVED="4603 / 4646"   # VERIFY-435: +3 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (4600 / 4643 before); VERIFY-428: +24 goals, +24 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (4576 / 4619 before); VERIFY-413: +111 goals, +111 proved, what a call that works leaves, as VERIFY-408 measured (4465 / 4508 before); VERIFY-407: +90 goals, +90 proved, what a refused call leaves, as VERIFY-405 measured (4375 / 4418 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (4254 / 4297 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (5239 / 5284 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (5201 / 5246 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (5197 / 5242 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (5185 / 5230 before), VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5183 / 5228 before); VERIFY-079 predicted: +4 goals, the assertion kept's four parts in vec_int_extend_from_range, all proved (5179 / 5224 before), as its probe measured them (9 · Probes #25); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5167 / 5212 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5159 / 5204 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-041 runs 2 and 3 (run 1: 4869 / 4916, 47)
-            EXPECTED_UNPROVED=43   # VERIFY-399: 45 -> 43, checked.h's at i64 more, at isize fewer, checked_add's two proved
+            EXPECTED_PROVED="4605 / 4646"   # VERIFY-439: mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (4603 / 4646 before); VERIFY-435: +3 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (4600 / 4643 before); VERIFY-428: +24 goals, +24 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (4576 / 4619 before); VERIFY-413: +111 goals, +111 proved, what a call that works leaves, as VERIFY-408 measured (4465 / 4508 before); VERIFY-407: +90 goals, +90 proved, what a refused call leaves, as VERIFY-405 measured (4375 / 4418 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (4254 / 4297 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (5239 / 5284 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (5201 / 5246 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (5197 / 5242 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (5185 / 5230 before), VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5183 / 5228 before); VERIFY-079 predicted: +4 goals, the assertion kept's four parts in vec_int_extend_from_range, all proved (5179 / 5224 before), as its probe measured them (9 · Probes #25); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5167 / 5212 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5159 / 5204 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-041 runs 2 and 3 (run 1: 4869 / 4916, 47)
+            EXPECTED_UNPROVED=41   # VERIFY-439: 43 -> 41, mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (VERIFY-399: 45 -> 43, checked.h's at i64 more, at isize fewer, checked_add's two proved)
             PIN_NAMES=(
             "typed_cast_align_down_ensures"
             "typed_cast_align_padding_ensures"
@@ -2405,8 +2402,6 @@ jobs:
             "typed_cast_mem_free_call_free_requires_freeable"
             "typed_cast_mem_get_alignment_nonnull_ensures_2_part2"
             "typed_cast_mem_get_alignment_nonnull_ensures_part2"
-            "typed_cast_mem_is_aligned_nonnull_aligned_ensures"
-            "typed_cast_mem_is_aligned_nonnull_unaligned_ensures"
             "typed_cast_option_isize_and_then_assert_rte_function_pointer"
             "typed_cast_option_isize_combine_with_assert_rte_function_pointer"
             "typed_cast_option_isize_eq_assert_rte_function_pointer_part2"
@@ -2572,7 +2567,7 @@ jobs:
                   by[u].add(n)
           pred = by['frama-c-stringbuf'] | {n for n in by['cc-vec'] if n.startswith('typed_result_Bool_Error_')}
           obs = {rc.norm(l.strip()) for l in open('/tmp/vf_rest.txt') if l.strip()}
-          print('  P2  inherited and fresh: observed %d, predicted %d (pred 43)' % (len(obs), len(pred)))
+          print('  P2  inherited and fresh: observed %d, predicted %d (pred 43; 39 since VERIFY-439)' % (len(obs), len(pred)))
           for t, s in (('predicted, not observed', sorted(pred - obs)), ('observed, not predicted', sorted(obs - pred))):
               print('      %s: %d' % (t, len(s)))
               for n in s:
@@ -2585,17 +2580,18 @@ jobs:
             # ENFORCED as of VERIFY-042 run 3, pinned from runs 1 and 2 (CI
             # #1388 at cf28c02 and the job's re-run, workflow run
             # 40592358164): 5239 / 5286, 47 residuals, name-identical in
-            # both runs, and 45 since VERIFY-399 closed checked.h's two. 41
+            # both runs, 45 since VERIFY-399 closed checked.h's two, and 43
+            # since VERIFY-439 closed two of memory.h's. 39
             # are inherited or fresh, equal by name to
-            # frama-c-stringbuf's 35 and result at (Bool, Error)'s six as
+            # frama-c-stringbuf's 33 and result at (Bool, Error)'s six as
             # cc-vec pins them; 4 are vec_fmt.h's own, all of
             # to_stringbuf_cb, filed under VERIFY-042's two blocks (the
             # callback's run-time check; the loop's state across the call).
             # A pinned name that starts proving is a RATCHET; a new name is a
             # finding. Neither is ever absorbed silently.
             # ===============================================================
-            EXPECTED_PROVED="4686 / 4731"   # VERIFY-435: +8 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (4678 / 4723 before); VERIFY-428: +24 goals, +24 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (4654 / 4699 before); VERIFY-413: +120 goals, +120 proved, what a call that works leaves, as VERIFY-408 measured (4534 / 4579 before); VERIFY-407: +53 goals, +53 proved, what a refused call leaves, as VERIFY-405 measured (4481 / 4526 before); VERIFY-400: +122 goals, +122 proved, what a read-only view's five functions do, three lengths, and what borrowed_str_eq compares, as VERIFY-397 measured (4359 / 4404 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (5344 / 5391 before); VERIFY-396: +67 goals, what the comparisons say of the bytes and the appends of the characters, all proved, as VERIFY-392 measured (5277 / 5324 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (5273 / 5320 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (5261 / 5308 before), VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5259 / 5306 before); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5247 / 5294 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5239 / 5286 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-042 runs 1 and 2
-            EXPECTED_UNPROVED=45   # VERIFY-399: 47 -> 45, checked.h's at i64 more, at isize fewer, checked_add's two proved
+            EXPECTED_PROVED="4688 / 4731"   # VERIFY-439: mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (4686 / 4731 before); VERIFY-435: +8 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (4678 / 4723 before); VERIFY-428: +24 goals, +24 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (4654 / 4699 before); VERIFY-413: +120 goals, +120 proved, what a call that works leaves, as VERIFY-408 measured (4534 / 4579 before); VERIFY-407: +53 goals, +53 proved, what a refused call leaves, as VERIFY-405 measured (4481 / 4526 before); VERIFY-400: +122 goals, +122 proved, what a read-only view's five functions do, three lengths, and what borrowed_str_eq compares, as VERIFY-397 measured (4359 / 4404 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (5344 / 5391 before); VERIFY-396: +67 goals, what the comparisons say of the bytes and the appends of the characters, all proved, as VERIFY-392 measured (5277 / 5324 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (5273 / 5320 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (5261 / 5308 before), VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5259 / 5306 before); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5247 / 5294 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5239 / 5286 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-042 runs 1 and 2
+            EXPECTED_UNPROVED=43   # VERIFY-439: 45 -> 43, mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (VERIFY-399: 47 -> 45, checked.h's at i64 more, at isize fewer, checked_add's two proved)
             PIN_NAMES=(
             "typed_cast_align_down_ensures"
             "typed_cast_align_padding_ensures"
@@ -2623,8 +2619,6 @@ jobs:
             "typed_cast_mem_free_call_free_requires_freeable"
             "typed_cast_mem_get_alignment_nonnull_ensures_2_part2"
             "typed_cast_mem_get_alignment_nonnull_ensures_part2"
-            "typed_cast_mem_is_aligned_nonnull_aligned_ensures"
-            "typed_cast_mem_is_aligned_nonnull_unaligned_ensures"
             "typed_cast_ptr_align_padding_nonnull_ensures_part2"
             "typed_cast_result_Bool_Error_and_then_assert_rte_function_pointer"
             "typed_cast_result_Bool_Error_eq_assert_rte_function_pointer"
@@ -2672,7 +2666,7 @@ jobs:
             fi
             if [ "${FAILURES}" -eq 0 ]; then
               echo "PASS: vec_fmt.h verified -- ${PROVED_COUNT} proved, ${EXPECTED_UNPROVED}"
-              echo "      residuals, 43 inherited or fresh and 4 own, each filed, all observed by name (VERIFY-042)."
+              echo "      residuals, 39 inherited or fresh and 4 own, each filed, all observed by name (VERIFY-042)."
             else
               echo "VERIFY-042 ENFORCED FAIL: ${FAILURES} check(s) above."
             fi
@@ -2733,9 +2727,9 @@ jobs:
         # ENFORCED from VERIFY-035. Gates, all exact:
         #   (0) a summary exists
         #   (1) zero Failed / Invalid / Stepout
-        #   (2) proved line == 4234 / 4269   (VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved, 4797 / 4834 before, held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved, 4789 / 4826 before, held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved, 4795 / 4832 before; VERIFY-039 G18 predicted: memory.h's two frames prove, no goal added or removed; G14 to G17 predicted: 22 goals removed and 12 added: 4793 / 4832; G13 predicted: two goals added, both unproved: 4788 / 4842; G3 ratchet: 4788 / 4840; G2: 4785 / 4837; G3 predicted 4790 / 4840)
-        #   (3) Timeout + Unknown == 35   (VERIFY-399 predicted: 37 -> 35; VERIFY-039 G18 predicted: 39 -> 37; G14 to G17 predicted: 54 -> 39; G13 predicted: 52 -> 54; G2: 52, unchanged at G3, which predicted 50; F4: 58)
-        #   (4) roll-call: the unproved names == the 35 pinned below, by
+        #   (2) proved line == 4236 / 4269   (VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved, 4797 / 4834 before, held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved, 4789 / 4826 before, held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved, 4795 / 4832 before; VERIFY-039 G18 predicted: memory.h's two frames prove, no goal added or removed; G14 to G17 predicted: 22 goals removed and 12 added: 4793 / 4832; G13 predicted: two goals added, both unproved: 4788 / 4842; G3 ratchet: 4788 / 4840; G2: 4785 / 4837; G3 predicted 4790 / 4840)
+        #   (3) Timeout + Unknown == 33   (VERIFY-439: 35 -> 33, two of memory.h's; VERIFY-399 predicted: 37 -> 35; VERIFY-039 G18 predicted: 39 -> 37; G14 to G17 predicted: 54 -> 39; G13 predicted: 52 -> 54; G2: 52, unchanged at G3, which predicted 50; F4: 58)
+        #   (4) roll-call: the unproved names == the 33 pinned below, by
         #       set equality (nothing missing, nothing extra; own == 0)
         # A ratchet edits (2), (3) and the INHERITED roll-call together.
         run: |
@@ -2767,7 +2761,7 @@ jobs:
           echo "==============================================="
           echo "  WP (stringbuf.h) exit status: ${WP_EXIT}"
           echo "  MODE: ENFORCED (ENFORCE=${ENFORCE})  MODEL: ${WP_MODEL}"
-          echo "  pinned: 4234 / 4269, 35 unproved, all inherited (VERIFY-399; VERIFY-035; VERIFY-036 F1, F3, F4, F5; VERIFY-039 G2; G3 added three proved goals; G13 two unproved; G14 to G17 closed fifteen; G18 two)"
+          echo "  pinned: 4236 / 4269, 33 unproved, all inherited (VERIFY-439; VERIFY-399; VERIFY-035; VERIFY-036 F1, F3, F4, F5; VERIFY-039 G2; G3 added three proved goals; G13 two unproved; G14 to G17 closed fifteen; G18 two)"
           echo "==============================================="
           echo "  --- Q1/Q2: kernel messages about variadics / merged specs ---"
           grep -nE "variadic|Variadic|va_list|two contracts|Merging" ${OUT} | head -20 || echo "      (none)"
@@ -2803,7 +2797,8 @@ jobs:
             # 54 since VERIFY-039 G13's repair added borrow.h's 2 at
             # borrowed_str_eq's call to str_equal; 39 since G14 to G17
             # closed fifteen; 37 since G18 closed memory.h's two frames; 35
-            # since VERIFY-399 closed checked.h's two.
+            # since VERIFY-399 closed checked.h's two; 33 since VERIFY-439
+            # closed two of memory.h's.
             INHERITED=(
             "typed_cast_align_down_ensures"
             "typed_cast_align_padding_ensures"
@@ -2831,8 +2826,6 @@ jobs:
             "typed_cast_mem_free_call_free_requires_freeable"
             "typed_cast_mem_get_alignment_nonnull_ensures_2_part2"
             "typed_cast_mem_get_alignment_nonnull_ensures_part2"
-            "typed_cast_mem_is_aligned_nonnull_aligned_ensures"
-            "typed_cast_mem_is_aligned_nonnull_unaligned_ensures"
             "typed_cast_ptr_align_padding_nonnull_ensures_part2"
             "typed_cast_str_ends_with_call_memcmp_requires_danglingness_s1"
             "typed_cast_str_ends_with_call_memcmp_requires_danglingness_s2"
@@ -2856,9 +2849,9 @@ jobs:
             comm -23 /tmp/sb_own.txt /tmp/sb_grouped.txt > /tmp/sb_other.txt
             echo ""
             echo "  ================ EVIDENCE (families from the arc, VERIFY-031..035) ================"
-            echo "  P2  inherited observed: $(wc -l < /tmp/sb_inh.txt) of 35 pinned (run 1's 81, less VERIFY-036 F1, F3, F4, F5 and VERIFY-039 G2, plus G13's 2, less G14 to G17's 15, G18's 2 and VERIFY-399's 2)"
+            echo "  P2  inherited observed: $(wc -l < /tmp/sb_inh.txt) of 33 pinned (run 1's 81, less VERIFY-036 F1, F3, F4, F5 and VERIFY-039 G2, plus G13's 2, less G14 to G17's 15, G18's 2, VERIFY-399's 2 and VERIFY-439's 2)"
             echo "      predicted but not observed: $(wc -l < /tmp/sb_inh_missing.txt)"; show /tmp/sb_inh_missing.txt
-            echo "  own (everything outside the 35): $(wc -l < /tmp/sb_own.txt)   (run 1: 22, run 2: 5, run 3: 3, VERIFY-033 pred: 0)"
+            echo "  own (everything outside the 33): $(wc -l < /tmp/sb_own.txt)   (run 1: 22, run 2: 5, run 3: 3, VERIFY-033 pred: 0)"
             echo "  A2  init_arena (VERIFY-033 F3 pred: none — run 3 had 3):"
             show /tmp/sb_ia.txt
             echo "  G1/G6 helper seam: no_overlap, add_pos, mem_copy (pred: none):"
@@ -2879,14 +2872,14 @@ jobs:
               echo "  ================ VERIFY-035 GATES (ENFORCED) ================"
               BAD=$((F + I + S))
               if [ "${BAD}" -ne 0 ]; then note_fail "FAIL (1): ${BAD} Failed/Invalid/Stepout goal(s) — a REAL finding, never ratchet this."; else echo "  (1) Failed/Invalid/Stepout: 0  OK"; fi
-              if ! echo "${PROVED_LINE}" | grep -q "Proved goals: 4234 / 4269"; then
-                note_fail "FAIL (2): proved-goal summary changed (pinned: 4234 / 4269). Reclassify in VERIFY-035, then ratchet (2), (3) and the roll-call together."
-              else echo "  (2) proved: 4234 / 4269  OK"; fi
-              if [ "$((T + U))" -ne 35 ]; then note_fail "FAIL (3): unproved count $((T + U)) != 35."; else echo "  (3) unproved count: 35  OK"; fi
+              if ! echo "${PROVED_LINE}" | grep -q "Proved goals: 4236 / 4269"; then
+                note_fail "FAIL (2): proved-goal summary changed (pinned: 4236 / 4269). Reclassify in VERIFY-035, then ratchet (2), (3) and the roll-call together."
+              else echo "  (2) proved: 4236 / 4269  OK"; fi
+              if [ "$((T + U))" -ne 33 ]; then note_fail "FAIL (3): unproved count $((T + U)) != 33."; else echo "  (3) unproved count: 33  OK"; fi
               NMISS=$(wc -l < /tmp/sb_inh_missing.txt); NOWN=$(wc -l < /tmp/sb_own.txt)
               if [ "${NMISS}" -ne 0 ] || [ "${NOWN}" -ne 0 ]; then
-                note_fail "FAIL (4): roll-call — pinned 35, missing ${NMISS}, unpinned ${NOWN} (lists above)."
-              else echo "  (4) roll-call: pinned 35, missing 0, unpinned 0  OK"; fi
+                note_fail "FAIL (4): roll-call — pinned 33, missing ${NMISS}, unpinned ${NOWN} (lists above)."
+              else echo "  (4) roll-call: pinned 33, missing 0, unpinned 0  OK"; fi
               echo "  ============================================================="
             fi
           fi
@@ -2937,7 +2930,7 @@ jobs:
         run: |
           eval $(opam env --switch=frama-c)
           ENFORCE=1   # VERIFY-049: enforced at run 3; pins from run 2 (Frama-C stack #2, f5cc32d)
-          PIN_PROVED="5300 / 5367"   # VERIFY-435: +8 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (5292 / 5359 before); VERIFY-428: +24 goals, +24 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (5268 / 5335 before); VERIFY-413: +115 goals, +115 proved, what a call that works leaves, as VERIFY-408 measured (5153 / 5220 before); VERIFY-407: +219 goals, +219 proved, what a refused call leaves, as VERIFY-405 measured (4934 / 5001 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (4813 / 4880 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (5798 / 5867 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (5760 / 5829 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (5756 / 5825 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (5744 / 5813 before), VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5742 / 5811 before); VERIFY-062 measured: +8 goals, all proved (5734 / 5803 before): 5746 / 5815 at run 1 (366832e, vec_init's conditional), 5742 / 5811 at run 2 (ba39dea, its if), held at run 3 (12ee338); enforced from run 4; VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5722 / 5791 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5714 / 5783 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3
+          PIN_PROVED="5302 / 5367"   # VERIFY-439: mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (5300 / 5367 before); VERIFY-435: +8 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (5292 / 5359 before); VERIFY-428: +24 goals, +24 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (5268 / 5335 before); VERIFY-413: +115 goals, +115 proved, what a call that works leaves, as VERIFY-408 measured (5153 / 5220 before); VERIFY-407: +219 goals, +219 proved, what a refused call leaves, as VERIFY-405 measured (4934 / 5001 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (4813 / 4880 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (5798 / 5867 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (5760 / 5829 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (5756 / 5825 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (5744 / 5813 before), VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5742 / 5811 before); VERIFY-062 measured: +8 goals, all proved (5734 / 5803 before): 5746 / 5815 at run 1 (366832e, vec_init's conditional), 5742 / 5811 at run 2 (ba39dea, its if), held at run 3 (12ee338); enforced from run 4; VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5722 / 5791 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5714 / 5783 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3
           OUT=wp_stack_output.txt
           set +e
           frama-c -wp -wp-rte \
@@ -2973,11 +2966,11 @@ jobs:
           sort -u vmacros/vdrivers/cc_pins/vec.txt > pins_vec.txt
           echo "=== unproved: $(wc -l < unproved.txt) (inherited $(wc -l < inherited.txt), own $(wc -l < own.txt)) ==="
           echo "=== own (stack_int_*) ==="; sed 's/^/    /' own.txt
-          echo "=== inherited, not among cc-vec's 67 ==="; comm -13 pins_vec.txt inherited.txt | sed 's/^/    /'
-          echo "=== cc-vec's 67, not unproved here ==="; comm -23 pins_vec.txt inherited.txt | sed 's/^/    /'
+          echo "=== inherited, not among cc-vec's 65 ==="; comm -13 pins_vec.txt inherited.txt | sed 's/^/    /'
+          echo "=== cc-vec's 65, not unproved here ==="; comm -23 pins_vec.txt inherited.txt | sed 's/^/    /'
           FAILS=0
           if cmp -s pins_vec.txt inherited.txt; then
-            echo "INHERITED SAME: the 67 cc-vec names, exactly."
+            echo "INHERITED SAME: the 65 cc-vec names, exactly."
           else
             echo "DIFFERS: the inherited set is not cc-vec's (above)."; FAILS=$((FAILS + 1))
           fi

@@ -890,7 +890,7 @@ static inline void* ptr_retreat(void* p, usize n) {
     requires in_object: \object_pointer((char*)to) && \object_pointer((char*)from);
     requires \base_addr((char*)to) == \base_addr((char*)from);
     assigns  \nothing;
-    ensures  \result == (char*)to - (char*)from;
+    ensures  (char*)to == (char*)from + \result;
  */
 static inline isize ptr_diff(const void* to, const void* from) {
     require_msg(to   != NULL, "ptr_diff: 'to' is NULL");

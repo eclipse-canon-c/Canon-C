@@ -17129,7 +17129,8 @@ by its postcondition is true exactly when the address's bits below `align` are
 result, so at `mem_is_aligned`'s call WP knows nothing of it. With the clause
 `ensures \result <==> ((((usize)(uintptr_t)p) & (align - 1)) == 0);` in that
 behaviour the provers prove both goals (shown locally, WP 25): the clause is
-their retirement, a change with its own prediction.
+their retirement, a change with its own prediction. VERIFY-435 made it, and CI
+proves both.
 
 **Retirement.** The invariant and the postcondition above, each shown
 locally to close its goal, the postcondition appended after
@@ -20691,12 +20692,10 @@ call.
   generated for a clause a contract does not state, so no pinned name marks
   the gap. The three are written with G18's repair, predicted with it.
 
-**Filed by name**: VERIFY-039, A clause the code establishes and the specification omits
-
-| # | Goal | Units | Reading |
-|---|---|---|---|
-| 1 | `typed_cast_mem_is_aligned_nonnull_aligned_ensures` | `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-stringbuf`, `frama-c-vec-range`, `frama-c-vec-fmt`, `cc-vec`, `cc-vec_struct` | `nonnull_aligned`, `\result == \true`: past its null check `ptr_is_aligned` returns `is_aligned((usize)(uintptr_t)p, align)`, which by its postcondition is true exactly when the address's bits below `align` are 0, and that is `is_aligned_addr`'s body, `unsigned long`, `uintptr_t` and `usize` having one width on the units' machdeps, LP64 and ILP32; `ptr_is_aligned`'s `nonnull` behaviour states no result, so WP has no hypothesis on it |
-| 2 | `typed_cast_mem_is_aligned_nonnull_unaligned_ensures` | `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-stringbuf`, `frama-c-vec-range`, `frama-c-vec-fmt`, `cc-vec`, `cc-vec_struct` | `nonnull_unaligned`, `\result == \false`: the same, where one of those bits is set |
+A table filed two goals here by name until VERIFY-439, under this record's block on
+a clause the specification omits: `typed_cast_mem_is_aligned_nonnull_aligned_ensures`
+and `typed_cast_mem_is_aligned_nonnull_unaligned_ensures`. `ptr_is_aligned` says its
+answer since VERIFY-435, and both are proved. What was said of them:
 
 Both fail for the block's mechanism, a fact the code establishes and the
 specification omits; its argument gains the step for them, dated. VERIFY-008's

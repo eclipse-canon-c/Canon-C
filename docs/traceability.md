@@ -45,11 +45,11 @@ A row for each header that a program includes. A generic module's files
 
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
-| `arena.h` | 22 | `arena_test` and 6 more | 64 of 66; `callsite_cover` | 2865 of 2896 | 23 | 17, sums 21 | `arena` |
-| `memory.h` | 27 | `memory_test` and 2 more | 130 of 130 | 2108 of 2137 | 27 | 9, sums 27 | `memory` |
+| `arena.h` | 22 | `arena_test` and 6 more | 64 of 66; `callsite_cover` | 2867 of 2896 | 23 | 17, sums 21 | `arena` |
+| `memory.h` | 27 | `memory_test` and 2 more | 130 of 130 | 2110 of 2137 | 27 | 9, sums 27 | `memory` |
 | `ownership.h` | 8 | `ownership_test` | `callsite_cover`; `typed_cover` | — | 8 | 8 | — |
-| `pool.h` | 21 | `pool_test` and 2 more | 76 of 76 | 3426 of 3457 | 21 | 17, sums 20 | `pool` |
-| `region.h` | 12 | `region_test` and 1 more | 24 of 24 | 3048 of 3082 | 12 | 7, sums 12 | `region` |
+| `pool.h` | 21 | `pool_test` and 2 more | 76 of 76 | 3428 of 3457 | 21 | 17, sums 20 | `pool` |
+| `region.h` | 12 | `region_test` and 1 more | 24 of 24 | 3050 of 3082 | 12 | 7, sums 12 | `region` |
 | `scope.h` | — | `scope_test` and 1 more | `callsite_cover` | — | — | — | — |
 | `slice.h` | 27 | `slice_test` and 14 more | 72 of 72; `typed_cover`; `algo_typed_cover` | 531 of 539; `slice` 730 of 738 | 41 | 34, sums 41 | `slice` |
 
@@ -68,7 +68,7 @@ A row for each header that a program includes. A generic module's files
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
 | `array.h` | 20 | `array_test` and 1 more | 43 of 46; `callsite_cover` | 2018 of 2038 | 5 | 4, sums 5 | `array` |
-| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 4322 of 4395 | 18 | sums 18 | `bitset` |
+| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 4324 of 4395 | 18 | sums 18 | `bitset` |
 | `convenience/dynstring.h` | 23 | `dynstring_test` | 124 of 124 | — | 23 | — | — |
 | `convenience/dynvec.h` | 24 | `dynvec_test` | 120 of 120 | — | 24 | — | — |
 | `convenience/smallvec.h` | 24 | `smallvec_test` | 100 of 100 | — | 24 | — | — |
@@ -76,14 +76,14 @@ A row for each header that a program includes. A generic module's files
 | `hashmap/hashmap.h` | 57 | `hashmap_test` and 2 more | 75 of 76; `callsite_cover` | 3495 of 3535 | 14 | 1 | `hashmap` |
 | `hashmap/hashmap_fmt.h` | 1 | `hashmap_multi_test` and 1 more | 18 of 18 | — | 1 | — | — |
 | `hashmap/hashmap_range.h` | 2 | `hashmap_multi_test` and 1 more | 16 of 16; `callsite_cover` | — | 2 | — | — |
-| `priority_queue.h` | 26 | `priority_queue_test` and 3 more | 77 of 78; `typed_cover` | 4213 of 4249; `pq` 238 of 246 | 16 | 1, sums 7 | `priority_queue` |
+| `priority_queue.h` | 26 | `priority_queue_test` and 3 more | 77 of 78; `typed_cover` | 4215 of 4249; `pq` 238 of 246 | 16 | 1, sums 7 | `priority_queue` |
 | `queue.h` | 14 | `queue_test` and 1 more | — | `queue` 180 of 180 | — | — | — |
 | `range.h` | 31 | `range_test` and 1 more | 62 of 62; `callsite_cover` | 1671 of 1677 | — | — | `range` |
-| `stack.h` | 14 | `stack_test` and 1 more | 5 of 6 | 5300 of 5367 | — | — | `stack` |
-| `stringbuf.h` | 29 | `stringbuf_test` and 5 more | 136 of 138 | 4234 of 4269 | — | — | `stringbuf` |
-| `vec/vec.h` | 37 | `vec_test` and 5 more | 160 of 162; `callsite_cover` | 5050 of 5141; `vec` 5099 of 5166; `vec_slice` 83 of 84 | 7 | sums 1 | `vec` |
-| `vec/vec_fmt.h` | 2 | `vec_fmt_test` | 26 of 26 | 4686 of 4731 | 1 | sums 1 | `vec_fmt` |
-| `vec/vec_range.h` | 1 | `vec_test` | 38 of 42 | 4603 of 4646 | — | — | `vec_range` |
+| `stack.h` | 14 | `stack_test` and 1 more | 5 of 6 | 5302 of 5367 | — | — | `stack` |
+| `stringbuf.h` | 29 | `stringbuf_test` and 5 more | 136 of 138 | 4236 of 4269 | — | — | `stringbuf` |
+| `vec/vec.h` | 37 | `vec_test` and 5 more | 160 of 162; `callsite_cover` | 5052 of 5141; `vec` 5101 of 5166; `vec_slice` 83 of 84 | 7 | sums 1 | `vec` |
+| `vec/vec_fmt.h` | 2 | `vec_fmt_test` | 26 of 26 | 4688 of 4731 | 1 | sums 1 | `vec_fmt` |
+| `vec/vec_range.h` | 1 | `vec_test` | 38 of 42 | 4605 of 4646 | — | — | `vec_range` |
 
 ### `algo/`
 
@@ -254,27 +254,27 @@ driver's, and twelve goals of `bits.h` that no prover finds are proved in Coq
 | ptr.h | 21 | 988 | 984 (99.60%) | 4 | 4 | VERIFY-008, VERIFY-039 |
 | lifetime.h | 1 | 4 | 4 (100.00%) | 0 | — | — |
 | slice.h | 27 | 539 | 531 (98.52%) | 8 | 8 | VERIFY-008 |
-| memory.h | 27 | 2137 | 2108 (98.64%) | 29 | 17 | VERIFY-008, VERIFY-039 |
-| arena.h | 22 | 2896 | 2865 (98.93%) | 31 | 2 | VERIFY-008, VERIFY-017, VERIFY-039 |
-| pool.h | 21 | 3457 | 3426 (99.10%) | 31 | 0 | VERIFY-008, VERIFY-017, VERIFY-039 |
-| region.h | 12 | 3082 | 3048 (98.90%) | 34 | 3 | VERIFY-008, VERIFY-011, VERIFY-017, VERIFY-039 |
+| memory.h | 27 | 2137 | 2110 (98.74%) | 27 | 15 | VERIFY-008, VERIFY-039, VERIFY-440 |
+| arena.h | 22 | 2896 | 2867 (99.00%) | 29 | 2 | VERIFY-008, VERIFY-017, VERIFY-039, VERIFY-440 |
+| pool.h | 21 | 3457 | 3428 (99.16%) | 29 | 0 | VERIFY-008, VERIFY-017, VERIFY-039, VERIFY-440 |
+| region.h | 12 | 3082 | 3050 (98.96%) | 32 | 3 | VERIFY-008, VERIFY-011, VERIFY-017, VERIFY-039, VERIFY-440 |
 | error.h | 4 | 67 | 67 (100.00%) | 0 | — | — |
 | option | 16 | 228 | 222 (97.37%) | 6 | 6 | VERIFY-014 |
 | result | 17 | 213 | 207 (97.18%) | 6 | 6 | VERIFY-015 |
 | borrow.h | 24 | 1626 | 1614 (99.26%) | 12 | 4 | VERIFY-008 |
 | diag.h | 13 | 3090 | 3090 (100.00%) | 0 | — | — |
-| vec | 37 | 5141 | 5050 (98.23%) | 91 | 48 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039 |
+| vec | 37 | 5141 | 5052 (98.27%) | 89 | 48 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-440 |
 | deque | 24 | 1850 | 1838 (99.35%) | 12 | 0 | VERIFY-014, VERIFY-015 |
-| bitset | 32 | 4395 | 4322 (98.34%) | 73 | 22 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039 |
-| priority_queue.h | 24 | 4249 | 4213 (99.15%) | 36 | 1 | VERIFY-008, VERIFY-015, VERIFY-039 |
+| bitset | 32 | 4395 | 4324 (98.38%) | 71 | 22 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440 |
+| priority_queue.h | 24 | 4249 | 4215 (99.20%) | 34 | 1 | VERIFY-008, VERIFY-015, VERIFY-039, VERIFY-440 |
 | range.h | 15 | 1677 | 1671 (99.64%) | 6 | 6 | VERIFY-014 |
-| stringbuf.h | 29 | 4269 | 4234 (99.18%) | 35 | 0 | VERIFY-008, VERIFY-017, VERIFY-039 |
-| vec_range.h | 1 | 4646 | 4603 (99.07%) | 43 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039 |
-| vec_fmt.h | 2 | 4731 | 4686 (99.05%) | 45 | 4 | VERIFY-008, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-042 |
-| stack.h | 14 | 5367 | 5300 (98.75%) | 67 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039 |
+| stringbuf.h | 29 | 4269 | 4236 (99.23%) | 33 | 0 | VERIFY-008, VERIFY-017, VERIFY-039, VERIFY-440 |
+| vec_range.h | 1 | 4646 | 4605 (99.12%) | 41 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-440 |
+| vec_fmt.h | 2 | 4731 | 4688 (99.09%) | 43 | 4 | VERIFY-008, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-042, VERIFY-440 |
+| stack.h | 14 | 5367 | 5302 (98.79%) | 65 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-440 |
 | array.h | 20 | 2038 | 2018 (99.02%) | 20 | 6 | VERIFY-008, VERIFY-014, VERIFY-017 |
 | hashmap | 24 | 3535 | 3495 (98.87%) | 40 | 13 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-039 |
-| **all** | 534 | 66137 | 65496 (99.03%) | 641 |  |  |
+| **all** | 534 | 66137 | 65518 (99.06%) | 619 |  |  |
 
 <!-- trace.py: end -->
 
@@ -294,9 +294,9 @@ stand on.
 | `result` | — | 213 | 207 (97.18%) | 6 | VERIFY-015 |
 | `option` | — | 228 | 222 (97.37%) | 6 | VERIFY-014 |
 | `borrow` | — | 1970 | 1958 (99.39%) | 12 | VERIFY-008 |
-| `vec` | — | 5166 | 5099 (98.70%) | 67 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039 |
+| `vec` | — | 5166 | 5101 (98.74%) | 65 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-440 |
 | `deque` | — | 1850 | 1838 (99.35%) | 12 | VERIFY-014, VERIFY-015 |
-| `vec_struct` | — | 5164 | 5097 (98.70%) | 67 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039 |
+| `vec_struct` | — | 5164 | 5099 (98.74%) | 65 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-440 |
 | `vec_slice` | 3 | 84 | 83 (98.81%) | 1 | VERIFY-369 |
 | `pq` | 17 | 246 | 238 (96.75%) | 8 | VERIFY-369 |
 | `pq_facts` | 2 | 31 | 31 (100.00%) | 0 | — |
@@ -339,7 +339,7 @@ stand on.
 
 <!-- trace.py: arguments -->
 
-265 goals, by name, are left in all, and each has one of these 27 arguments:
+263 goals, by name, are left in all, and each has one of these 28 arguments:
 
 | why it is true, and why no prover finds it | record | goals | in the units and families |
 |:--|:--|--:|:--|
@@ -354,7 +354,7 @@ stand on.
 | a vec's `fill`, a loop whose annotations this unit's preprocessing strips: with them the family `vec` proves it | VERIFY-039 | 24 | vec |
 | the queue's comparator is a function: `\valid_function` again | VERIFY-039 | 1 | priority-queue |
 | no bit is set past the end of a bitset's last word: the provers do not know the masks. CBMC checks it | VERIFY-039 | 5 | bitset |
-| a bound that the code keeps, and that the contract of a function it calls does not say | VERIFY-039 | 4 | arena, bitset, memory, pool, priority-queue, region, stringbuf, vec, vec-fmt, vec-range, vec_struct |
+| a bound that the code keeps, and that the contract of a function it calls does not say | VERIFY-039 | 2 | bitset |
 | sums, shifts and masks of 32 or 64 bits, stated of unbounded integers. Coq proves those of `bits.h` | VERIFY-039 | 11 | arena, bits, bitset, hashmap, memory, pool, priority-queue, ptr, region, stringbuf, vec, vec-fmt, vec-range, vec_struct |
 | a count of bits is 64 at the most. Coq proves it | VERIFY-039 | 1 | bits, bitset, hashmap |
 | the next power of two is a power of two, no less than the value, and the nearest. Coq proves it | VERIFY-039 | 4 | bits, bitset, hashmap |

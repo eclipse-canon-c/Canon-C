@@ -797,7 +797,7 @@ routing alone.
 | `algo_lemmas_verify.h` | `7`, family `lemmas` | 79 of 81 |
 | `any_all_verify.h` | `7`, family `any_all` | 96 of 100 |
 | `array_verify.h` | `frama-c-array` | 2018 of 2038 |
-| `bitset_verify.h` | `frama-c-bitset` | 4322 of 4395 |
+| `bitset_verify.h` | `frama-c-bitset` | 4324 of 4395 |
 | `borrow_cc_experiment.h` | `7`, family `borrow` | 1958 of 1970 |
 | `callers_verify.h` | `7`, family `callers` | 400 of 400 |
 | `compare_order_verify.h` | `frama-c-compare-order` | 3156 of 3156 |
@@ -821,7 +821,7 @@ routing alone.
 | `pq_cc_experiment.h` | `7`, family `pq` | 238 of 246 |
 | `priority_queue_callers_verify.h` | `7`, family `pq_callers`<br>`7`, family `pq_callers_lemmas` | 49 of 49<br>4 of 4 |
 | `priority_queue_facts_verify.h` | `7`, family `pq_facts` | 31 of 31 |
-| `priority_queue_verify.h` | `frama-c-priority-queue` | 4213 of 4249 |
+| `priority_queue_verify.h` | `frama-c-priority-queue` | 4215 of 4249 |
 | `queue_verify.h` | `7`, family `queue` | 180 of 180 |
 | `random_verify.h` | `7`, family `random` | 128 of 133 |
 | `range_verify.h` | `frama-c-range` | 1671 of 1677 |
@@ -831,7 +831,7 @@ routing alone.
 | `search_verify.h` | `7`, family `search` | 278 of 281 |
 | `slice_cc_experiment.h` | `7`, family `slice` | 730 of 738 |
 | `sort_verify.h` | `7`, family `sort` | 776 of 779 |
-| `stack_verify.h` | `frama-c-stack` | 5300 of 5367 |
+| `stack_verify.h` | `frama-c-stack` | 5302 of 5367 |
 | `stopwatch_verify.h` | `7`, family `stopwatch` | 59 of 59 |
 | `str_join_verify.h` | `7`, family `str_join` | 250 of 250 |
 | `str_split_verify.h` | `7`, family `str_split` | 559 of 559 |
@@ -839,12 +839,12 @@ routing alone.
 | `str_view_verify.h` | `7`, family `str_view` | 241 of 245 |
 | `unique_verify.h` | `7`, family `unique` | 106 of 107 |
 | `util_lemmas_verify.h` | `7`, family `util_lemmas` | 46 of 49 |
-| `vec_cc_experiment.h` | `7`, family `vec` | 5099 of 5166 |
-| `vec_fmt_verify.h` | `frama-c-vec-fmt` | 4686 of 4731 |
-| `vec_range_verify.h` | `frama-c-vec-range` | 4603 of 4646 |
+| `vec_cc_experiment.h` | `7`, family `vec` | 5101 of 5166 |
+| `vec_fmt_verify.h` | `frama-c-vec-fmt` | 4688 of 4731 |
+| `vec_range_verify.h` | `frama-c-vec-range` | 4605 of 4646 |
 | `vec_slice_cc_experiment.h` | `7`, family `vec_slice` | 83 of 84 |
-| `vec_struct_cc_experiment.h` | `7`, family `vec_struct` | 5097 of 5164 |
-| `vec_verify.h` | `frama-c-vec` | 5050 of 5141 |
+| `vec_struct_cc_experiment.h` | `7`, family `vec_struct` | 5099 of 5164 |
+| `vec_verify.h` | `frama-c-vec` | 5052 of 5141 |
 
 <!-- trace.py: end -->
 

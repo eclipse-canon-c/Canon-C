@@ -17,7 +17,8 @@
 # than 120 seconds, in one run and not in the next (tools/machdeps/gate.py).
 # VERIFY-428 predicts 24 goals more, 43 left where 43 were (4576 / 4619 before).
 # VERIFY-435 predicts 3 goals more, 43 left as before (4600 / 4643).
-proved 4603 / 4646
+# VERIFY-439 predicts 41 left where 43 were (4603 / 4646 before).
+proved 4605 / 4646
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures
@@ -38,8 +39,6 @@ typed_cast_mem_equal_call_memcmp_requires_danglingness_s2
 typed_cast_mem_free_call_free_requires_freeable
 typed_cast_mem_get_alignment_nonnull_ensures_2_part2
 typed_cast_mem_get_alignment_nonnull_ensures_part2
-typed_cast_mem_is_aligned_nonnull_aligned_ensures
-typed_cast_mem_is_aligned_nonnull_unaligned_ensures
 typed_cast_option_isize_and_then_assert_rte_function_pointer
 typed_cast_option_isize_combine_with_assert_rte_function_pointer
 typed_cast_option_isize_eq_assert_rte_function_pointer_part2

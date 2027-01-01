@@ -14,10 +14,14 @@ each day until then is in [`traceability-notes.md`](traceability-notes.md).
 
 | record | day | what | predictions held |
 |:--|:--|:--|--:|
-| VERIFY-438 | 2027-01-01 | That a Rounded Size Is a Multiple, and a Block Aligned: Contracts That Say So, and Their Masks in Coq, Measured First; and False Statements That No Prover May Prove | — |
-| VERIFY-437 | 2027-01-01 | Held: What Is Proved at the Cortex-M4 and at Twelve Models More, and What a Second Checker Finds above `core/` | — |
-| VERIFY-436 | 2027-01-01 | Nine Red Jobs of the Last Push: a Shell Line That Followed One Include, an Old Number, a Label That E-ACSL Misreads, and a Solver That Is Slow by Chance | — |
-| VERIFY-435 | 2027-01-01 | What Twelve Functions Answer, in Their Headers; a Vector without a Buffer, Cut at 0; and What the Headers Said of Their Own Proofs | — |
+| VERIFY-442 | 2027-01-01 | Fourteen Goals More for Coq, Two Clauses That a Loop and an Early Return Keep, and a Loop That Fills a Vector of Structs: Measured First | — |
+| VERIFY-441 | 2027-01-01 | The Two Pages of Old Notes Leave `docs/`: What Holds Is in One Place | — |
+| VERIFY-440 | 2027-01-01 | A Block That an Allocation Gives Is Aligned, and a Rounded Size Is a Multiple: in the Contracts, With the Masks Proved in Coq on Every Push; and Seven False Claims That No Prover May Prove | — |
+| VERIFY-439 | 2027-01-01 | The Red Jobs of the Last Push: Two Goals That Its Own Contract Closed, and a Distance That E-ACSL Takes for a Number Without Sign | — |
+| VERIFY-438 | 2027-01-01 | That a Rounded Size Is a Multiple, and a Block Aligned: Contracts That Say So, and Their Masks in Coq, Measured First; and False Statements That No Prover May Prove | 7 of 10 |
+| VERIFY-437 | 2027-01-01 | Held: What Is Proved at the Cortex-M4 and at Twelve Models More, and What a Second Checker Finds above `core/` | 3 of 7 |
+| VERIFY-436 | 2027-01-01 | Nine Red Jobs of the Last Push: a Shell Line That Followed One Include, an Old Number, a Label That E-ACSL Misreads, and a Solver That Is Slow by Chance | 5 of 7 |
+| VERIFY-435 | 2027-01-01 | What Twelve Functions Answer, in Their Headers; a Vector without a Buffer, Cut at 0; and What the Headers Said of Their Own Proofs | 2 of 7 |
 | VERIFY-434 | 2027-01-01 | A Second Checker for `saturating.h`, `semantics/` and `data/`, and K-Induction Where Its Default Decides Nothing, All Measured First | 2 of 7 |
 | VERIFY-433 | 2027-01-01 | What Is Proved at x86-64 Alone, Asked at Other Models Too: `algo/`, `util/` and the Macros' Functions at the Cortex-M4, and `saturating.h` at Twelve | 2 of 5 |
 | VERIFY-432 | 2027-01-01 | What Twelve Functions Answer, in Contracts That WP Can Prove, Measured First; and a Pointer One Past the End | 4 of 6 |

@@ -2,7 +2,8 @@
 # VERIFY-433's push measured it, 5075 / 5156, where x86-64's 5089 / 5156 was
 # predicted: held since VERIFY-437.
 # VERIFY-435 predicts 8 goals more, each proved.
-proved 5083 / 5164
+# VERIFY-439 predicts 79 left where 81 were (5083 / 5164 before).
+proved 5085 / 5164
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures
@@ -23,8 +24,6 @@ typed_cast_mem_equal_call_memcmp_requires_danglingness_s2
 typed_cast_mem_free_call_free_requires_freeable
 typed_cast_mem_get_alignment_nonnull_ensures_2_part2
 typed_cast_mem_get_alignment_nonnull_ensures_part2
-typed_cast_mem_is_aligned_nonnull_aligned_ensures
-typed_cast_mem_is_aligned_nonnull_unaligned_ensures
 typed_cast_option_Rec_and_then_assert_rte_function_pointer
 typed_cast_option_Rec_combine_with_assert_rte_function_pointer
 typed_cast_option_Rec_eq_assert_rte_function_pointer_part2
