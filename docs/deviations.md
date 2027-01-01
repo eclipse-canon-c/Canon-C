@@ -90237,3 +90237,65 @@ the one is not put into the other, a caller needs 16 to 32 bytes more of stack.
 So VERIFY-440 leaves `align_up` its own mask, and Coq two goals more.
 
 **Closed.**
+
+---
+
+## VERIFY-439: Pre-registration — The Red Jobs of the Last Push: Two Goals That Its Own Contract Closed, and a Distance That E-ACSL Takes for a Number Without Sign
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-439 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-435 to VERIFY-438 and with VERIFY-440, VERIFY-441, VERIFY-442; none has run in CI. |
+| **Baseline**   | VERIFY-438's push, 7fd422f0: all twenty-three workflows, 873 jobs, 81 of them red in `4`, `6`, `7`, `9`, `10`, `11`, `13` and `14`. |
+| **Scope**      | `core/primitives/ptr.h`, one clause; the pins of each proof job that reads `core/memory.h`, in `4` to `7`, `9`, `10`, `11` and `13`; `docs/deviations.md`, one table. No code. |
+| **Category**   | Two repairs: of pins, and of a clause's wording. |
+
+### What was red, and why
+
+**Eighty proof jobs**, each for one reason: it proves two goals more than
+its pin says, `typed_cast_mem_is_aligned_nonnull_aligned_ensures` and
+`..._nonnull_unaligned_ensures`. VERIFY-435 gave `ptr_is_aligned` a clause that
+says what it answers, and `mem_is_aligned`, which asks it, is proved with it.
+VERIFY-039 had written down that this clause would do so. I predicted "each
+name that is left as before", and had not looked there.
+
+**E-ACSL's job in `14`**: VERIFY-435 wrote that `ptr_diff` gives `(char*)to -
+(char*)from`. E-ACSL takes the difference of two pointers for a number without
+sign, so that -32 is none, and called the clause false where the program asks
+for a distance backwards. WP, Eva and CBMC read it as C does.
+
+### The change
+
+- **The two names leave every pin**, and the counts of proved goals rise by
+  two.
+- **`ptr_diff` says it the other way round**: `(char*)to == (char*)from +
+  \result`. It is the same claim: of two pointers into one object, the one is
+  the other and the distance.
+- **The table** that filed the two goals under VERIFY-039's block says that
+  they are proved.
+
+### Measured here
+
+- **The pins**: what the last push's 276 proof jobs printed, moved as
+  VERIFY-440 predicts, and read by each job's own steps as they now stand: none
+  fails.
+- **WP** of Frama-C 20: `ptr_diff`'s two goals proved at 64 and 32 bits, as
+  many as before, and two callers that go forth and back by them.
+- **E-ACSL** of Frama-C 25: the clause as it is now translated to a comparison
+  of two pointers, without a difference.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **`4`** to **`7`**, **`9`**, **`10`**, **`11`** and **`13`**: no job leaves one of `mem_is_aligned`'s two. | one that does | H: proved in each job of the last push |
+| B2 | **`14`**: E-ACSL: 12 programs run, no annotation failing; 7 stop on `mkBinOp`. | another line | M–H: the older E-ACSL here reads the clause so |
+| B3 | **All else** as VERIFY-440 to VERIFY-442 say. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+What a contract newly says is looked for in the record's retirements before the
+pins are written.
