@@ -88792,6 +88792,7 @@ VERIFY-426 measures that, and the queue's unit whole with it.
 | **ID**         | VERIFY-425 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-424 and with VERIFY-426; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: P1 to P3 MATCH. CLOSED: three of three ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-424's push, 1347a10: `8`, `9` and `22` green. `10`, `11` and `13` were green on VERIFY-423's, and the other fourteen that VERIFY-419's started, there. |
 | **Scope**      | `tools/stack/`, new, and its step in `2`'s embedded job; `docs/stack-use.md`, new; `tools/doc_tables.py`, which holds the page's table to the pins; `8`'s check of the pins. Six pages name it. No line of the library's. |
 | **Category**   | New evidence; no change of what the library does. |
@@ -88856,6 +88857,23 @@ VERIFY-426's matter.
 ### What follows
 
 The swap's buffer: VERIFY-426 measures one of 64 bytes, as the author chose.
+
+### Scored (2027-01-01)
+
+The push is five commits, 84a85016 the last. It started five workflows, `2`,
+`8`, `9`, `17` and `22`, and none at an earlier commit: 146 jobs, every one
+green.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** 56 rows and 728 figures as pinned. At each of the three processors 940 functions, none calls itself, and each has a frame of one size. |
+| P2 | **MATCH.** `docs/stack-use.md`'s table is what the pins give. |
+| P3 | **MATCH.** `2`'s other 124 jobs, `17` and `22` are green. |
+
+Three of three. A program can now say how much stack its calls into the library
+need, and a push that needs more says so.
+
+**Closed.**
 
 ---
 
