@@ -91134,3 +91134,71 @@ Nothing of the library had to change.
 
 Machine models for the proofs: none has the 68000's alignments, and a claim
 that holds at 4 could fail at 2.
+
+---
+
+## VERIFY-448: Pre-registration — The PowerPC 405 and ColdFire, With GCC and newlib Built for Them, Under QEMU: Measured First; the H8 and the HCS12 Named
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-448 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-443, VERIFY-444, VERIFY-445, VERIFY-446, VERIFY-447; none has run in CI. |
+| **Baseline**   | VERIFY-442's push, a405785f; the tree with VERIFY-443 to VERIFY-447. |
+| **Scope**      | `tools/renesas/`: three variants, newlib's system calls and a start file for them; a job of `2`; three pages. Nothing of the library. |
+| **Category**   | A measurement, and two names. |
+
+### What is measured
+
+Ubuntu packages no compiler whose C library runs on a PowerPC 405, which has no
+FPU, nor on ColdFire, which has the 68000's ABI and another instruction set:
+QEMU's ColdFire cores refuse a program with Ubuntu's C library for the 68020.
+So their GCC and newlib are built from Ubuntu's source packages, by the script
+that builds six others, unchanged.
+
+GDB has no simulator of the 68000 family, and its PowerPC one is a 604. QEMU
+models both, and runs a program as Linux would. So these tests are bare-metal
+programs whose system calls are Linux's: `tools/renesas/linux_sys.c` gives
+newlib `write`, `open`, `link` and the others, with the numbers that Linux has
+on both processors, and turns newlib's `open` flags into Linux's.
+
+| variant | core | on QEMU's |
+|---------|------|-----------|
+| `ppc405` | the PowerPC 405, `-mcpu=405` | `405` |
+| `cf5208` | a ColdFire V2 without an FPU, `-mcpu=5208` | `m5208` |
+| `cf5475` | a ColdFire V4e with its FPU, `-mcpu=5475` | `cfv4e` |
+
+The job reports and holds nothing. What it prints becomes the pins.
+
+### What is named
+
+- **The Renesas H8**, H8S and H8SX among them, under "Not supported", beside
+  the RL78 and for its reason: GCC's port fixes `double` at 32 bits. Canon-C's
+  `f64` needs 64, until it is optional (issue #14).
+- **The HCS12**, by that name, in the row of NXP's S12. Renesas has no S12.
+
+### Measured here
+
+- **The system calls and the start files**, with a program of my own that
+  opens, writes, links, reads back and removes a file, reads the clock and asks
+  for memory: right on QEMU's three cores, at `-O0` and `-O2`.
+- **The tests compile** for the three cores at four levels, with Ubuntu's
+  compilers and its Linux headers, without a warning.
+- **The compilers themselves** are built in CI alone: nothing of GCC's or
+  newlib's sources is built here.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| L1 | **`2`**, `qemu-newlib (powerpc-eabi)`: the toolchain is the `powerpc` job's, from the cache or built; the probe gives a pointer of 4 bytes and an 8-byte object aligned to 8; of the 63 tests at least 58 pass at each build type. | fewer | M: the C library is `ppc-soft`'s, which passes 59 under psim |
+| L2 | **`qemu-newlib (m68k-elf)`**: `build.sh` builds it unchanged, in less than an hour; the probe gives an 8-byte object aligned to 2. | it does not build | M–H: the script's six other targets do |
+| L3 | **`cf5208`** and **`cf5475`**: at least 57 of the 63 pass at each build type; `stopwatch_test` is not built; `stringbuf_test` fails its `%ls`, as wherever newlib's data is big-endian. | fewer | M |
+| L4 | **`file_test`** and **`impl_defined_test`** pass at the three, for files can be renamed and removed there. | one that fails | M |
+| L5 | **All else** as VERIFY-443 to VERIFY-447 say. | another outcome | H |
+
+**Not predicted**: which tests fail on the ColdFire V4e's FPU, if any.
+
+### What follows
+
+The pins, from what the job prints, and the job held.
