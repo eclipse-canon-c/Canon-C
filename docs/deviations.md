@@ -88992,3 +88992,91 @@ insertion sort's proof find no prover. Everything else is as measured here, and
 both changes go into the headers with this push (VERIFY-427, VERIFY-428).
 
 **Closed.**
+
+---
+
+## VERIFY-427: Pre-registration — No Element Comes before a Priority Queue's Front: Its Order, in Its Header, for Any Comparator
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-427 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-428; none has run in CI. |
+| **Baseline**   | VERIFY-426's push, 84a85016: `2`, `8`, `9`, `17` and `22` green. `10`, `11` and `13` were green on VERIFY-423's, and the other fourteen that VERIFY-419's started, there. |
+| **Scope**      | `data/priority_queue.h`: contracts of the order and of the elements, for any comparator that writes nothing. `compare.h`: what the sorts said of values and of how often each is there, which both use now. The queue's driver, its lemmas, two functions that prove what they rest on, and three callers, with three families in `7`; and the pins of the proof, the agreement, Eva and E-ACSL. Seven pages. |
+| **Category**   | The priority queue's full treatment, its last part; measured by VERIFY-420, VERIFY-423, VERIFY-424 and VERIFY-426. |
+
+### What changes
+
+VERIFY-022 proved the queue's memory safety, its frames and its length, and
+said that its order "is not claimed and cannot be": a comparator that a caller
+supplies has no finite list to write in a `calls` clause. It needs none. Since
+VERIFY-370 the proofs of `algo/` name one function, declared with a contract
+and without a body, which stands for every comparator that keeps the contract:
+it writes nothing, and its answer is a function of the two elements' bytes and
+of the context. So the order can be stated, and the queue says it now:
+
+- **The order.** `pq_heapify` makes a heap of any elements; push, pop and
+  remove leave one. No element comes before the one above it, for a comparator
+  that is an order, as `compare.h` asks of each and as its own 24 are proved to
+  be (VERIFY-084).
+- **The elements.** Each value is there as many times as before, but for the
+  one that comes or goes; and this whatever the comparator answers.
+- **Any comparator, any size.** Until now the proof covered `compare.h`'s 24
+  comparators alone, and one of a program's own was outside it.
+
+`docs/verification.md` has the table, call by call.
+
+### Where it is proved
+
+- **`6`**: the queue's 24 functions, of their code. Its file is a driver now,
+  which says what the comparator is and brings the lemmas, 22 of them the
+  queue's own.
+- **`7`, `pq_facts`**: that no element comes before the front takes an
+  induction, which the provers do not find. Two functions that nothing calls
+  prove it, and one fact on counts, by loops.
+- **`7`, `pq_callers`**: three programs, from the contracts alone. Two pops
+  come in order; what a pop gives does not come after what was pushed before
+  it; the front of a queue made of any elements comes after none of them.
+- **`7`, `pq`**: the 17 typed functions pass the order on, at `int`.
+- **`18`** has checked the same by another method since VERIFY-416, on queues
+  of up to seven elements.
+
+### What a program gets
+
+The same machine code. Two lines of C differ: a comparator's answer and the
+slot of a push have names, so that an assertion can speak of them.
+
+A program that proves its own calls has one thing to give: that its comparator
+writes nothing and answers by what it is given.
+
+### What came up on the way
+
+- **`13`'s list** of the unit is made new. Each line of a goal of the queue's
+  own went with the contracts it was of, and what the probe's cases found, each
+  prover alone, takes their place.
+- **E-ACSL** and the bitset: since VERIFY-422 `bitset.h` says which bits its
+  `and`, `or` and `xor` leave, for every bit of 2^63; to run such a clause
+  takes longer than a job has. `14` measured it on VERIFY-423's push; it is
+  pinned as one of those that do not finish.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **`6`**, `frama-c-priority-queue` 4210 of 4246, as VERIFY-428 leaves it: the 36 names pinned, one of them the queue's own. | another line or name | M–H: every goal of the unit is measured, in parts; whether the parts together give the same is not |
+| N2 | **`10`**, the queue at the Cortex-M4: as N1. | another line or name | M–H: the same there |
+| N3 | **`7`**: `pq` 238 of 246, `pq_facts` 31 of 31, `pq_callers` 49 of 49, `pq_callers_lemmas` 4 of 4; and `lemmas` as before. | another total or name | H: measured |
+| N4 | **`13`**, the queue's unit: each prover alone leaves what is pinned. | another name | M: from the probe's runs alone |
+| N5 | **`14`**: Eva on the queue's program as pinned at the ten models, with 239 preconditions where there were 247; and E-ACSL as pinned, the bitset among those that do not finish. | another line | H at three models, M–H at the other seven; M for E-ACSL |
+| N6 | **`15`** and **`16`**: MetAcsl's four rules hold in the queue's functions; the smoke tests that fail in its unit are the eight pinned. | a function or a test more | M–H: `16`'s were measured |
+| N7 | **`18`**: the three units of the queue verified. | another verdict | H: here |
+| N8 | **All else but what VERIFY-428 names** as before. | another outcome | H |
+
+**Not predicted**: the minutes of the proof; which goals are slow.
+
+### What follows
+
+With this each container of `data/` says of every call what a program relies
+on. What is left of `data/` is `bitset.h`'s population count and `set_all`,
+whose masks of ones WP does not know and CBMC checks.
