@@ -31,6 +31,8 @@ VERIFY-354's for VERIFY-356.
         pins at x86_64 need (VERIFY-423). "options" are options of
         WP's that the copy runs with; where "diff" is empty they are the
         whole change (VERIFY-387), or the case's own "cpp" is (VERIFY-404).
+        With -wp-smoke-tests among them, the smoke tests that WP fails are
+        named, as 16 · Smoke tests reads them (VERIFY-424).
         A case with "count" is none of this: count.py, here, counts the goals
         of each proof job that reads what the diff changes (VERIFY-420).
 
@@ -222,6 +224,16 @@ def classes(alone):
     return cls, slow
 
 
+def smoke_tests(report):
+    """How many smoke tests a report has, and the names of those that WP fails:
+    a prover proved \\false there, which the report calls valid (tools/smoke/smoke.py)."""
+    with open(report, encoding='utf-8') as f:
+        data = json.loads(re.sub(r'(\d)\.(?=\s*[,}\]])', r'\1.0', f.read()))
+    tests = {str(x.get('goal')): str(x.get('verdict', '')).lower() for x in data
+             if isinstance(x, dict) and '_wp_smoke_' in str(x.get('goal', ''))}
+    return len(tests), sorted(g for g, v in tests.items() if v == 'valid')
+
+
 def side(case, what, c, functions, root, alone, problems):
     into = os.path.join(OUT, case, what)
     options = c.get('options', []) if what == 'changed' else []
@@ -232,6 +244,10 @@ def side(case, what, c, functions, root, alone, problems):
         return None
     if got['bad']:
         print('  Failed, Invalid or Stepout: ' + ' '.join(got['bad']))
+    if '-wp-smoke-tests' in options:
+        tests, dead = smoke_tests(os.path.join(into, 'goals.json'))
+        notice(f'change {case} smoke', f'{case}: {tests} smoke tests, of which WP fails {len(dead)}: '
+               + (' '.join(dead) or 'none'))
     for g, (ok, times) in sorted(got['goals'].items()):
         if ok and times and min(times.values()) > SLOW:
             print(f'  the three together, over {SLOW:.0f} s: {g}: '

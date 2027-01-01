@@ -26,6 +26,9 @@
 # VERIFY-420: the priority queue's order, fourteen cases, alone, and a count.
 # VERIFY-423: the same again but for what stays as it was, with two lemmas more;
 # at the Cortex-M4 as well; and the vector's range, four cases.
+# VERIFY-424: the queue again, with the swap that it has had since its first
+# version, and an exchange's count in more steps; and the sorts' and reverse's
+# swap, faster.
 alone heap-swap heap-up heap-down heap-make heap-pop heap-remove heap-rest heap-lemmas heap-facts
 heap-callers heap-callers-lemmas heap-typed heap-count heap-m4 heap-m4-lemmas
-range-step range-step-m4 range-slot range-slot-m4
+heap-smoke swap-sort swap-reverse swap-count

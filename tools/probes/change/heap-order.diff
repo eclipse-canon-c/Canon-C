@@ -156,7 +156,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
 - * CBMC checks the heap order instead, for any comparator, on up to seven
 - * elements (tools/cbmc/pq_order.c, VERIFY-416); and the tests, that each pop
 - * sequence ascends, also by the byte-wise swap over CANON_MEM_SWAP_MAX.
-+ * ACSL: what the contracts claim (VERIFY-022, VERIFY-424)
++ * ACSL: what the contracts claim (VERIFY-022, VERIFY-425)
 + *
 + * A queue is well-formed when its buffer is valid for capacity*elem_size
 + * bytes, len <= capacity, and elem_size > 0 (pq_wf): every call keeps it so.
@@ -178,7 +178,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
 + *
 + * Both are said to WP alone, by CANON_WP_SAYS_ (compare.h): the driver
 + * vmacros/vdrivers/priority_queue_verify.h defines CANON_WP_ALGO. Eva and the
-+ * others read the rest. Until VERIFY-424 the proof was for compare.h's 24
++ * others read the rest. Until VERIFY-425 the proof was for compare.h's 24
 + * comparators, and this place said that the order cannot be specified: it was
 + * the way of saying it that was missing. What the queue does is the same.
 + *
@@ -394,64 +394,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
  #ifdef __FRAMAC__
  /*@
    requires i > 0;
-@@ -742,6 +681,56 @@
-  * boundary so a single push/pop produces exactly one id bump, not one per
-  * internal swap.
-  */
-+#if defined(__FRAMAC__)
-+/*@
-+    requires elem_size > 0;
-+    requires \valid((char*)a + (0 .. elem_size - 1)) && \valid((char*)b + (0 .. elem_size - 1));
-+    requires \separated((char*)a + (0 .. elem_size - 1), (char*)b + (0 .. elem_size - 1));
-+    assigns ((char*)a)[0 .. elem_size - 1], ((char*)b)[0 .. elem_size - 1];
-+    ensures to_a: algo_copied{Pre, Post}((char*)b, (char*)a, elem_size);
-+    ensures to_b: algo_copied{Pre, Post}((char*)a, (char*)b, elem_size);
-+ */
-+#endif
-+static inline void pq_swap_bytes_(void* a, void* b, usize elem_size) {
-+    u8*   x    = (u8*)a;
-+    u8*   y    = (u8*)b;
-+    usize done = 0;
-+
-+    /*@ loop invariant 0 <= done <= elem_size;
-+        loop invariant went_x: algo_copied{Pre, Here}((char*)b, (char*)a, done);
-+        loop invariant went_y: algo_copied{Pre, Here}((char*)a, (char*)b, done);
-+        loop invariant x_rest: algo_unchanged{Pre, Here}((char*)a, done, elem_size);
-+        loop invariant y_rest: algo_unchanged{Pre, Here}((char*)b, done, elem_size);
-+        loop assigns done, ((char*)a)[0 .. elem_size - 1], ((char*)b)[0 .. elem_size - 1];
-+        loop variant elem_size - done;
-+     */
-+    while (done < elem_size) {
-+        usize rest  = elem_size - done;
-+        usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
-+        /*@ assert real: x + done != \null && y + done != \null; */
-+        /*@ assert places: CANON_WP_SAYS_(algo_place((char*)(x + done), (char*)a, done) && algo_place((char*)(y + done), (char*)b, done)); */
-+        /*@ assert x_was: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(x + done), (char*)(x + done), piece)); */
-+        /*@ assert y_was: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(y + done), (char*)(y + done), piece)); */
-+        /*@ ghost Piece: ; */
-+        mem_swap(&x[done], &y[done], piece);
-+        /*@ assert x_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)a + at, (char*)a + at, n)); */
-+        /*@ assert x_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)a, done + piece, elem_size)); */
-+        /*@ assert y_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)b + at, (char*)b + at, n)); */
-+        /*@ assert y_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)b, done + piece, elem_size)); */
-+        /*@ assert x_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(y + done), (char*)(x + done), piece)); */
-+        /*@ assert y_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(x + done), (char*)(y + done), piece)); */
-+        /*@ assert x_new: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(y + done), (char*)(x + done), piece)); */
-+        /*@ assert y_new: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)(x + done), (char*)(y + done), piece)); */
-+        /*@ assert x_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)a, (char*)a, done)); */
-+        /*@ assert y_old: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)b, (char*)b, done)); */
-+        /*@ assert x_done: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)b, (char*)a, done)); */
-+        /*@ assert y_done: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)a, (char*)b, done)); */
-+        /*@ assert x_now: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)b, (char*)a, done + piece)); */
-+        /*@ assert y_now: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)a, (char*)b, done + piece)); */
-+        done += piece;
-+    }
-+}
-+
- #ifdef __FRAMAC__
- /*@
-   requires pq_wf(pq);
-@@ -749,39 +738,31 @@
+@@ -749,10 +688,8 @@
    requires pq_in_use(pq, b);
    assigns ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
    ensures pq_wf(pq);
@@ -464,37 +407,46 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
  */
  #endif
  static inline void pq_swap_(borrowed(PriorityQueue*) pq, usize a, usize b) {
-     require_msg(pq != NULL, "pq_swap_: pq cannot be NULL");
-     if (a == b) { return; }
--    usize es = pq->elem_size;
-+    const usize es = pq->elem_size;
+@@ -761,27 +698,43 @@
+     usize es = pq->elem_size;
      void* pa = ptr_elem(pq->data, a, es);
      void* pb = ptr_elem(pq->data, b, es);
--    if (es <= CANON_MEM_SWAP_MAX) {
++    /* The two slots lie es bytes or more apart: a product with es, which WP is
++     * asked for by itself (VERIFY-039 G21). */
++    /*@ assert slots_apart_ab: a < b ==> a * es + es <= b * es; */
++    /*@ assert slots_apart_ba: b < a ==> b * es + es <= a * es; */
++    /*@ assert within: a * es + es <= pq->capacity * es && b * es + es <= pq->capacity * es; */
++    /*@ assert named: (char*)pa == algo_at(pq->data, a, es) && (char*)pb == algo_at(pq->data, b, es); */
+     if (es <= CANON_MEM_SWAP_MAX) {
 -        /* VERIFY-039 G21: the two slots lie es bytes or more apart. That
 -         * is the step mem_swap's no-overlap precondition needs, a product
 -         * with es that the provers did not find reliably within the job's
 -         * 120 s; WP proves each assertion as a goal of its own. */
 -        /*@ assert slots_apart_ab: a < b ==> a * es + es <= b * es; */
 -        /*@ assert slots_apart_ba: b < a ==> b * es + es <= a * es; */
--        mem_swap(pa, pb, es);
--    } else {
+         mem_swap(pa, pb, es);
+     } else {
 -        /* Fallback for elements larger than mem_swap's stack buffer */
 -        unsigned char* ba = (unsigned char*)pa;
 -        unsigned char* bb = (unsigned char*)pb;
--        /*@
--          loop invariant 0 <= k <= es;
--          loop assigns k, ba[0 .. es - 1], bb[0 .. es - 1];
--          loop variant es - k;
--        */
--        for (usize k = 0; k < es; k++) {
++        /* Fallback for elements larger than mem_swap's stack buffer; by char,
++         * in which the contracts speak of an element's bytes. */
++        char* ba = (char*)pa;
++        char* bb = (char*)pb;
+         /*@
+           loop invariant 0 <= k <= es;
++          loop invariant went_a: \forall integer m; 0 <= m < k ==> ba[m] == \at(bb[m], LoopEntry);
++          loop invariant went_b: \forall integer m; 0 <= m < k ==> bb[m] == \at(ba[m], LoopEntry);
++          loop invariant a_rest: \forall integer m; k <= m < es ==> ba[m] == \at(ba[m], LoopEntry);
++          loop invariant b_rest: \forall integer m; k <= m < es ==> bb[m] == \at(bb[m], LoopEntry);
+           loop assigns k, ba[0 .. es - 1], bb[0 .. es - 1];
+           loop variant es - k;
+         */
+         for (usize k = 0; k < es; k++) {
 -            unsigned char t = ba[k]; ba[k] = bb[k]; bb[k] = t;
--        }
--    }
-+    /*@ assert slots_apart_ab: a < b ==> a * es + es <= b * es; */
-+    /*@ assert slots_apart_ba: b < a ==> b * es + es <= a * es; */
-+    pq_swap_bytes_(pa, pb, es);
-+    /*@ assert named: (char*)pa == algo_at(pq->data, a, es) && (char*)pb == algo_at(pq->data, b, es); */
++            char t = ba[k]; ba[k] = bb[k]; bb[k] = t;
+         }
+     }
 +    /*@ assert a_got: CANON_WP_SAYS_(algo_copied{Pre, Here}(algo_at(pq->data, b, es), algo_at(pq->data, a, es), es)); */
 +    /*@ assert b_got: CANON_WP_SAYS_(algo_copied{Pre, Here}(algo_at(pq->data, a, es), algo_at(pq->data, b, es), es)); */
 +    /*@ assert apart: CANON_WP_SAYS_(\forall integer j; 0 <= j && j != a && j != b ==>
@@ -509,7 +461,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
  }
 
  /**
-@@ -797,9 +778,10 @@
+@@ -797,9 +750,10 @@
    requires i < pq->len;
    assigns ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
    ensures pq_wf(pq);
@@ -523,7 +475,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
  */
  #endif
  static inline void pq_sift_up_(borrowed(PriorityQueue*) pq, usize i) {
-@@ -809,6 +791,10 @@
+@@ -809,6 +763,10 @@
        loop invariant idx <= i;
        loop invariant idx < pq->len;
        loop invariant pq_wf(pq);
@@ -534,7 +486,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
        loop assigns idx, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
        loop variant idx;
      */
-@@ -816,8 +802,16 @@
+@@ -816,8 +774,16 @@
          usize p  = pq_parent_(idx);
          void* pe = ptr_elem(pq->data, p, pq->elem_size);
          void* ie = ptr_elem(pq->data, idx, pq->elem_size);
@@ -552,7 +504,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
          idx = p;
      }
  }
-@@ -837,11 +831,10 @@
+@@ -837,11 +803,10 @@
                                           // call sites (heapify, pop, remove)
    assigns ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
    ensures pq_wf(pq);
@@ -568,7 +520,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
  */
  #endif
  static inline void pq_sift_down_(borrowed(PriorityQueue*) pq, usize i) {
-@@ -851,6 +844,9 @@
+@@ -851,6 +816,9 @@
        loop invariant i <= idx;
        loop invariant idx < pq->len;
        loop invariant pq_wf(pq);
@@ -578,7 +530,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
        loop assigns idx, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
        loop variant pq->len - idx;
      */
-@@ -861,15 +857,33 @@
+@@ -861,15 +829,33 @@
          if (left < pq->len) {
              void* sl = ptr_elem(pq->data, smallest, pq->elem_size);
              void* le = ptr_elem(pq->data, left,     pq->elem_size);
@@ -612,7 +564,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
          idx = smallest;
      }
  }
-@@ -916,43 +930,8 @@
+@@ -916,43 +902,8 @@
    requires buffer != \null;
    requires capacity  > 0;
    requires elem_size > 0;
@@ -658,7 +610,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
    requires capacity <= (CANON_USIZE_MAX - 2) / 2;     // F-WRAP, see pq_wf_buf
    requires capacity <= CANON_USIZE_MAX / elem_size; // the product must not wrap;
                                                      // pq_init checks this since
-@@ -970,6 +949,7 @@
+@@ -970,6 +921,7 @@
    ensures pq->cmp       == cmp;
    ensures pq->ctx       == ctx;
    ensures pq_wf(pq);
@@ -666,7 +618,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
  */
  #endif
  static inline void pq_init(
-@@ -1034,11 +1014,10 @@
+@@ -1034,11 +986,10 @@
      assigns pq->len, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
      ensures pq->len == (len > pq->capacity ? pq->capacity : len);
      ensures pq_wf(pq);
@@ -680,7 +632,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
  */
  #endif
  static inline void pq_heapify(borrowed(PriorityQueue*) pq, usize len) {
-@@ -1055,11 +1034,14 @@
+@@ -1055,11 +1006,14 @@
            loop invariant 0 <= i <= n;
            loop invariant pq->len == n;
            loop invariant pq_wf(pq);
@@ -695,7 +647,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
          }
      }
      pq_lifetime_restamp_(pq);
-@@ -1116,6 +1098,9 @@
+@@ -1116,6 +1070,9 @@
      ensures pq->len == \old(pq->len) + 1;
      ensures pq_wf(pq);
      ensures \result.is_ok == \true;
@@ -705,7 +657,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
    complete behaviors;
    disjoint behaviors;
    // Behavior-local `assigns` because the three exits differ: two guards
-@@ -1125,9 +1110,6 @@
+@@ -1125,9 +1082,6 @@
    // \nothing` at function level would be FALSE, which is the exact defect
    // VERIFY-021 F1 corrected in lifetime.h. Whether WP accepts per-behavior
    // frames cleanly here is a question for run 0.
@@ -715,7 +667,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
  */
  #endif
  static inline result__Bool_Error pq_push_result(
-@@ -1142,8 +1124,20 @@
+@@ -1142,8 +1096,20 @@
      /*@ assert slot_in_buffer:
            pq->len * pq->elem_size + pq->elem_size
                <= pq->capacity * pq->elem_size; */
@@ -737,7 +689,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
      pq_sift_up_(pq, pq->len - 1u);
      pq_lifetime_restamp_(pq);
      return result__Bool_Error_ok(true);
-@@ -1189,6 +1183,9 @@
+@@ -1189,6 +1155,9 @@
      ensures \result == \true;
      ensures pq->len == \old(pq->len) - 1;
      ensures pq_wf(pq);
@@ -747,7 +699,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
    behavior nonempty_out:
      assumes pq != \null && pq->len > 0 && out != \null;
      requires pq_wf(pq);
-@@ -1200,6 +1197,9 @@
+@@ -1200,6 +1169,9 @@
          ==> ((char*)out)[k] == \old(((char*)pq->data)[k]);
      ensures pq->len == \old(pq->len) - 1;
      ensures pq_wf(pq);
@@ -757,7 +709,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
    complete behaviors;
    disjoint behaviors;
    // commit 5: the class-(h) `out` frame, stated. Split on out != \null so
-@@ -1209,11 +1209,25 @@
+@@ -1209,11 +1181,25 @@
  static inline bool pq_pop_raw(borrowed(PriorityQueue*) pq, void* out) {
      if (!pq || (pq->len == 0u)) { return false; }
      if (out != NULL) { mem_copy(out, ptr_elem(pq->data, 0, pq->elem_size), pq->elem_size); }
@@ -783,7 +735,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
          pq_sift_down_(pq, 0);
      }
      pq_lifetime_restamp_(pq);
-@@ -1297,6 +1311,9 @@
+@@ -1297,6 +1283,9 @@
      ensures pq->len == \old(pq->len) - 1;
      ensures pq_wf(pq);
      ensures \result.is_ok == \true;
@@ -793,7 +745,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
    complete behaviors;
    disjoint behaviors;
    // commit 5. The i == len early return and the copy-then-resift path are
-@@ -1314,10 +1331,13 @@
+@@ -1314,10 +1303,13 @@
  {
      if (!pq)          { return result__Bool_Error_err(ERR_INVALID_ARG); }
      if (i >= pq->len) { return result__Bool_Error_err(ERR_OUT_OF_RANGE); }
@@ -807,7 +759,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
          pq_lifetime_restamp_(pq);
          return result__Bool_Error_ok(true);
      }
-@@ -1325,9 +1345,24 @@
+@@ -1325,9 +1317,24 @@
       * the step mem_copy's no-overlap precondition needs (see pq_swap_). */
      /*@ assert slots_apart:
            i * pq->elem_size + pq->elem_size <= pq->len * pq->elem_size; */
@@ -832,7 +784,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
      pq_sift_up_(pq, i);
      pq_sift_down_(pq, i);
      pq_lifetime_restamp_(pq);
-@@ -1366,6 +1401,7 @@
+@@ -1366,6 +1373,7 @@
      assigns pq->len, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
      ensures pq->len == \old(pq->len) + 1;
      ensures pq_wf(pq);
@@ -840,7 +792,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
      ensures \result == \true;
    complete behaviors;
    disjoint behaviors;
-@@ -1401,6 +1437,7 @@
+@@ -1401,6 +1409,7 @@
      ensures \result == \true;
      ensures pq->len == \old(pq->len) - 1;
      ensures pq_wf(pq);
@@ -848,7 +800,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
    behavior nonempty_out:
      assumes pq != \null && pq->len > 0 && out != \null;
      requires pq_wf(pq);
-@@ -1412,6 +1449,7 @@
+@@ -1412,6 +1421,7 @@
          ==> ((char*)out)[k] == \old(((char*)pq->data)[k]);
      ensures pq->len == \old(pq->len) - 1;
      ensures pq_wf(pq);
@@ -856,7 +808,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
    complete behaviors;
    disjoint behaviors;
    // commit 6: no behaviour-local `assigns \\nothing` on the reject paths. WP
-@@ -1476,6 +1514,7 @@
+@@ -1476,6 +1486,7 @@
      assigns pq->len, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1];
      ensures pq->len == \old(pq->len) - 1;
      ensures pq_wf(pq);
@@ -864,7 +816,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
      ensures \result == \true;
    complete behaviors;
    disjoint behaviors;
-@@ -1710,51 +1749,6 @@
+@@ -1710,51 +1721,6 @@
   * token-pastes to result__Bool_Error in every standard: _Bool is pasted
   * as written.
   */
@@ -916,7 +868,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
  /* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
  /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
  #define DEFINE_PRIORITY_QUEUE(type)                                                          \
-@@ -1763,7 +1757,7 @@
+@@ -1763,7 +1729,7 @@
                                                                                               \
  /** Initializes a typed priority queue over a caller-owned buffer */                         \
  /*@ requires \valid(h) && buf != \null && cap > 0; \
@@ -925,7 +877,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
      requires cap <= (CANON_USIZE_MAX - 2) / 2 && cap <= CANON_USIZE_MAX / sizeof(*buf); \
      requires \valid((char*)buf + (0 .. cap * sizeof(*buf) - 1)); \
      requires \separated(h, (char*)buf + (0 .. cap * sizeof(*buf) - 1)); \
-@@ -1784,7 +1778,8 @@
+@@ -1784,7 +1750,8 @@
  /*@ requires \valid(h) && pq_wf_buf(&h->_pq); \
      assigns h->_pq.len, ((char*)h->_pq.data)[0 .. h->_pq.capacity * h->_pq.elem_size - 1]; \
      ensures h->_pq.len == (len > h->_pq.capacity ? h->_pq.capacity : len); \
@@ -935,7 +887,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
  static inline void pq_##type##_heapify(borrowed(pq_##type*) h, usize len) {                 \
      pq_heapify(&h->_pq, len);                                                                \
  }                                                                                            \
-@@ -1803,6 +1798,7 @@
+@@ -1803,6 +1770,7 @@
        ensures \result.is_ok == \true; \
        ensures h->_pq.len == \old(h->_pq.len) + 1; \
        ensures pq_wf(&h->_pq); \
@@ -943,7 +895,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
      complete behaviors; \
      disjoint behaviors; */ \
  static inline result__Bool_Error pq_##type##_push_result(                                    \
-@@ -1825,6 +1821,7 @@
+@@ -1825,6 +1793,7 @@
        ensures \result.has_value == \true; \
        ensures h->_pq.len == \old(h->_pq.len) - 1; \
        ensures pq_wf(&h->_pq); \
@@ -951,7 +903,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
      complete behaviors; \
      disjoint behaviors; */ \
  static inline MANGLE_OPTION_TYPE(type) pq_##type##_pop_option(borrowed(pq_##type*) h) {     \
-@@ -1866,6 +1863,7 @@
+@@ -1866,6 +1835,7 @@
        ensures \result.is_ok == \true; \
        ensures h->_pq.len == \old(h->_pq.len) - 1; \
        ensures pq_wf(&h->_pq); \
@@ -959,7 +911,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
      complete behaviors; \
      disjoint behaviors; */ \
  static inline result__Bool_Error pq_##type##_remove_at_result(                              \
-@@ -1888,6 +1886,7 @@
+@@ -1888,6 +1858,7 @@
        ensures \result == \true; \
        ensures h->_pq.len == \old(h->_pq.len) + 1; \
        ensures pq_wf(&h->_pq); \
@@ -967,7 +919,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
      complete behaviors; \
      disjoint behaviors; */ \
  static inline bool pq_##type##_push(borrowed(pq_##type*) h, type val) {                     \
-@@ -1910,6 +1909,7 @@
+@@ -1910,6 +1881,7 @@
            ==> ((char*)out)[k] == \old(((char*)h->_pq.data)[k]); \
        ensures h->_pq.len == \old(h->_pq.len) - 1; \
        ensures pq_wf(&h->_pq); \
@@ -975,7 +927,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
      complete behaviors; \
      disjoint behaviors; */ \
  static inline bool pq_##type##_pop(borrowed(pq_##type*) h, type* out) {                   \
-@@ -1945,6 +1945,7 @@
+@@ -1945,6 +1917,7 @@
        ensures \result == \true; \
        ensures h->_pq.len == \old(h->_pq.len) - 1; \
        ensures pq_wf(&h->_pq); \
@@ -1040,7 +992,7 @@ diff --git a/vmacros/vdrivers/pq_cc_experiment.h b/vmacros/vdrivers/pq_cc_experi
 @@ -1,3 +1,8 @@
 +/* The typed priority queue, at int. The comparator is any that writes nothing
 + * (compare.h), and the heap's order is claimed as the queue's own functions
-+ * claim it (VERIFY-424). */
++ * claim it (VERIFY-425). */
 +#define CANON_WP_ALGO
 +
  #include "semantics/option/option_defn.h"
@@ -1228,7 +1180,7 @@ diff --git a/vmacros/vdrivers/priority_queue_lemmas.h b/vmacros/vdrivers/priorit
 new file mode 100644
 --- /dev/null
 +++ b/vmacros/vdrivers/priority_queue_lemmas.h
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,75 @@
 +/* priority_queue_lemmas.h -- the steps to the priority queue's order, and to its
 + * elements' being kept, for its driver. The predicates are priority_queue.h's;
 + * every lemma is proved.
@@ -1272,13 +1224,21 @@ new file mode 100644
 +    // a count, taken apart at one place, and at two; and two places exchanged: as many as before
 +    lemma pq_count_one_of{L}: \forall char* base, integer a, n, size, algo_elem v; 0 <= a < n ==> pq_count_one{L}(base, a, n, size, v);
 +    lemma pq_count_two_of{L}: \forall char* base, integer a, b, n, size, algo_elem v; 0 <= a < b < n ==> pq_count_two{L}(base, a, b, n, size, v);
-+    // two places exchanged: as many as before
++    // two places exchanged: as many as before. What a count of each value is, taken apart at both places, is
++    // one fact about the elements, without a value in its name: so the provers find it where the places are named
++    logic integer pq_two_parts{L}(char* base, integer a, integer b, integer n, integer size, algo_elem v) =
++      algo_count{L}(base, 0, a, size, v) + algo_one(algo_nth{L}(base, a, size), v) + algo_count{L}(base, a + 1, b, size, v) +
++      algo_one(algo_nth{L}(base, b, size), v) + algo_count{L}(base, b + 1, n, size, v);
++    predicate pq_count_twos{L}(char* base, integer a, integer b, integer n, integer size) =
++      \forall algo_elem v; algo_count{L}(base, 0, n, size, v) == pq_two_parts{L}(base, a, b, n, size, v);
++    lemma pq_count_twos_of{L}: \forall char* base, integer a, b, n, size; 0 <= a < b < n ==> pq_count_twos{L}(base, a, b, n, size);
 +    lemma pq_exchanged_turned{L1, L2}: \forall char* base, integer n, a, b, size; pq_exchanged{L1, L2}(base, n, a, b, size) ==> pq_exchanged{L1, L2}(base, n, b, a, size);
 +    lemma pq_exchanged_held{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < b < n && pq_exchanged{L1, L2}(base, n, a, b, size) ==>
 +      algo_held{L1, L2}(base, 0, a, size) && algo_held{L1, L2}(base, a + 1, b, size) && algo_held{L1, L2}(base, b + 1, n, size);
-+    lemma pq_count_exchanged{L1, L2}: \forall char* base, integer n, a, b, size, algo_elem v; 0 <= a < b < n &&
-+      pq_count_two{L1}(base, a, b, n, size, v) && pq_count_two{L2}(base, a, b, n, size, v) && pq_exchanged{L1, L2}(base, n, a, b, size) ==>
-+      algo_count{L2}(base, 0, n, size, v) == algo_count{L1}(base, 0, n, size, v);
++    lemma pq_exchanged_counts{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < b < n && pq_exchanged{L1, L2}(base, n, a, b, size) ==>
++      algo_shuffled{L1, L2}(base, 0, a, size) && algo_shuffled{L1, L2}(base, a + 1, b, size) && algo_shuffled{L1, L2}(base, b + 1, n, size);
++    lemma pq_shuffled_by{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < b < n && pq_exchanged{L1, L2}(base, n, a, b, size) &&
++      pq_count_twos{L1}(base, a, b, n, size) && pq_count_twos{L2}(base, a, b, n, size) ==> algo_shuffled{L1, L2}(base, 0, n, size);
 +    lemma pq_shuffled_less{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < b < n &&
 +      pq_exchanged{L1, L2}(base, n, a, b, size) ==> algo_shuffled{L1, L2}(base, 0, n, size);
 +    lemma pq_shuffled_exchanged{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < n && 0 <= b < n && a != b &&
@@ -1303,7 +1263,7 @@ new file mode 100644
 @@ -0,0 +1,16 @@
 +/* priority_queue_verify.h -- data/priority_queue.h under WP: the unit
 + * frama-c-priority-queue (VERIFY-022), for any comparator that writes nothing
-+ * since VERIFY-424. The contracts are the header's own; this file says what the
++ * since VERIFY-425. The contracts are the header's own; this file says what the
 + * comparator is, compare.h's algo_any_cmp, and brings the lemmas.
 + */
 +#define CANON_WP_ALGO

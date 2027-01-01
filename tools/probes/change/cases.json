@@ -574,13 +574,13 @@
   },
   "heap-swap": {
     "record": "VERIFY-420",
-    "what": "two elements exchanged, in pieces that mem_swap takes, and the call of any comparator that writes nothing",
+    "what": "two elements exchanged, by mem_swap or, larger ones, byte by byte, and the call of any comparator that writes nothing",
     "diff": "heap-order",
     "unit": "frama-c-priority-queue",
     "file": "vmacros/vdrivers/priority_queue_verify.h",
     "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
     "base": [],
-    "changed": ["pq_cmp_", "pq_parent_", "pq_left_child_", "pq_right_child_", "pq_swap_bytes_", "pq_swap_"]
+    "changed": ["pq_cmp_", "pq_parent_", "pq_left_child_", "pq_right_child_", "pq_swap_"]
   },
   "heap-up": {
     "record": "VERIFY-420",
@@ -760,7 +760,7 @@
     "machdep": "cortex_m4",
     "alone": false,
     "base": [],
-    "changed": ["pq_cmp_", "pq_parent_", "pq_left_child_", "pq_right_child_", "pq_swap_", "pq_sift_up_", "pq_sift_down_", "pq_init", "pq_heapify", "pq_push_result", "pq_pop_raw", "pq_peek_raw", "pq_remove_at_result", "pq_push", "pq_pop", "pq_peek", "pq_remove_at", "pq_len", "pq_capacity", "pq_remaining", "pq_is_empty", "pq_is_full", "pq_as_bytes", "pq_as_cbytes", "pq_swap_bytes_"]
+    "changed": ["pq_cmp_", "pq_parent_", "pq_left_child_", "pq_right_child_", "pq_swap_", "pq_sift_up_", "pq_sift_down_", "pq_init", "pq_heapify", "pq_push_result", "pq_pop_raw", "pq_peek_raw", "pq_remove_at_result", "pq_push", "pq_pop", "pq_peek", "pq_remove_at", "pq_len", "pq_capacity", "pq_remaining", "pq_is_empty", "pq_is_full", "pq_as_bytes", "pq_as_cbytes"]
   },
   "heap-m4-lemmas": {
     "record": "VERIFY-423",
@@ -773,5 +773,46 @@
     "alone": false,
     "base": [],
     "changed": ["@lemma"]
+  },
+  "swap-sort": {
+    "record": "VERIFY-424",
+    "what": "the sorts' swap by mem_swap or, for a larger element, byte by byte, as the queue's, in place of a loop over pieces",
+    "diff": "swap-fast",
+    "unit": "frama-c-compare",
+    "file": "vmacros/vdrivers/sort_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["algo_sort_swap_"],
+    "changed": ["algo_sort_swap_"]
+  },
+  "swap-reverse": {
+    "record": "VERIFY-424",
+    "what": "algo_reverse with the same swap, in a function of its own as the sorts' is",
+    "diff": "swap-fast",
+    "unit": "frama-c-compare",
+    "file": "vmacros/vdrivers/reverse_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["algo_reverse"],
+    "changed": ["algo_reverse_swap_", "algo_reverse"]
+  },
+  "swap-count": {
+    "record": "VERIFY-424",
+    "what": "how many goals each proof job has that reads the sorts or reverse, before and with it",
+    "diff": "swap-fast",
+    "unit": "frama-c-compare",
+    "base": [],
+    "changed": ["@count"],
+    "count": {}
+  },
+  "heap-smoke": {
+    "record": "VERIFY-424",
+    "what": "the smoke tests of the queue's functions with its order: whether a contract that WP proves asks for what cannot be, or code is dead",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["pq_cmp_", "pq_parent_", "pq_left_child_", "pq_right_child_", "pq_swap_", "pq_sift_up_", "pq_sift_down_", "pq_init", "pq_heapify", "pq_push_result", "pq_pop_raw", "pq_peek_raw", "pq_remove_at_result", "pq_push", "pq_pop", "pq_peek", "pq_remove_at", "pq_len", "pq_capacity", "pq_remaining", "pq_is_empty", "pq_is_full", "pq_as_bytes", "pq_as_cbytes"]
   }
 }

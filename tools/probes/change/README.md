@@ -103,3 +103,10 @@ at the Cortex-M4 too, the first cases at a machine model; and four of
 `vec_extend_from_range`'s loop, whose invariant one prover finds at the Cortex-M4
 in 75 to more than 120 seconds. In each run's log a proof that takes the three
 provers together over 30 seconds is named with its time.
+
+Run 11, VERIFY-424: the queue's cases again. It keeps the swap it has, which
+makes the same machine code as before, where runs 9 and 10 had a loop over
+pieces; and the lemma that CI's provers left in run 10 has two more before it.
+`heap-smoke` asks for the smoke tests that `16` will run on it.
+And three of the swap in `algo/`'s sorts and in `algo_reverse`, which become the
+queue's, for reverse in a function of its own.
