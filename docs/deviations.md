@@ -89386,3 +89386,65 @@ goals that the proof's job pins.
 
 `bits.h`'s contracts could say what its five functions count and find, by
 definitions that Coq's proofs would carry; then the bitset's could too.
+
+---
+
+## VERIFY-432: Pre-registration — What Twelve Functions Answer, in Contracts That WP Can Prove, Measured First; and a Pointer One Past the End
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-432 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427 to VERIFY-431; none has run in CI. |
+| **Baseline**   | VERIFY-431's change, pushed with it. |
+| **Scope**      | `tools/probes/change/`: one diff and nineteen cases. No header changes. |
+| **Category**   | What VERIFY-430 found; and VERIFY-018's finding F2. |
+
+### What is measured
+
+`docs/verification.md` says since VERIFY-430 what each header's contracts do
+not say. Some of it WP can prove, and nobody had written it:
+
+- **`pool.h`**: which slot `pool_get_const` gives, as `pool_get` says it; how
+  many bytes are in use and in all; and what the four views of bytes hold.
+- **`arena.h`**: where the free bytes start, in both forms.
+- **`borrow.h`**: what a cut of a borrowed string is.
+- **`ptr.h`**: what `ptr_is_aligned` answers of a pointer that is not NULL, and
+  what `ptr_diff` gives.
+
+Two contracts ask for too much, which a program that proves its calls meets:
+
+- **`ptr_diff` and `ptr_span`** ask that both pointers can be read. One past
+  the end of an object cannot be, and it is what their comments show first: the
+  distance from a buffer's start to its end.
+- **A vector without a buffer, cut at 0**: `vec_T_slice_init(v, 0, 0)` adds 0
+  to NULL, which C leaves undefined, and the contract leaves the call out since
+  VERIFY-018 (F2). One question more in the function, and it gives the empty
+  view that it gave before.
+
+Four small callers go by these clauses alone, as VERIFY-408's do.
+
+### Measured here
+
+With WP of Frama-C 20 and its provers, at x86-64: each goal of the fourteen
+functions is proved, and of the four callers. With today's contracts one goal
+of each caller at least is not.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **`9`**, `says-ptr`, `says-arena`, `says-pool`, `says-borrow`, `says-vec`, and the vector's from the macro and at a struct: each goal proved. | a goal left | H: proved here |
+| U2 | **The same at the Cortex-M4**, five cases. | a goal left | M–H: no case says more there |
+| U3 | **`says-callers`**: each goal of the four callers proved. | a goal left | H: proved here |
+| U4 | **The smoke tests** of the fourteen functions: WP fails none. | one that it fails | M–H |
+| U5 | **`says-count`**: the tree's own count is the pin's in each job; each that reads one of the five headers has more. | a job whose count is not its pin | M–H: VERIFY-427 and VERIFY-428 move many of them in this push |
+| U6 | **All else** as VERIFY-427 to VERIFY-431, VERIFY-433 and VERIFY-434 say. | another outcome | H |
+
+**Not predicted**: how many goals more each job has.
+
+### What follows
+
+The change, with the figures that these cases give. What is left to CBMC then:
+what a mask or a count of bits comes to, that a block is aligned, and what goes
+through a pointer to `volatile`.
