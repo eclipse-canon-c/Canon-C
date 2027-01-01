@@ -89423,6 +89423,7 @@ makes it untrue is red.
 | **ID**         | VERIFY-431 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427 to VERIFY-430; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: T1 and T2 MATCH; T3 MISS. CLOSED: two of three ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-430's change, pushed with it. |
 | **Scope**      | `tools/cbmc/bitset.c`, `borrow.c` and `array.c`, nine harnesses; `tools/cbmc/cbmc.py`, which names functions beside those whose goals a proof leaves; its README, and five pages that count or name what CBMC checks. |
 | **Category**   | What VERIFY-430 found. |
@@ -89475,6 +89476,23 @@ goals that the proof's job pins.
 
 `bits.h`'s contracts could say what its five functions count and find, by
 definitions that Coq's proofs would carry; then the bitset's could too.
+
+### Scored (2027-01-01)
+
+The push is eighteen commits, a3790228 the last. It started all twenty-three
+workflows, by the last commit alone: 878 jobs. Nine were red: six families of
+lemmas in `7`, `compcert (aarch64-macos)` in `3`, E-ACSL's job in `14`, and the
+hash map's sixteen functions in `18`. VERIFY-436 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 18 of 18 and 5 of 5 on both paths, 3 of 3, each control refuted; the slowest, `bitset_count`'s, 24 seconds. |
+| T2 | **MATCH.** |
+| T3 | **MISS.** With VERIFY-428's O8. |
+
+Two of three. The nine answers are checked on every push that touches them.
+
+**Closed.**
 
 ---
 
