@@ -90335,6 +90335,7 @@ programs did not get as far.
 | **ID**         | VERIFY-440 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-435 to VERIFY-438 and with VERIFY-439, VERIFY-441, VERIFY-442; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: C1, C2, C4 and C7 MATCH; C3, C5, C6 and C8 MISS. CLOSED: four of eight ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-438's push, 7fd422f0, and VERIFY-439. |
 | **Scope**      | `core/primitives/ptr.h`, `core/memory.h`, `core/arena.h` and `core/pool.h`: contracts and comments, and in `pool_init` the order of a product's factors. `tools/coq/masks.py` and `12`; `tools/agreement/false_claims.h`, `false_claims.py` and `13`; the pins of each proof job that reads one of the four; Eva's pins of the pool; `docs/`. |
 | **Category**   | What VERIFY-438 measured, made. |
@@ -90483,6 +90484,31 @@ believed on what it alone proves.
 ### What follows
 
 VERIFY-442, which asks Coq for what other jobs leave of masks.
+
+### Scored (2027-01-02)
+
+The push is twelve commits, a405785f the last. It started every workflow but
+`23`, by the last commit alone: twenty-two, 850 jobs. Three were red: E-ACSL's
+in `14` and `evaerror-probe` in `9`, which VERIFY-443 explains and repairs, and
+in `11` the pool's at `tricore_tc39xx`, whose runner GitHub shut down 27
+minutes after WP had begun. That job has no result.
+
+| # | scored |
+|---|--------|
+| C1 | **MATCH.** Every unit as its pin: `ptr` 990 of 998, `memory` 2120 of 2147, `arena` 2903 of 2932, `pool` 3470 of 3499, `region` 3086 of 3118, and above `core/` `vec` 5088 of 5177, `bitset` 4334 of 4405 and the others. The line that was pushed had lost its list of figures, by a fault of my script; the pins of the same commit had them. |
+| C2 | **MATCH.** 5137 of 5202 and 5135 of 5200, and at the Cortex-M4 less its own. |
+| C3 | **MISS**, for a result that is missing. At nine of the ten models the pool proves what was predicted, `pool_init_ensures_part4` among it, and leaves no other name. At the tenth, `tricore_tc39xx`, GitHub stopped the job. The next push has it again. |
+| C4 | **MATCH.** 100 scripts taken of 100, and none of WP's 20 runs leaves a goal. |
+| C5 | **MISS.** None of the seven false claims is proved, by any prover at either width. But one goal more rests on a single prover, `pool_init_ensures_aligned_part4` on Alt-Ergo, and `pool_init_ensures_part4` on two, Z3 in 97 of its 120 seconds. |
+| C6 | **MISS**, by E-ACSL alone, with VERIFY-439's B2. Eva at the ten models, the smoke tests and the rules as pinned. |
+| C7 | **MATCH.** Green. |
+| C8 | **MISS.** `evaerror-probe`, a closed experiment, looks for `arena_can_fit` as it was written before. |
+
+Four of eight. Every proof is as it was measured: a block that an allocation
+gives is aligned, and its masks are Coq's, at ten models. What failed are two
+readers of the contracts that I had not asked: E-ACSL, and an old probe.
+
+**Closed.**
 
 ---
 
