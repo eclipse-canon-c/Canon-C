@@ -3,7 +3,8 @@
 What each of Canon-C's headers costs: in flash, on three bare-metal
 targets, and in the work it gives the compiler. Measured by
 `tools/size/size.py` in `2 · Platforms`' embedded job, on every change to
-the library (VERIFY-070).
+the library (VERIFY-070). What a call takes of the stack is in
+[`stack-use.md`](stack-use.md).
 
 ## What is measured
 

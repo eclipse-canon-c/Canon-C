@@ -61,7 +61,10 @@ direct or through other functions.
   or stops.
 
 **What CI holds**: MISRA's rules 15.1 (`goto`) and 17.2 (recursion) have
-no finding in the library: one fails the `misra` job.
+no finding in the library: one fails the `misra` job. And since VERIFY-425 a
+function that calls itself, by itself or through others, in GCC's call graph for
+Cortex-M0+, Cortex-M4 or RV32 fails the `embedded` job, which adds up how much
+stack each needs (`docs/stack-use.md`).
 
 ## 2. Loops with an upper bound: met in spirit
 

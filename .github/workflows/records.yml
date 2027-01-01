@@ -145,6 +145,11 @@ jobs:
         # tools/size/pins.txt holds each header's code size and build
         # cost; its rows must be size.py's columns, and its headers exist.
         run: python3 tools/size/size.py check
+      - name: "The stack pins are well formed (VERIFY-425)"
+        # tools/stack/pins.txt holds the most stack that a function of each
+        # header needs; its rows must be stack.py's columns, and its headers
+        # exist.
+        run: python3 tools/stack/stack.py check
       - name: "The metrics pins are well formed (VERIFY-081)"
         # tools/metrics/pins.txt holds each function's cyclomatic complexity
         # and statements (VERIFY-248); its rows must be "header function

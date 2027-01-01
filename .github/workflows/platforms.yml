@@ -96,7 +96,8 @@ on:
       - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, riscv.py, renesas.py, leon.py, mips.py, xtensa.py, avr.py, wasm.py, arc.py and tricore.py import msp430.py; tricore links its tmpfile.c
       - 'tools/renesas/**'                  # renesas, powerpc; arc, arc-qemu, leon and mips build their GCC with build.sh
       - 'tools/riscv/**'                    # riscv; gaisler runs riscv.py with NCC
-      - 'tools/size/**'                     # embedded; metrics.py imports size.py
+      - 'tools/size/**'                     # embedded; metrics.py and stack.py import size.py
+      - 'tools/stack/**'                    # embedded
       - 'tools/tricore/**'                  # tricore
       - 'tools/wasm/**'                     # wasm
       - 'tools/xtensa/**'                   # xtensa
@@ -143,6 +144,7 @@ on:
       - 'tools/renesas/**'
       - 'tools/riscv/**'
       - 'tools/size/**'
+      - 'tools/stack/**'
       - 'tools/tricore/**'
       - 'tools/wasm/**'
       - 'tools/xtensa/**'
@@ -1759,6 +1761,11 @@ jobs:
   #    after preprocessing, as tokens since its run 2. Every figure is
   #    pinned (tools/size/pins.txt) and compared: report-only in its run 2,
   #    a difference fails the job from its run 3.
+  #
+  #    VERIFY-425 adds the stack that each function needs, with what it calls
+  #    (tools/stack/stack.py), in the same units and settings, from GCC's
+  #    frames and call graph; pinned and compared (tools/stack/pins.txt). A
+  #    function that calls itself, or a frame of no fixed size, fails the job.
   # -------------------------------------------------------------------------
   embedded:
     runs-on: ubuntu-24.04
@@ -1793,6 +1800,17 @@ jobs:
         with:
           name: code-size
           path: size_out/
+          retention-days: 90
+      - name: How much stack each function needs (VERIFY-425)
+        if: ${{ !cancelled() }}
+        run: python3 tools/stack/stack.py run stack_out
+      - name: Upload each function's stack use
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: stack-use
+          path: stack_out/
+          if-no-files-found: ignore
           retention-days: 90
 
   # -------------------------------------------------------------------------

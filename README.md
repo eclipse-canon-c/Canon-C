@@ -288,6 +288,9 @@ For current numbers, see:
 - **`docs/code-size.md`** — what each header costs in flash on Cortex-M0+,
   Cortex-M4 and RISC-V RV32, with the run-time checks on and off, and in
   the work it gives the compiler, measured in CI (VERIFY-070).
+- **`docs/stack-use.md`** — how much stack a call needs on the same three
+  targets, each header's most; that no function calls itself; and what to add
+  for your own callbacks and the C library (VERIFY-425).
 - **`docs/implementation-defined.md`** — what Canon-C needs of the C
   implementation beyond what C guarantees: how pointers convert to
   integers, how `#include "..."` searches, IEEE 754 floating point, and the

@@ -18,7 +18,7 @@ reads both:
   the families that prove macros' contracts, and those of util/'s headers;
 - docs/vmacros.md: the status table's row of each driver;
 - docs/code-size.md: the rows of its two tables, as `size.py table` prints
-  them;
+  them, and docs/stack-use.md's, as `stack.py table` does (VERIFY-425);
 - MC/DC, since VERIFY-382: the table by file of docs/traceability.md, its
   totals, the row of each unit's Summary in docs/verification.md, algo/'s
   and util/'s there, and each cover TU's in docs/vmacros.md;
@@ -370,13 +370,13 @@ def vmacros(unit, fam):
             same(page, f"{name}'s goals", pair(r[3]), pin)
 
 
-def code_size():
-    page = 'docs/code-size.md'
-    printed = subprocess.run([sys.executable, os.path.join(ROOT, 'tools/size/size.py'), 'table'],
+def printed_tables(page, script):
+    """A page whose tables its own script prints from the pins."""
+    printed = subprocess.run([sys.executable, os.path.join(ROOT, script), 'table'],
                              capture_output=True, encoding='utf-8', cwd=ROOT)
     want = [ln for ln in printed.stdout.split('\n') if ln.startswith('|')]
     if printed.returncode or not want:
-        problems.append('tools/size/size.py table prints no table')
+        problems.append(f'{script} table prints no table')
         return
     have = {ln for ln in read(page).split('\n') if ln.startswith('|')}
     for ln in want:
@@ -385,7 +385,7 @@ def code_size():
         same(page, 'a row', ln if ln in have else got[0] if len(got) == 1 else f'{len(got)} rows{name}', ln)
     for ln in sorted(have):
         if '|'.join(ln.split('|')[:2]) not in {'|'.join(x.split('|')[:2]) for x in want}:
-            problems.append(f'{page}: a row that size.py table does not print: {ln}')
+            problems.append(f'{page}: a row that {script} table does not print: {ln}')
 
 
 def mcdc():
@@ -534,7 +534,8 @@ def main(argv):
         sections(unit)
         traceability(unit, count, fam)
         vmacros(unit, fam)
-        code_size()
+        printed_tables('docs/code-size.md', 'tools/size/size.py')
+        printed_tables('docs/stack-use.md', 'tools/stack/stack.py')
         mcdc()
         sentences(func, fam)
     for p in problems:

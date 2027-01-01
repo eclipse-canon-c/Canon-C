@@ -239,7 +239,8 @@ Points to keep in mind:
 - **A timer's function has little stack**: that of ThreadX's timer thread,
   `TX_TIMER_THREAD_STACK_SIZE`, 1024 bytes unless the application says more
   on the Cortex-M and RISC-V ports. A hook that prints with `printf` may not
-  fit there.
+  fit there. What each of Canon-C's functions needs is in
+  [`../stack-use.md`](../stack-use.md).
 - **Where everything stops, the hook is the last of the application to
   run**: what must be left safe, an output or a motor, it leaves so.
 - **"Interrupts off" is ThreadX's**, by `tx_interrupt_control()`: on most

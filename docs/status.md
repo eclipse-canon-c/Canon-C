@@ -110,6 +110,7 @@ why, is in the job's pins file or matrix, and in its record.
 | Rules across functions | Frama-C's Aorai (the order of calls) and MetAcsl (who may call what) | `verification.md` |
 | Coverage | MC/DC of the proved paths, GCC 14; each file held to its pin since VERIFY-384 | `traceability.md` |
 | Guidelines | MISRA C:2012 with Cppcheck's addon, every finding pinned and argued, the ThreadX adapter against ThreadX's own headers (since VERIFY-332); CERT C and CWE with clang-tidy; NASA's Power of Ten, assessed rule by rule (since VERIFY-249) | `misra-campaign.md`, `cert-cwe.md`, `power-of-ten.md` |
+| What it costs | the code size of each header and, since VERIFY-425, the stack that its functions need, on Cortex-M0+, Cortex-M4 and RV32; each function's complexity and length (since VERIFY-081); every figure pinned | `code-size.md`, `stack-use.md`, `power-of-ten.md` |
 | Compilers' analyzers | GCC's `-fanalyzer`, MSVC's `/analyze` and Clang's `--analyze` on every test; every finding in the repository pinned and argued, a new one failing the job | `verification.md`, `tools/analyzers/` |
 | CodeQL | GitHub's analyzer on the library and its tests, the workflows and the scripts (since VERIFY-350); every finding in the repository pinned and argued, a new one failing the job (since VERIFY-353) | `verification.md`, `tools/codeql/` |
 | Memory and undefined behaviour at run time | AddressSanitizer, UndefinedBehaviorSanitizer (each finding ends the test, since VERIFY-331), ThreadSanitizer, Valgrind, fuzzing | `verification.md` |
