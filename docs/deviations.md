@@ -90873,3 +90873,85 @@ list of slow goals has it. The pins hold now.
 
 VERIFY-446: which bit a search finds, and how many are set, which the bitset's
 contracts do not say yet.
+
+---
+
+## VERIFY-445: Pre-registration — parse_f32: the One Width of util/parse.h That Cannot Be Made Safely of the Others; and How a Narrower Integer Is Read
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-445 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-443, VERIFY-444, VERIFY-446, VERIFY-447, VERIFY-448; none has run in CI. |
+| **Baseline**   | VERIFY-442's push, a405785f; the tree with VERIFY-443 and VERIFY-444. |
+| **Scope**      | `util/parse.h`, one function and its comments; its tests, its harness, its example; the family `parse` of `7`; the pins that count functions, sizes, stacks, statements and coverage; the pages that hold those figures. No other header. |
+| **Category**   | One function more, by the author's choice of 2027-01-01. |
+
+### The question
+
+`util/parse.h` reads an `i64`, a `u64` and an `f64`. The author asked whether
+it should read the other widths too.
+
+**Integers: no.** A program reads any of them with `parse_i64` or `parse_u64`,
+compares the number with the range that it wants, often narrower than the
+type's, and converts it. Seven functions more would do no more than that. The
+header now shows it, in an example that is built and run on every push, and
+each of the two functions points there.
+
+**`f32`: yes**, for one reason that a caller easily passes over. In C, an `f64`
+that is converted to an `f32` is undefined where the number is too large for it
+(C99 6.3.1.5): "1e39" read with `parse_f64` and converted is such a case.
+`parse_f32` gives infinity and leaves `ERANGE`, as `parse_f64` does of its own
+range.
+
+A second reason holds on some systems alone. An `f64` that is converted is
+rounded twice: "1.00000005960464477539063" is 1 by that way, and the nearest
+`f32` is 1.00000012. glibc's `strtof`, and musl's, give the nearest. newlib's
+and picolibc's do not: they read a `double` and convert it. So on a
+microcontroller the value is the same either way, and the header says so.
+
+### The change
+
+`parse_f32`, as `parse_f64` is, by `strtof`; `result_f32_Error`, under a guard
+of its own; the same contract.
+
+**Filed by name**: VERIFY-394, What Frama-C's C library does not say, or WP does not read of it
+
+| # | Goal | Units | Reading |
+|---|---|---|---|
+| 1 | `typed_cast_parse_f32_ensures_how_far_part7` | `cc-parse` | that the end that `strtof` gives lies in the text, as `parse_f64`'s of `strtod`: Frama-C gives both one contract |
+
+MISRA C: `errno` is set before `strtof` and is left to the caller, rule 22.9,
+as at `parse_f64`: MISRA-DEV-027 has the second site.
+
+### Measured here
+
+- **Tests**: with GCC and Clang, with musl, at 32 bits, and on the Cortex-M4
+  with newlib and with picolibc; every condition's outcomes, 76 of 76 in the
+  header.
+- **CBMC**: the seven functions verified on both paths, the eighth, a false
+  claim, refuted. CPAchecker has had no verdict for the sums of
+  `harness_parse_f64`, so that `harness_parse_f32` stands beside it in the list
+  of the undecided.
+- **WP** of Frama-C 20: 73 goals, as many as `parse_f64`'s, and the same one
+  left.
+- **Eva** of Frama-C 25 at three models: four functions more that the program
+  calls, eighteen that it has, and four preconditions more that hold.
+- **Sizes, stacks, statements**: as the pins now have them.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **`7`**, `parse`: 508 of 512, the four named; at the Cortex-M4 the same. | another line or name | H: `parse_f64`'s figures, twice |
+| H2 | **`14`**: `util` at the ten models: 244 preconditions hold, 104 of 386 functions; no alarm more. | another line | M–H: the older Eva's difference |
+| H3 | **`18`**: `parse.h` 7 of 7 on both paths. **`19`**: its seven claims TRUE, and the sums of `parse_f32` without a verdict. | another verdict | H; M–H for the second |
+| H4 | **`1`** to **`3`**: the tests pass at each target that runs them, and `strtof` is found by each compiler and C library that `parse.h` is built with; MISRA 67 findings, 68 at 32 bits; coverage, sizes, stacks as pinned. | one that fails | M–H: more C libraries than I have here |
+| H5 | **All else** as VERIFY-443, VERIFY-444 and VERIFY-446 to VERIFY-448 say. | another outcome | H |
+
+**Not predicted**: nothing.
+
+### What follows
+
+Nothing more for this header. A text that is not zero-terminated, a `str_t`, is
+still copied before it is read.
