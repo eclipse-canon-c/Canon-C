@@ -88668,6 +88668,7 @@ again before it goes into the header: VERIFY-424.
 | **ID**         | VERIFY-424 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-423; it has not run in CI. |
+| **Status update** | 2027-01-01 — Scored: M1 to M8 MATCH. CLOSED: eight of eight ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | a808045, VERIFY-423's push: its six workflows green, `8` to `11`, `13` and `22`; the other fourteen that VERIFY-419's push started were green there. |
 | **Scope**      | `tools/probes/change/`: two diffs, the queue's cases again, four new ones, and what the probe says of smoke tests; its page. No line of the library's. |
 | **Category**   | A measurement before two changes. |
@@ -88753,3 +88754,31 @@ finds what; the minutes.
 
 Both changes are made in the push after, with their pins: the queue's order in
 its header, proved for any comparator, and the faster swap.
+
+### Scored (2027-01-01)
+
+The push is three commits, 1347a10 the last. It started three workflows, and
+none at an earlier commit: 49 jobs, 22 of them probes that no change touched,
+which were skipped, and the others green.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** 55 of 55: the lemma that CI's provers left on VERIFY-423's push is proved in its new steps. |
+| M2 | **MATCH.** 98 of 99, and that one. |
+| M3 | **MATCH.** Each of the ten, line by line. |
+| M4 | **MATCH.** 1575 of 1576 of the functions, and that one; 55 of 55 of the lemmas. |
+| M5 | **MATCH.** 4057 to 4255; `pq` 239 to 246; three families new, 31, 49 and 4. The 16 jobs counted have the goals they pin today. |
+| M6 | **MATCH.** 200 smoke tests, and WP fails none. |
+| M7 | **MATCH.** The sorts' swap 31 of 31, 77 before; `algo_reverse` with its own 82 of 82, 119 before. `sort` has 46 goals fewer, `reverse` 68, its swap's own 31 not counted there. |
+| M8 | **MATCH.** |
+
+Eight of eight. The priority queue's order is proved, at x86_64 and at the
+Cortex-M4, and nothing of it is left open.
+
+"What follows" above said that both changes come in the next push. They come
+one later. VERIFY-425 measured how much stack a call needs, and found that the
+swap of two elements takes 256 bytes whatever they are; so the swap is changed
+in `mem_swap` itself, for the sorts, `algo_reverse` and the queue at once.
+VERIFY-426 measures that, and the queue's unit whole with it.
+
+**Closed.**
