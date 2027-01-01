@@ -89764,6 +89764,7 @@ decided little of `util/`, nothing of `algo/`, and is not asked again
 | **ID**         | VERIFY-435 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-427 to VERIFY-434 and with VERIFY-436, VERIFY-437, VERIFY-438; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: X5 and X6 MATCH; X1 to X4 and X7 MISS. CLOSED: two of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-434's push, a3790228: all twenty-three workflows, 878 jobs, nine of them red in `3`, `7`, `14` and `18` (VERIFY-436). |
 | **Scope**      | `core/primitives/ptr.h`, `core/arena.h`, `core/pool.h` and `semantics/borrow.h`: contracts. `data/vec/vec_impl.h`: one question more where a view is cut. Six other headers: comments alone. The vector's tests, its driver and its coverage program; four callers in `7`; the pins of every proof that reads one of them, of sizes, statements and coverage; three pages. |
 | **Category**   | What VERIFY-430 found; VERIFY-018's finding F2, closed; measured by VERIFY-432. |
@@ -89837,6 +89838,30 @@ No line of these moves, so that no machine code and no pin does.
 
 What is left to CBMC of these headers: what a mask or a count of bits comes to,
 and that a block is aligned (VERIFY-438).
+
+### Scored (2027-01-01)
+
+The push is sixteen commits, 7fd422f0 the last. It started all twenty-three
+workflows, by the last commit alone: 873 jobs. Eighty-one were red: eighty
+proof jobs in `4`, `6`, `7`, `9`, `10`, `11` and `13`, for the same two goals,
+and E-ACSL's in `14`. VERIFY-439 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| X1 | **MISS.** `ptr`, `borrow` and every unit that does not read `memory.h` as predicted. Each of the eleven that do proves two goals more, `mem_is_aligned`'s: 2110 of 2137 in `memory`, and so on. The clause that this record gives `ptr_is_aligned` is what they waited for, and VERIFY-039 had said so. |
+| X2 | **MISS.** The same two in `vec` and `vec_struct`; `borrow` and `callers` as predicted. |
+| X3 | **MISS.** The same two at every model; no other name. |
+| X4 | **MISS.** Each of the eleven units again: two goals fewer are left than the pins of `4` and `6` say. |
+| X5 | **MATCH.** Eva at the ten models, the rules and the smoke tests as pinned. |
+| X6 | **MATCH.** Green, and every size, stack, statement and coverage figure as pinned. |
+| X7 | **MISS.** E-ACSL calls `ptr_diff`'s new clause false for a distance backwards: it takes the difference of two pointers for a number without sign. |
+
+Two of seven. Every contract is proved as it was measured. What I had not
+measured is what it does for a function that asks one of the twelve: two goals
+more are proved in every unit that has it, which each of its jobs calls an
+error.
+
+**Closed.**
 
 ---
 
