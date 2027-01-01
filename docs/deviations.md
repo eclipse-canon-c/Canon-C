@@ -89872,6 +89872,7 @@ error.
 | **ID**         | VERIFY-436 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-427 to VERIFY-434 and with VERIFY-435, VERIFY-437, VERIFY-438; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: Y1 to Y3, Y5 and Y6 MATCH; Y4 and Y7 MISS. CLOSED: five of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-434's push, a3790228: nine jobs red, in `3`, `7`, `14` and `18`, and everything else green. |
 | **Scope**      | `tools/lemmas.py`, new, in `8`, and the line of `proofs-cc.yml` that it takes the place of; `analysis.yml`'s pin of CompCert at Apple silicon; a label in the loop of `core/memory.h`'s `mem_swap`; E-ACSL's pins; `tools/cbmc/cbmc.py`, which tries twice; `tools/doc_tables.py` and three pages. |
 | **Category**   | A repair. No test and no proof of the library failed. |
@@ -89940,6 +89941,28 @@ other programs.
 ### What follows
 
 None of this is left open.
+
+### Scored (2027-01-01)
+
+The push is sixteen commits, 7fd422f0 the last. It started all twenty-three
+workflows, by the last commit alone: 873 jobs. Eighty-one were red: eighty
+proof jobs in `4`, `6`, `7`, `9`, `10`, `11` and `13`, for the same two goals,
+and E-ACSL's in `14`. VERIFY-439 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| Y1 | **MATCH.** 79 of 81, 46 of 49, 52 of 54; the other three whole. |
+| Y2 | **MATCH.** 212 lemmas, 0 problems. |
+| Y3 | **MATCH.** 41 run, as pinned. |
+| Y4 | **MISS.** `memory`'s program runs to its end and none of its annotations fails, with the loop's label of its own. But `ptr`'s fails, at VERIFY-435's clause. |
+| Y5 | **MATCH.** The hash map's sixteen verified, and every other unit. |
+| Y6 | **MATCH.** What moves in those jobs is VERIFY-435's. |
+| Y7 | **MISS.** With VERIFY-435's X1. |
+
+Five of seven. The nine jobs that were red are green, but for E-ACSL's, which
+now fails at another line.
+
+**Closed.**
 
 ---
 
