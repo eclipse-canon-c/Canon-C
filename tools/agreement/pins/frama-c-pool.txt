@@ -15,9 +15,9 @@
 # VERIFY-432 found their goals, each prover alone.
 # VERIFY-440: that a block is aligned, as VERIFY-438 found the goals, each prover alone.
 # VERIFY-440: pool_init has six goals more, and asks for its product in another order:
-# printed once, and held after that.
-measured VERIFY-440
-one Alt-Ergo typed_cast_pool_init_ensures_part4
+# as its push gave them, each prover alone: VERIFY-444 holds them.
+one Alt-Ergo typed_cast_pool_init_ensures_aligned_part4
+slow Z3 typed_cast_pool_init_ensures_part4
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part04
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part06
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part12

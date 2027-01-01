@@ -31,10 +31,10 @@ same below 2^w, which a divides (MOD); `-n`'s rest is what n lacks to the next
 multiple (UP). The lowest bit alone is a power of two (ONE), also where the
 negation is made in w bits (NEG).
 
-With "more", fourteen goals of data/, util/ and algo/ in place of these, which
-VERIFY-442 measures: it says for each whether Coq takes its script, prints what WP
-gave, and exits with 0. They are at x86_64, at the Cortex-M4 or at the MSP430,
-where a job leaves each:
+With "more", fourteen goals of data/, util/ and algo/ in place of these, held since
+VERIFY-444 (VERIFY-442 measured them): it says for each whether Coq takes its
+script, prints what WP gave, and exits with how many it does not take. They are at
+x86_64, at the Cortex-M4 or at the MSP430, where a job leaves each:
 
 - data/bitset.h: that no bit is set past the end of a bitset's last word, after a
   bit has been set, cleared or toggled, or the rest of the word cleared; and that
@@ -44,7 +44,8 @@ where a job leaves each:
 - data/hashmap/, util/random.h and util/crc.h: that a mask, a shift or a cast
   leaves a number within a bound (BOUND);
 - algo/'s filter, unique and reverse, at the Cortex-M4 alone: that the bytes that
-  mem_copy or mem_swap wrote are those of the element (MOVED).
+  mem_copy or mem_swap wrote are those of the element (MOVED). WP gives these no
+  theory of bits, so that their proof begins without what the others' derive.
 """
 import os
 import re
@@ -421,7 +422,7 @@ def proofs(first):
         proof = f.read().split('Proof.\n', 1)[1]
     whole = proof[proof.index('assert (P2 :'):proof.index('(* value << 8')]
     for goals in (x[5] for x in MORE):
-        out.update({k: whole + text for k, text in goals.items()})
+        out.update({k: text if text is MOVED else whole + text for k, text in goals.items()})
     return out
 
 
@@ -551,7 +552,7 @@ def main(out):
 
 
 def more(out):
-    """The goals of MORE, measured: what WP asks of Coq, and whether Coq takes the script."""
+    """The goals of MORE: what WP asks of Coq, and whether Coq takes the script."""
     out = os.path.abspath(out)
     os.makedirs(out, exist_ok=True)
     lib = os.path.join(subprocess.run(['why3', '--print-libdir'], capture_output=True, text=True,
@@ -610,8 +611,8 @@ def more(out):
         f'{m} {sum(v == "taken" for (x, _), v in counts.items() if x == m)} of {sum(x == m for x, _ in counts)}'
         for m, _ in MORE_MODELS) + ''.join(f'; {m} {k} {v}' for (m, k), v in counts.items() if v != 'taken')
     print(f'masks.py more: {line}')
-    print(f'::notice title=more masks in Coq (measured)::{line}')
-    return 0
+    print(f'::notice title=more masks in Coq::{line}')
+    return min(len(counts) - good, 125)
 
 
 if __name__ == '__main__':

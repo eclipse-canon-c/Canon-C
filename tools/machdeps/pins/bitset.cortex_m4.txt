@@ -16,7 +16,8 @@
 # VERIFY-435 predicts 8 goals more, 73 left as before (4314 / 4387).
 # VERIFY-439 predicts 71 left where 73 were (4322 / 4395 before).
 # VERIFY-440 predicts 71 left where 71 were, of 10 goals more (4324 / 4395 before).
-proved 4334 / 4405
+# VERIFY-444: +11 goals, each proved, and two more, as VERIFY-442 measured it.
+proved 4347 / 4416
 typed_cast_align_down_ensures_exact
 typed_cast_align_down_ensures_multiple
 typed_cast_align_padding_ensures_exact
@@ -46,8 +47,6 @@ typed_cast_bitset_clear_all_live_ensures_part3
 typed_cast_bitset_clear_live_ensures_3_part3
 typed_cast_bitset_clear_padding_ensures_below_part1
 typed_cast_bitset_clear_padding_ensures_part1
-typed_cast_bitset_find_next_ensures_3_part7
-typed_cast_bitset_find_next_option_ensures_2_part2
 typed_cast_bitset_init_assigns_exit_part5
 typed_cast_bitset_init_assigns_normal_part5
 typed_cast_bitset_init_call_mem_zero_requires

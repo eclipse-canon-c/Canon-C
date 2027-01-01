@@ -127,7 +127,8 @@ name: "18 · CBMC"
 # Bitset whose words are NULL, and any live one of up to 192 bits, what
 # bitset.h says each does, every other bit kept, find_next the least set
 # bit above prev, and a contract failing exactly where a precondition it
-# checks is broken (tools/cbmc/bitset.c).
+# checks is broken (tools/cbmc/bitset.c). Since VERIFY-444 WP proves
+# find_next's two goals, and the ten others have theirs left.
 # VERIFY-262 ('87, its last part, the author's choice of 2026-12-14): the
 # own goals WP leaves in data/ and semantics/ beyond those, in nine
 # functions of five headers: the hashmap's masks, hm_home and, until
@@ -737,7 +738,7 @@ jobs:
           retention-days: 90
 
   cbmc-bitset:
-    name: "cbmc: bitset.h, the twelve functions frama-c-bitset leaves goals in (VERIFY-261, enforced)"
+    name: "cbmc: bitset.h, the ten functions frama-c-bitset leaves goals in, and eight more (VERIFY-261, enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin).
     runs-on: ubuntu-24.04
@@ -752,7 +753,7 @@ jobs:
         with:
           cache-name: cbmc
           packages: cbmc
-      - name: "The bitset's twelve functions with goals WP leaves, under CBMC, on two paths (VERIFY-261, enforced)"
+      - name: "The bitset's ten functions with goals WP leaves, and eight more, under CBMC, on two paths (VERIFY-261, enforced)"
         run: python3 tools/cbmc/cbmc.py run tools/cbmc/bitset.c
       - name: Upload each harness's output
         if: always()

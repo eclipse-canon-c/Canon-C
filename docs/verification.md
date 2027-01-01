@@ -18,10 +18,10 @@ left.
 | what | how much |
 |:--|:--|
 | headers proved in units of their own | **27**, of `core/`, `semantics/` and `data/`, with 534 functions; `lifetime.h` in one configuration of four |
-| goals of these units | 66471: **65848 proved (99.06%)**, 623 left, each with its name and its argument |
+| goals of these units | 66482: **65861 proved (99.07%)**, 621 left, each with its name and its argument |
 | goals of the families | 21570 in 42 families of `7`: 21336 proved (98.92%), 234 left. They prove 128 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
 | of the units' goals, those that one prover alone proves | 283, and 917 that two of the three do (`13`) |
-| proved in Coq | 22 goals that the provers leave (`12`), counted as left above: 12 of `bits.h`, 8 of `ptr.h` and 2 of `memory.h`, and again in each unit that includes them |
+| proved in Coq | 31 goals that the provers leave (`12`), counted as left above: 12 of `bits.h`, 8 of `ptr.h`, 2 of `memory.h`, 5 of `bitset.h`, 1 of the hash map, 2 of `random.h` and 1 of `crc.h`, the units' again in each unit that includes them; and 5 that only the Cortex-M4 or the MSP430 leaves |
 | functions that CBMC checks | 545, by 42 files of harnesses (`18`) |
 | and CPAchecker | the claims of 248 of them, and no signed overflow in 426 (`19`) |
 
@@ -74,13 +74,16 @@ where it differs from the builds that ship. A change to a job's flags, to a
   are not its job's, or when the goals that one or two provers prove are not its
   pins (`tools/agreement/`). A proof that takes a prover over 30 s is left out of
   that comparison, for on another run it can pass the limit.
-- **22 goals are proved in Coq**: 12 of `bits.h` (VERIFY-061) and 10 of `ptr.h`
-  and `memory.h` (VERIFY-440), each of them about what a mask or a shift leaves of
-  a number, by Coq 8.18.0 with Why3's Coq library, why3-coq 1.7.2. `12 · Coq`
-  compiles each proof and has WP accept it for its goal at x86_64 and the nine
-  machine models below. Coq's kernel checks every step of those proofs. What they
+- **36 goals are proved in Coq**: 12 of `bits.h` (VERIFY-061), 10 of `ptr.h`
+  and `memory.h` (VERIFY-440), and 14 of the bitset, the hash map, `random.h`,
+  `crc.h` and three functions of `algo/` (VERIFY-444). All but four say what a mask,
+  a shift or a cast leaves of a number; those four, that the bytes that were copied
+  are the element's. By Coq 8.18.0 with Why3's Coq library, why3-coq 1.7.2. `12 · Coq`
+  compiles each proof and has WP accept it for its goal: the first 22 at x86_64 and
+  the nine machine models below, the 14 at x86_64, the Cortex-M4 or the MSP430, where
+  a job leaves them. Coq's kernel checks every step of those proofs. What they
   prove, though, is the goal as WP generated it and Why3 printed it for Coq, and
-  they rest on WP's axioms for its integer and bit operations, which
+  they rest on WP's axioms for its integers, its bit operations and its memory, which
   `tools/coq/replay.sh` and `masks.py` check are declared in the scripts
   themselves.
 - **CBMC checks functions by another method**, those that WP proves among them
@@ -159,7 +162,7 @@ SMT solvers over the years. What the project adds on its own side:
   code.
 
 So "proved" on this page means: proved by Frama-C 29's WP with Alt-Ergo,
-Z3 and CVC5 (and, for 22 goals of masks and shifts, Coq), in the configuration
+Z3 and CVC5 (and, for 36 goals, Coq), in the configuration
 of this section, with the tools above trusted.
 
 It is said of the C source. A compiler, an assembler and a linker come after
@@ -446,13 +449,13 @@ is proved. But these goals are left at a model and proved at x86-64. Each is arg
 
 | unit or family | at | goals | argued in |
 |:--|:--|:--|:--|
-| `filter` | Cortex-M4 (`7`) | `algo_filter_assert_moved_part1` | VERIFY-437 |
-| `reverse` | Cortex-M4 (`7`) | `algo_reverse_assert_to_left`; `algo_reverse_assert_to_right` | VERIFY-437 |
-| `unique` | Cortex-M4 (`7`) | `algo_unique_assert_moved_part1` | VERIFY-437 |
+| `filter` | Cortex-M4 (`7`) | `algo_filter_assert_moved_part1` | VERIFY-444 |
+| `reverse` | Cortex-M4 (`7`) | `algo_reverse_assert_to_left`; `algo_reverse_assert_to_right` | VERIFY-444 |
+| `unique` | Cortex-M4 (`7`) | `algo_unique_assert_moved_part1` | VERIFY-444 |
 | `vec_struct` | Cortex-M4 (`7`) | `vec_Rec_fill_assert_rte_mem_access_4_part1`; `vec_Rec_fill_assert_rte_mem_access_4_part2`; `vec_Rec_fill_assigns_part3`; `vec_Rec_fill_assigns_part4`; `vec_Rec_fill_live_assigns_part3`; `vec_Rec_fill_live_assigns_part4`; `vec_Rec_fill_live_ensures_2_part3`; `vec_Rec_fill_live_ensures_2_part4`; `vec_Rec_fill_live_ensures_part3`; `vec_Rec_fill_live_ensures_part4`; `vec_Rec_fill_loop_assigns_part2`; `vec_Rec_fill_loop_assigns_part3`; `vec_Rec_fill_loop_assigns_part4`; `vec_Rec_fill_loop_assigns_part5`; `vec_Rec_fill_loop_invariant_2_preserved_part1`; `vec_Rec_fill_loop_invariant_2_preserved_part2` | VERIFY-437 |
 | `diag` | MSP430X's 16-bit model (`10`) | `diag_push_valid_diag_ensures_push_frames_preserved_part11`; `diag_push_valid_diag_ensures_push_frames_preserved_part12`; `diag_push_valid_diag_ensures_push_shift_semantics_part05` | VERIFY-386 |
-| `hashmap` | Cortex-M4 (`10`) | `hm_home_ensures_home` | VERIFY-421 |
-| `hashmap` | MSP430X's 16-bit model (`10`) | `hm_home_ensures_home` | VERIFY-421 |
+| `hashmap` | Cortex-M4 (`10`) | `hm_home_ensures_home` | VERIFY-444 |
+| `hashmap` | MSP430X's 16-bit model (`10`) | `hm_home_ensures_home` | VERIFY-444 |
 | `vec-range` | Cortex-M4 (`10`) | `vec_int_extend_from_range_loop_invariant_5_preserved_part3` | VERIFY-212 |
 | `vec-range` | Cortex-M4 (`10`) | `vec_int_extend_from_range_loop_invariant_5_preserved_part4`, in one run and not in the next | VERIFY-421 |
 
@@ -1411,7 +1414,7 @@ The invariant rules them out, and WP proves it; the code asks all the same (MCDC
 | 21 functions | `pool_alloc`, `pool_alloc_zero`, `pool_as_bytes`, `pool_as_cbytes`, `pool_capacity`, `pool_get`, `pool_get_const`, `pool_init`, `pool_is_empty`, `pool_is_full`, `pool_memory_reserved`, `pool_memory_used`, `pool_object_size`, `pool_remaining`, `pool_reserved_bytes`, `pool_reserved_cbytes`, `pool_reset`, `pool_reset_secure`, `pool_try_alloc`, `pool_try_alloc_zero`, `pool_used` |
 | proved | **3470 of 3499 goals** (99.17%), by `frama-c-pool` in `4`, from `core/pool.h` with the memory model Typed+Cast |
 | left | 29: none of its own, 11 of `memory.h`'s, 8 of `ptr.h`'s, 8 of `slice.h`'s, 2 of `arena.h`'s |
-| at other machine models | measured since VERIFY-440, and not held yet |
+| at other machine models | at 11 others in `11`: no goal is left that x86-64 proves |
 | conditions covered | 76 of 76 |
 | checked by CBMC | 21 functions |
 | and by CPAchecker | claims of 17, sums of 20 |
@@ -1813,8 +1816,8 @@ popped first, and a refused call changes nothing.
 |  |  |
 |:--|:--|
 | 32 functions | `bitset_and`, `bitset_as_borrowed_bytes`, `bitset_as_bytes`, `bitset_as_cbytes`, `bitset_assign`, `bitset_capacity`, `bitset_clear`, `bitset_clear_all`, `bitset_clear_padding`, `bitset_close`, `bitset_count`, `bitset_find_first`, `bitset_find_first_option`, `bitset_find_last`, `bitset_find_last_option`, `bitset_find_next`, `bitset_find_next_option`, `bitset_init`, `bitset_is_disjoint`, `bitset_is_empty`, `bitset_is_full`, `bitset_lifetime_close_`, `bitset_lifetime_open_`, `bitset_mask_of`, `bitset_not`, `bitset_or`, `bitset_set`, `bitset_set_all`, `bitset_test`, `bitset_toggle`, `bitset_word_of`, `bitset_xor` |
-| proved | **4334 of 4405 goals** (98.39%), by `frama-c-bitset` in `6`, from `vmacros/vdrivers/bitset_verify.h` with the memory model Typed+Cast |
-| left | 71: **22 of its own**, below, 12 of `bits.h`'s, 11 of `memory.h`'s, 8 of `ptr.h`'s, 8 of `slice.h`'s, 6 of `option.h`'s, 4 of `borrow.h`'s |
+| proved | **4347 of 4416 goals** (98.44%), by `frama-c-bitset` in `6`, from `vmacros/vdrivers/bitset_verify.h` with the memory model Typed+Cast |
+| left | 69: **20 of its own**, below, 12 of `bits.h`'s, 11 of `memory.h`'s, 8 of `ptr.h`'s, 8 of `slice.h`'s, 6 of `option.h`'s, 4 of `borrow.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 144 of 144; `callsite_cover` |
 | checked by CBMC | 18 functions |
@@ -1827,8 +1830,7 @@ Its own that are left:
 | goals | in | why they are true, and why no prover finds it | argued in |
 |--:|:--|:--|:--|
 | 15 | `bitset_as_borrowed_bytes`, `bitset_as_bytes`, `bitset_as_cbytes`, `bitset_clear_all` 4, `bitset_init` 5, `bitset_set_all` 3 | the bytes of an object that is there can be read and written as `char`: WP's memory model keeps objects and bytes apart | VERIFY-017 |
-| 5 | `bitset_clear`, `bitset_clear_padding` 2, `bitset_set`, `bitset_toggle` | ? | VERIFY-444 |
-| 2 | `bitset_find_next`, `bitset_find_next_option` | a bound that the code keeps, and that the contract of a function it calls does not say | VERIFY-039 |
+| 5 | `bitset_clear`, `bitset_clear_padding` 2, `bitset_set`, `bitset_toggle` | no bit is set past the end of a bitset's last word; and a mask, a shift or a cast leaves a number within its bound. Coq proves it | VERIFY-444 |
 
 <!-- trace.py: end -->
 
@@ -1838,7 +1840,13 @@ Its own that are left:
   (`bitset_pad`);
 - which bit `set`, `clear`, `toggle` and `assign` change, and that the others stay;
 - which bits `and`, `or` and `xor` leave, from what both sets held;
-- what `is_disjoint` found.
+- what `is_disjoint` found;
+- that `find_next` gives a place above the one it was given, or none.
+
+**Coq proves five goals** that the provers leave, as WP states them, at x86-64 and at the
+Cortex-M4 (`12`, `tools/coq/masks.py`, VERIFY-444): that no bit is set past the end after
+a bit was set, cleared or toggled, or the padding cleared, which leaves the other bits alone.
+The other fifteen of its own ask that the bytes of an object can be read as `char`.
 
 **They do not say** how many bits `count` counted, whether `is_full` is right, that `set_all` sets
 each, nor which bit `find_first`, `find_last` and `find_next` found beyond that it lies below the
@@ -1849,8 +1857,8 @@ capacity: `bits.h` says no more of the functions that they use. CBMC checks each
 with that, a prover has to find the bound of a shift by itself, and took the runner's whole
 memory twice (VERIFY-020).
 
-**CBMC** checks the twelve functions in which goals are left, and `count`, `is_full`, `find_first`
-and `find_last` with their `_option` forms, on sets of up to 192 bits.
+**CBMC** checks the ten functions in which goals are left, and `count`, `is_full`, `find_first`,
+`find_next` and `find_last` with their `_option` forms, on sets of up to 192 bits.
 
 ### `data/array.h`
 
@@ -2019,7 +2027,7 @@ Its own that are left:
 |--:|:--|:--|:--|
 | 6 | `option_hashmap_val_t_and_then`, `option_hashmap_val_t_combine_with`, `option_hashmap_val_t_eq`, `option_hashmap_val_t_filter`, `option_hashmap_val_t_map`, `option_hashmap_val_t_or_else` | what a caller passes to an Option's combinator is a function: `\valid_function` again | VERIFY-014 |
 | 6 | `result_hashmap_val_t_Error_and_then`, `result_hashmap_val_t_Error_eq` 2, `result_hashmap_val_t_Error_map`, `result_hashmap_val_t_Error_map_err`, `result_hashmap_val_t_Error_or_else` | what a caller passes to a Result's combinator is a function: `\valid_function` again | VERIFY-015 |
-| 1 | `hm_home` | ? | VERIFY-444 |
+| 1 | `hm_home` | no bit is set past the end of a bitset's last word; and a mask, a shift or a cast leaves a number within its bound. Coq proves it | VERIFY-444 |
 
 <!-- trace.py: end -->
 
@@ -2047,6 +2055,9 @@ compute, for WP and Eva alone.
 
 **They do not say** what `load_factor` gives, nor anything of a capacity above 2^30. `hashmap_range.h`
 and `hashmap_fmt.h` have no contract.
+
+**Coq proves** that the slot that a hash names is one of the map's, `hm_home`'s goal, at
+x86-64, and with its like at the Cortex-M4 and the MSP430 (`12`, VERIFY-444).
 
 **CBMC** checks all sixteen functions of the three headers, `hashmap_range.h`'s and `hashmap_fmt.h`'s among them, on any
 sound map of up to four slots: which element a call finds, and that the map is sound again.
@@ -2194,12 +2205,12 @@ The goals that WP leaves, each true for every call that the contract admits:
 
 | Function | Goals | What is asked | Why it holds |
 |----------|------:|---------------|--------------|
-| `crc_msb16_` | 1 | that `r << 1` fits an `int`, where `int` is wider than the register | `r` is 65535 at most, so the result 131070; WP knows no bound of a shift |
+| `crc_msb16_` | 1 | that `r << 1` fits an `int`, where `int` is wider than the register | `r` is 65535 at most, so the result 131070; WP knows no bound of a shift. Coq proves it (`12`, VERIFY-444) |
 | `parse_i64`, `parse_u64`, `parse_f64` | 3 | that the end that `strtoll` and its kin give lies in the text | they stop at the terminator at the latest (C99 7.20.1.3, 7.20.1.4); Frama-C's contract of them says that it is the text's start or beyond, by any distance |
 | `str_compare` | 4 | that the bytes given to `memcmp` are not dangling | a view's bytes can be read, by its own contract; WP has no model of `\dangling` ("slice.h", above) |
 | `cstr_join` | 1 | that `""`, taken for a separator of NULL, is a string | its one byte is the terminator; WP does not read a literal's bytes |
 | `intern_slot_` | 3 | that the bytes given to `str_equal` have been written, and are not dangling | the hash has read the bytes of the text that is asked for before; a slot's were copied there from such a text, and stay as long as the arena. That a text's bytes are written the contract leaves to the caller, as `str_valid` does; and WP has no model of `\dangling` |
-| `random_u32` | 2 | that the rotation is below 32, and its complement | what is left of 64 bits after a shift by 59 is below 32, as is what a mask of 31 leaves; CBMC checks the number against PCG32's own for every state (VERIFY-389) |
+| `random_u32` | 2 | that the rotation is below 32, and its complement | what is left of 64 bits after a shift by 59 is below 32, as is what a mask of 31 leaves; Coq proves both (`12`, VERIFY-444), and CBMC checks the number against PCG32's own for every state (VERIFY-389) |
 | `random_range`, `random_f32_range`, `random_f64_range` | 3 | that a draw thrown away is drawn again only so often | the generator's period holds every draw, and no more than half of them are thrown away; no loop variant can say so |
 
 `random`'s first run left five more: WP asked

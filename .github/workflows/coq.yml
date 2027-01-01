@@ -21,10 +21,11 @@ name: "12 · Coq: bits.h and the alignments"
 # unless Coq takes each script as WP left it, each resting on its own
 # declarations, and WP proves every goal of the five functions. So each of the
 # two headers' goals is proved but those that ask what WP does not implement.
-# VERIFY-442: a third, coq-more, measured: fourteen goals of the bitset, of the
-# hash map, of util/'s random.h and crc.h and of algo/, at x86_64, the Cortex-M4 or
-# the MSP430, where a job leaves each. It says what WP gives Coq and whether Coq
-# takes the proof, and fails nothing.
+# VERIFY-444: a third, coq-more: fourteen goals of the bitset, of the hash map, of
+# util/'s random.h and crc.h and of algo/, at x86_64, the Cortex-M4 or the MSP430,
+# where a job leaves each (VERIFY-442 measured them). It fails unless Coq takes
+# each script and WP counts the goal proved. So the workflow runs when what those
+# headers include changes too.
 on:
   push:
     branches: [ "master" ]
@@ -40,6 +41,17 @@ on:
       - 'core/primitives/memops.h'
       - 'core/memory.h'
       - 'core/slice.h'
+      - 'core/ownership.h'
+      - 'core/primitives/compare.h'
+      - 'semantics/**'
+      - 'data/bitset.h'
+      - 'data/hashmap/**'
+      - 'util/random.h'
+      - 'util/crc.h'
+      - 'algo/filter/**'
+      - 'algo/unique/**'
+      - 'algo/reverse/**'
+      - 'vmacros/vdrivers/*.h'
       - 'tools/machdeps/machdep_*.yaml'
       - 'tools/agreement/agreement.py'
       - '.github/actions/framac-setup/**'
@@ -118,7 +130,7 @@ jobs:
           retention-days: 90
 
   coq-more:
-    name: "coq: masks and bounds in data/, util/ and algo/ (VERIFY-442, measured)"
+    name: "coq: masks and bounds in data/, util/ and algo/ (VERIFY-444, enforced)"
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -140,7 +152,7 @@ jobs:
             why3 config add-prover "${family}" /usr/local/bin/cvc5 cvc5 && break
           done
           why3 config list-provers
-      - name: "Fourteen goals more, in Coq where a job leaves them (measured)"
+      - name: "Fourteen goals more, in Coq where a job leaves them (enforced)"
         run: |
           eval $(opam env --switch=frama-c)
           python3 tools/coq/masks.py out more

@@ -76,16 +76,19 @@ declares, and WP proves every goal of the five functions. Its log has the goals.
 
 needs the CI job's Frama-C setup with Coq in it.
 
-## Fourteen more, measured
+## Fourteen more, in units of `data/` and in families of `7`
 
     python3 tools/coq/masks.py OUTDIR more
 
-gives Coq what other jobs leave of masks, shifts and casts (VERIFY-442): that no bit
-is set past the end of a bitset's last word, five goals; the slot that a hash names
-in the hash map, two; a bound in `util/random.h`, two, and in `util/crc.h`, one; and
-at the Cortex-M4 alone, that `algo_filter`, `algo_unique` and `algo_reverse` find the
-bytes that `mem_copy` and `mem_swap` wrote, four. Five of these, and the four, are of
-WP's memory too: a word of the bitset is none of its fields, and a cell that is
-written holds what was written. It prints what WP gives for each, with the theory of
-its memory, and whether Coq takes the script. The job `coq-more` fails nothing until
-its first run has been read.
+gives Coq what other jobs leave of masks, shifts, casts and copies (VERIFY-444;
+VERIFY-442 measured them): that no bit is set past the end of a bitset's last word,
+five goals; the slot that a hash names in the hash map, two; a bound in
+`util/random.h`, two, and in `util/crc.h`, one; and at the Cortex-M4 alone, that
+`algo_filter`, `algo_unique` and `algo_reverse` find the bytes that `mem_copy` and
+`mem_swap` wrote, four. Five of these, and the four, are of WP's memory too: a word
+of the bitset is none of its fields, and a cell that is written holds what was
+written. It prints what WP gives for each, with the theory of its memory. The job
+`coq-more` fails unless Coq takes each script and WP counts its goal proved.
+
+WP gives a script only the theories that its goal uses. The four of `algo/` use no
+bits, so that their proof cannot begin with what the others derive of them.

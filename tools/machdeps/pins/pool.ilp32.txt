@@ -18,9 +18,8 @@
 # VERIFY-435 predicts 42 goals more, 30 left as before (3385 / 3415).
 # VERIFY-439 predicts 28 left where 30 were (3427 / 3457 before).
 # VERIFY-440 predicts 28 left where 28 were, of 42 goals more (3429 / 3457 before).
-# and pool_init_ensures_part4 is expected to be proved here too, its factors being in the order of the bound.
-# Printed once, and held after that.
-measured VERIFY-440
+# and pool_init_ensures_part4 proved here too, its factors being in the order of the bound.
+# So its push gave them, and VERIFY-444 holds them.
 proved 3472 / 3499
 typed_cast_align_down_ensures_exact
 typed_cast_align_down_ensures_multiple

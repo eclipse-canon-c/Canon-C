@@ -1512,6 +1512,7 @@ static inline usize bitset_find_first(borrowed(const Bitset*) bs) {
     ensures prev >= bs->capacity || bs == \null || bs->words == \null ||
             \result == BITSET_NPOS || \result < bs->capacity;
     ensures \result == BITSET_NPOS || \result > prev;
+    ensures past: bs != \null && bs->words != \null && prev >= bs->capacity ==> \result == BITSET_NPOS;
 */
 static inline usize bitset_find_next(borrowed(const Bitset*) bs, usize prev) {
     if (!bs || !bs->words || (prev >= bs->capacity)) { return BITSET_NPOS; }
@@ -1530,6 +1531,7 @@ static inline usize bitset_find_next(borrowed(const Bitset*) bs, usize prev) {
     }
 
     /*@ loop invariant w <= bs->word_count;
+        loop invariant after: w > start / 64;
         loop assigns w;
         loop variant bs->word_count - w;
     */
@@ -1611,11 +1613,9 @@ static inline usize bitset_find_last(borrowed(const Bitset*) bs) {
    cannot claim its result is the least set index, so neither can
    bitset_find_first_option. What IS claimable passes through: None for the
    NULL-ish cases, and Some(v) ==> v < capacity, straight through at
-   find_first and find_last. Not at find_next: its contract states the bound
-   only for prev < capacity, and for prev >= capacity the code returns
-   BITSET_NPOS at its first test without the contract saying so, so
-   bitset_find_next_option's bound is a residual (VERIFY-039, main pass
-   batch 3). Third place the bits.h range-only decision surfaces in this
+   find_first and find_last, and at find_next since its contract says what the
+   code does first, that a prev from the capacity on gives BITSET_NPOS
+   (VERIFY-444). Third place the bits.h range-only decision surfaces in this
    header, and the reason the cap is worth naming once loudly rather than
    re-explaining per site.
    ──────────────────────────────────────────────────────────────────────────── */

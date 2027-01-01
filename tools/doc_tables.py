@@ -91,9 +91,12 @@ UNITS = {
     'frama-c-array': ('array.h', 'data/array.h', ''),
     'frama-c-hashmap': ('hashmap', 'data/hashmap/hashmap.h', r'hashmap_|hm_'),
 }
-# Goals of a unit's own that no prover of its job proves and Coq does (`12 · Coq`):
-# tools/coq/replay.sh has the twelve of bits.h, masks.py the others.
-BY_COQ = {'frama-c-bits': 12, 'frama-c-ptr': 8, 'frama-c-memory': 2}
+# Goals of a unit's or a family's own that no prover of its job proves and Coq does
+# (`12 · Coq`): tools/coq/replay.sh has the twelve of bits.h, masks.py the others; and
+# those that only another machine model leaves, the Cortex-M4 or the MSP430.
+BY_COQ = {'frama-c-bits': 12, 'frama-c-ptr': 8, 'frama-c-memory': 2, 'frama-c-bitset': 5, 'frama-c-hashmap': 1,
+          'cc-random': 2, 'cc-crc': 1}
+BY_COQ_ELSEWHERE = {'frama-c-hashmap': 1, 'cc-filter': 1, 'cc-unique': 1, 'cc-reverse': 2}
 # The files that count the conditions of a module whose own header does not: a
 # macro's are in the file that uses it.
 COVERED_IN = {
@@ -390,18 +393,20 @@ def facts(func, fam):
     apple, intel, arm = pins['aarch64-macos'][0], pins['x86_64-macos'][0], pins['aarch64-linux'][1]
     bare = tuple(sorted({n for t, ps in pins.items() if 'eabi' in t for _, n in ps}))
     stop = str(int(apple[0]) - int(apple[1]))
-    coq = str(sum(BY_COQ.values()))
-    of_bits, of_masks = str(BY_COQ['frama-c-bits']), str(BY_COQ['frama-c-ptr'] + BY_COQ['frama-c-memory'])
+    there, elsewhere = sum(BY_COQ.values()), sum(BY_COQ_ELSEWHERE.values())
+    coq, of_bits = str(there + elsewhere), str(BY_COQ['frama-c-bits'])
+    of_masks = str(BY_COQ['frama-c-ptr'] + BY_COQ['frama-c-memory'])
+    of_more = str(there + elsewhere - BY_COQ['frama-c-bits'] - BY_COQ['frama-c-ptr'] - BY_COQ['frama-c-memory'])
     out = [
         ('README.md', r'CVC5 and, for (\d+) goals, Coq\)', (coq,)),
-        ('README.md', r'Coq for the (\d+) goals of masks and shifts that the provers leave', (coq,)),
-        ('docs/status.md', r'and Coq for the (\d+) goals of masks and shifts that they leave', (coq,)),
-        ('docs/architectures.md', r'Coq also proves the (\d+) goals of masks and shifts', (coq,)),
-        ('docs/frama-c.md', r"Coq's kernel for the (\d+) goals of masks and shifts", (coq,)),
+        ('README.md', r'Coq for (\d+) goals that the provers leave', (coq,)),
+        ('docs/status.md', r'and Coq for (\d+) goals that they leave', (coq,)),
+        ('docs/architectures.md', r'Coq also proves (\d+) goals of masks and shifts', (str(int(of_bits) + int(of_masks)),)),
+        ('docs/frama-c.md', r"Coq's kernel for (\d+) goals that they leave", (coq,)),
         ('docs/frama-c.md', r"and Coq's (\d+) scripts", (coq,)),
-        ('docs/verification.md', r'\*\*(\d+) goals are proved in Coq\*\*: (\d+) of `bits\.h` \(VERIFY-061\) and (\d+) of', (coq, of_bits, of_masks)),
-        ('docs/verification.md', r'CVC5 \(and, for (\d+) goals of masks and shifts, Coq\)', (coq,)),
-        ('docs/traceability.md', r'and (\d+) goals of masks and shifts that no prover finds are proved in Coq', (coq,)),
+        ('docs/verification.md', r'\*\*(\d+) goals are proved in Coq\*\*: (\d+) of `bits\.h` \(VERIFY-061\), (\d+) of .*?, and (\d+) of', (coq, of_bits, of_masks, of_more)),
+        ('docs/verification.md', r'CVC5 \(and, for (\d+) goals, Coq\)', (coq,)),
+        ('docs/traceability.md', r'and (\d+) goals that no prover finds are proved in Coq', (str(there),)),
         ('README.md', r'those of `util/`, but for (\d+) of its (\d+), which', (other, whole)),
         ('RELEASES.md', r"those that (\d+) of `util/`'s (\d+) functions have", (proved, whole)),
         ('RELEASES.md', r'CBMC checks all (\d+) \(', (whole,)),

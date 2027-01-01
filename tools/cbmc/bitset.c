@@ -1,19 +1,20 @@
-/* bitset.c -- the bitset's twelve functions whose goals WP leaves
- * unproved, and six whose answer no contract states, under CBMC, each
+/* bitset.c -- the bitset's ten functions whose goals WP leaves
+ * unproved, and eight whose answer no contract states, under CBMC, each
  * against what data/bitset.h says it does (tools/cbmc/cbmc.py, VERIFY-261,
  * VERIFY-431).
  *
- * WP's unit frama-c-bitset leaves 22 goals of the bitset's own in twelve
+ * WP's unit frama-c-bitset leaves 20 goals of the bitset's own in ten
  * functions: bitset_init, bitset_clear_padding, bitset_set, bitset_clear,
- * bitset_toggle, bitset_clear_all, bitset_set_all, bitset_find_next,
- * bitset_find_next_option, bitset_as_bytes, bitset_as_cbytes and
- * bitset_as_borrowed_bytes. One harness a function, harness_<function>.
- * cbmc.py's check holds the twelve to the goals frama-c-bitset pins.
+ * bitset_toggle, bitset_clear_all, bitset_set_all, bitset_as_bytes,
+ * bitset_as_cbytes and bitset_as_borrowed_bytes. One harness a function,
+ * harness_<function>. cbmc.py's check holds the ten to the goals
+ * frama-c-bitset pins. Until VERIFY-444 bitset_find_next and
+ * bitset_find_next_option left a goal each.
  *
  * bits.h gives the range of a count of bits and of a place in a word, and no
- * more. So the contracts of bitset_count, bitset_is_full, bitset_find_first
- * and bitset_find_last, and of the two _option forms, cannot say what these
- * answer, though WP proves all that they do say.
+ * more. So the contracts of bitset_count, bitset_is_full, bitset_find_first,
+ * bitset_find_next and bitset_find_last, and of the three _option forms, cannot
+ * say what these answer, though WP proves all that they do say.
  *
  * A Bitset is NULL, or one whose words are NULL, a zero-initialised one,
  * which each function but init and clear_padding handles as NULL, or a

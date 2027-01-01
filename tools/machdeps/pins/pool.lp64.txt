@@ -15,8 +15,7 @@
 # VERIFY-435 predicts 42 goals more, 29 left as before (3386 / 3415).
 # VERIFY-439 predicts 27 left where 29 were (3428 / 3457 before).
 # VERIFY-440 predicts 27 left where 27 were, of 42 goals more (3430 / 3457 before).
-# Printed once, and held after that.
-measured VERIFY-440
+# So its push gave them, and VERIFY-444 holds them.
 proved 3472 / 3499
 typed_cast_align_down_ensures_exact
 typed_cast_align_down_ensures_multiple

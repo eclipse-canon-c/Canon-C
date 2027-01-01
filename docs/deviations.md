@@ -17026,14 +17026,19 @@ The two goals read `*bs` after `mem_zero`'s writes through `char`, and are
 filed in the proved-goal argument at row 6, under F4. It covers nothing. Rows
 kept for legibility. See VERIFY-040 round 1.
 
-#### Bit-level identities on the padding word (4)
+#### Bit-level identities on the padding word (0 — RETIRED at VERIFY-444; was 4)
 
 | # | Goal | Units | Reading |
 |---|---|---|---|
-| 1 | `typed_cast_bitset_set_live_ensures_3_part3` | `frama-c-bitset` | `bitset_pad` after `words[i / 64] |= 1 << (i % 64)`: a store into another word leaves the last as it was; into the last, `i % 64 < capacity % 64`, and the new word stays below `2^(capacity % 64)` |
-| 2 | `typed_cast_bitset_clear_live_ensures_3_part3` | `frama-c-bitset` | the same after `&= ~(1 << (i % 64))`: clearing a bit sets none |
-| 3 | `typed_cast_bitset_toggle_live_ensures_3_part3` | `frama-c-bitset` | the same after `^= 1 << (i % 64)`: in the last word the bit lies below `capacity % 64` |
-| 4 | `typed_cast_bitset_clear_padding_ensures_part1` | `frama-c-bitset` | `bitset_pad` after `words[word_count - 1] &= (1 << r) - 1`, `r = capacity % 64` not 0: the word is below `2^r`, so its shift by `r` is 0 |
+| – | `typed_cast_bitset_set_live_ensures_3_part3` | `frama-c-bitset` | `bitset_pad` after `words[i / 64] |= 1 << (i % 64)`: a store into another word leaves the last as it was; into the last, `i % 64 < capacity % 64`, and the new word stays below `2^(capacity % 64)` |
+| – | `typed_cast_bitset_clear_live_ensures_3_part3` | `frama-c-bitset` | the same after `&= ~(1 << (i % 64))`: clearing a bit sets none |
+| – | `typed_cast_bitset_toggle_live_ensures_3_part3` | `frama-c-bitset` | the same after `^= 1 << (i % 64)`: in the last word the bit lies below `capacity % 64` |
+| – | `typed_cast_bitset_clear_padding_ensures_part1` | `frama-c-bitset` | `bitset_pad` after `words[word_count - 1] &= (1 << r) - 1`, `r = capacity % 64` not 0: the word is below `2^r`, so its shift by `r` is 0 |
+
+**Retired (2027-01-02, VERIFY-444).** Coq proves the four, and the fifth that
+VERIFY-422 filed here. VERIFY-444's block on what a mask of ones leaves argues
+them since. The rows are kept for the reader, without their numbers, which make a
+row one of a block in force.
 
 **Functions affected**: `bitset_set`, `bitset_clear`, `bitset_toggle`,
 `bitset_clear_padding` (`frama-c-bitset`).
@@ -17090,12 +17095,16 @@ being 0, which, under WP's theory as WP 25 ships it, follows from the axioms
 the provers are given only through a withheld lemma or an induction
 (VERIFY-040 round 3).
 
-#### A clause the code establishes and the specification omits (2)
+#### A clause the code establishes and the specification omits (0 — RETIRED at VERIFY-444; was 2)
 
 | # | Goal | Units | Reading |
 |---|---|---|---|
 | 1 | `typed_cast_bitset_find_next_ensures_3_part7` | `frama-c-bitset` | `\result == BITSET_NPOS \|\| \result > prev` at the scan's return: the scan starts at the word after `start`'s, `start = prev + 1`, and only advances, so the found index is at least `64 * (start / 64 + 1) > prev`; the loop invariant states only `w <= word_count` |
 | 2 | `typed_cast_bitset_find_next_option_ensures_2_part2` | `frama-c-bitset` | `value < capacity` when a value is returned: for `prev >= capacity`, `bitset_find_next` returns `BITSET_NPOS` at its first test, which its contract does not state |
+
+**Retired (2027-01-02, VERIFY-444).** The two clauses of this block's own
+Retirement are in `data/bitset.h`, and CI's provers prove both goals. The rows
+are kept for the reader.
 
 **Functions affected**: `bitset_find_next`, `bitset_find_next_option`
 (`frama-c-bitset`); `mem_is_aligned`, filed by name under the block at
@@ -28774,11 +28783,9 @@ block, below: no existing argument covers the probe distance bound.
 | 5 | `typed_cast_result_hashmap_val_t_Error_eq_assert_rte_function_pointer` | `frama-c-hashmap` | as row 5, `eq` and `eq_ok` |
 | 6 | `typed_cast_result_hashmap_val_t_Error_eq_assert_rte_function_pointer_2` | `frama-c-hashmap` | as row 6, `eq` and `eq_err` |
 
-**Filed by name**: VERIFY-039, Fixed-width arithmetic stated over unbounded integers
-
-| # | Goal | Units | Reading |
-|---|---|---|---|
-| 1 | `typed_cast_hm_home_ensures` | `frama-c-hashmap` | `hash & (capacity - 1u) < capacity`: the block's paragraph added at VERIFY-055 |
+A table filed `typed_cast_hm_home_ensures` here by name until VERIFY-444, under
+VERIFY-039's fixed-width arithmetic: that `hash & (capacity - 1u)` is below the
+capacity. Coq proves it since, and VERIFY-444's block argues it.
 
 `hm_wrap`'s goal was row 2. Since VERIFY-414 the function compares where it
 masked, and the goal is proved.
@@ -85337,13 +85344,17 @@ and 102.
 `sort`'s three are filed under VERIFY-371, with the other calls of a callback.
 The rest:
 
-#### Arithmetic of a shift, a mask and a rotation (3)
+#### Arithmetic of a shift, a mask and a rotation (0 — RETIRED at VERIFY-444; was 3)
 
 | # | Goal | Units |
 |---|---|---|
-| 1 | `typed_cast_crc_msb16_assert_rte_signed_overflow` | `cc-crc` |
-| 2 | `typed_cast_random_u32_assert_back` | `cc-random` |
-| 3 | `typed_cast_random_u32_assert_turn` | `cc-random` |
+| – | `typed_cast_crc_msb16_assert_rte_signed_overflow` | `cc-crc` |
+| – | `typed_cast_random_u32_assert_back` | `cc-random` |
+| – | `typed_cast_random_u32_assert_turn` | `cc-random` |
+
+**Retired (2027-01-02, VERIFY-444).** Coq proves the three, and VERIFY-444's block
+argues them. The rows are kept for the reader, without their numbers, which make a
+row one of a block in force.
 
 **Functions affected**: `crc_msb16_`, `random_u32`.
 
@@ -88474,11 +88485,11 @@ WP does not know that a mask of ones has each of its bits set. The bitset's
 unit has left that open since VERIFY-020 in `bitset_clear_padding`'s first
 clause, and the new one asks the same again.
 
-**Filed by name**: VERIFY-039, Bit-level identities on the padding word
-
-| # | Goal | Units | Reading |
-|---|---|---|---|
-| 1 | `typed_cast_bitset_clear_padding_ensures_below_part1` | `frama-c-bitset` | the last word is anded with `(1 << r) - 1`, `r` the capacity modulo 64 and not 0: the ones are at the places below `r`, which are the bits below the capacity in that word, so each keeps its value, and no other word is written |
+A table filed `typed_cast_bitset_clear_padding_ensures_below_part1` here by name
+until VERIFY-444, under VERIFY-039's bit-level identities: the last word is anded
+with `(1 << r) - 1`, `r` the capacity modulo 64 and not 0, whose ones are at the
+places below `r`, the bits below the capacity in that word, so that each keeps its
+value, and no other word is written. Coq proves it since.
 
 CBMC checks the same of every bitset of up to 192 bits, on every push
 (`tools/cbmc/bitset.c`).

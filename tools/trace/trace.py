@@ -109,10 +109,6 @@ REASONS = {
     ('VERIFY-039', 'Loop without annotations'): ("a vec's `fill`, a loop whose annotations this unit's preprocessing strips: with "
                                                  'them the family `vec` proves it'),
     ('VERIFY-039', 'Call through a pointer to one'): "the queue's comparator is a function: `\\valid_function` again",
-    ('VERIFY-039', 'Bit-level identities'): ("no bit is set past the end of a bitset's last word: the provers do not know the "
-                                             'masks. CBMC checks it'),
-    ('VERIFY-039', 'A clause the code establishes'): ('a bound that the code keeps, and that the contract of a function it '
-                                                      'calls does not say'),
     ('VERIFY-039', 'Fixed-width arithmetic'): ('sums, shifts and masks of 32 or 64 bits, stated of unbounded integers. Coq '
                                                'proves those of `bits.h`'),
     ('VERIFY-039', 'The SWAR population count'): 'a count of bits is 64 at the most. Coq proves it',
@@ -128,13 +124,14 @@ REASONS = {
     ('VERIFY-371', 'A pointer handed on as bytes'): ('the pointer that `algo_find` gives can be written byte by byte: objects '
                                                      'and bytes again'),
     ('VERIFY-374', "A callback's pointer"): 'the same of the typed functions',
-    ('VERIFY-394', 'Arithmetic of a shift'): 'a register shifted by one, and what a mask of 31 leaves, fit their types',
     ('VERIFY-394', "What Frama-C's C library"): ("where `strtod` and its like stop in a text, and that a literal has an end: "
                                                  "Frama-C's C library does not say it, or WP does not read it"),
     ('VERIFY-394', 'A draw thrown away'): ('a random number that will not do is drawn again, and one that will comes: no '
                                            'bound says when'),
     ('VERIFY-440', 'What a mask leaves'): ('a mask of bits leaves a multiple of a power of two, and which; and the lowest bit of an '
                                            'address, alone, is a power of two. Coq proves it'),
+    ('VERIFY-444', 'What a mask of ones'): ("no bit is set past the end of a bitset's last word; and a mask, a shift or a cast "
+                                            'leaves a number within its bound. Coq proves it'),
     ('VERIFY-394', 'Claims that are false'): 'none of them is: they are false on purpose, and WP must not prove them',
     ('VERIFY-406', 'Two texts of the pool'): "characters hold no address: `memcmp`'s question again",
 }
@@ -543,7 +540,9 @@ def card():
          f"{len(mine - said)} functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make"),
         ('of the units\' goals, those that one prover alone proves', f'{alone["one"]}, and {alone["two"]} that two of the three do (`13`)'),
         ('proved in Coq', f"{sum(dt.BY_COQ.values())} goals that the provers leave (`12`), counted as left above: {dt.BY_COQ['frama-c-bits']} of "
-         f"`bits.h`, {dt.BY_COQ['frama-c-ptr']} of `ptr.h` and {dt.BY_COQ['frama-c-memory']} of `memory.h`, and again in each unit that includes them"),
+         f"`bits.h`, {dt.BY_COQ['frama-c-ptr']} of `ptr.h`, {dt.BY_COQ['frama-c-memory']} of `memory.h`, {dt.BY_COQ['frama-c-bitset']} of `bitset.h`, "
+         f"{dt.BY_COQ['frama-c-hashmap']} of the hash map, {dt.BY_COQ['cc-random']} of `random.h` and {dt.BY_COQ['cc-crc']} of `crc.h`, the units' "
+         f"again in each unit that includes them; and {sum(dt.BY_COQ_ELSEWHERE.values())} that only the Cortex-M4 or the MSP430 leaves"),
         ('functions that CBMC checks', f'{held}, by {len(cbmc.UNITS)} files of harnesses (`18`)'),
         ('and CPAchecker', f'the claims of {a2} of them, and no signed overflow in {b2} (`19`)'),
     ])

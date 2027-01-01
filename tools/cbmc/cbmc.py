@@ -59,9 +59,10 @@ there, not from its `ensures` nor its code (each file says how):
                            at (int, VErr) whose goals frama-c-result
                            leaves unproved, each a call through a
                            callback (VERIFY-260)
-    tools/cbmc/bitset.c    data/bitset.h's twelve functions whose goals
-                           frama-c-bitset leaves unproved (VERIFY-261), and
-                           six whose answer no contract states (VERIFY-431)
+    tools/cbmc/bitset.c    data/bitset.h's ten functions whose goals
+                           frama-c-bitset leaves unproved (VERIFY-261;
+                           twelve until VERIFY-444), and eight whose
+                           answer no contract states (VERIFY-431)
     tools/cbmc/hashmap.c   the hashmap's mask, hm_home (VERIFY-262)
     tools/cbmc/hashmap_typed.c
                            every function of data/hashmap/'s three headers,
@@ -348,9 +349,9 @@ UNITS = {
         'header': 'data/bitset.h',
         'functions': ['bitset_init', 'bitset_clear_padding', 'bitset_set', 'bitset_clear',
                       'bitset_toggle', 'bitset_clear_all', 'bitset_set_all',
-                      'bitset_find_next', 'bitset_find_next_option', 'bitset_as_bytes',
-                      'bitset_as_cbytes', 'bitset_as_borrowed_bytes'],
-        'beside': ['bitset_count', 'bitset_is_full', 'bitset_find_first', 'bitset_find_last',
+                      'bitset_as_bytes', 'bitset_as_cbytes', 'bitset_as_borrowed_bytes'],
+        'beside': ['bitset_find_next', 'bitset_find_next_option',
+                   'bitset_count', 'bitset_is_full', 'bitset_find_first', 'bitset_find_last',
                    'bitset_find_first_option', 'bitset_find_last_option'],
         'goals': ('frama-c-bitset', 'bitset_'),
         'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},

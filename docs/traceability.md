@@ -68,7 +68,7 @@ A row for each header that a program includes. A generic module's files
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
 | `array.h` | 20 | `array_test` and 1 more | 43 of 46; `callsite_cover` | 2018 of 2038 | 5 | 4, sums 5 | `array` |
-| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 4334 of 4405 | 18 | sums 18 | `bitset` |
+| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 4347 of 4416 | 18 | sums 18 | `bitset` |
 | `convenience/dynstring.h` | 23 | `dynstring_test` | 124 of 124 | — | 23 | — | — |
 | `convenience/dynvec.h` | 24 | `dynvec_test` | 120 of 120 | — | 24 | — | — |
 | `convenience/smallvec.h` | 24 | `smallvec_test` | 100 of 100 | — | 24 | — | — |
@@ -242,8 +242,10 @@ models.
 A unit is a header with all that it includes, so that its goals count those of
 the headers below it again. "Of these its own" are the goals not proved that are
 about its own functions; the rest belong to a header below. `compare.h`'s order is a
-driver's, and 22 goals of masks and shifts that no prover finds are proved in Coq
-(`12`): `bits.h`'s twelve, `ptr.h`'s eight, and two of `memory.h`'s.
+driver's, and 31 goals that no prover finds are proved in Coq (`12`), and stay counted
+here as not proved: `bits.h`'s twelve, `ptr.h`'s eight, two of `memory.h`'s, five of
+`bitset.h`'s, one of the hash map's, and in the families two of `random.h`'s and one of
+`crc.h`'s. So are five that only the Cortex-M4 or the MSP430 leaves.
 
 <!-- trace.py: units -->
 
@@ -268,7 +270,7 @@ driver's, and 22 goals of masks and shifts that no prover finds are proved in Co
 | diag.h | 13 | 3090 | 3090 (100.00%) | 0 | — | — |
 | vec | 37 | 5177 | 5088 (98.28%) | 89 | 48 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-440 |
 | deque | 24 | 1850 | 1838 (99.35%) | 12 | 0 | VERIFY-014, VERIFY-015 |
-| bitset | 32 | 4405 | 4334 (98.39%) | 71 | 22 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440, VERIFY-444 |
+| bitset | 32 | 4416 | 4347 (98.44%) | 69 | 20 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440, VERIFY-444 |
 | priority_queue.h | 24 | 4259 | 4225 (99.20%) | 34 | 1 | VERIFY-008, VERIFY-015, VERIFY-039, VERIFY-440 |
 | range.h | 15 | 1677 | 1671 (99.64%) | 6 | 6 | VERIFY-014 |
 | stringbuf.h | 29 | 4305 | 4272 (99.23%) | 33 | 0 | VERIFY-008, VERIFY-017, VERIFY-440 |
@@ -277,7 +279,7 @@ driver's, and 22 goals of masks and shifts that no prover finds are proved in Co
 | stack.h | 14 | 5403 | 5338 (98.80%) | 65 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
 | array.h | 20 | 2038 | 2018 (99.02%) | 20 | 6 | VERIFY-008, VERIFY-014, VERIFY-017 |
 | hashmap | 24 | 3535 | 3495 (98.87%) | 40 | 13 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-039, VERIFY-444 |
-| **all** | 534 | 66471 | 65848 (99.06%) | 623 |  |  |
+| **all** | 534 | 66482 | 65861 (99.07%) | 621 |  |  |
 
 <!-- trace.py: end -->
 
@@ -342,7 +344,7 @@ stand on.
 
 <!-- trace.py: arguments -->
 
-263 goals, by name, are left in all, and each has one of these 28 arguments:
+261 goals, by name, are left in all, and each has one of these 25 arguments:
 
 | why it is true, and why no prover finds it | record | goals | in the units and families |
 |:--|:--|--:|:--|
@@ -355,9 +357,7 @@ stand on.
 | the bytes of an object that is there can be read and written as `char`: WP's memory model keeps objects and bytes apart | VERIFY-017 | 65 | arena, array, bitset, pool, region, stringbuf, vec, vec-fmt, vec-range, vec_struct |
 | a vec's `fill`, a loop whose annotations this unit's preprocessing strips: with them the family `vec` proves it | VERIFY-039 | 24 | vec |
 | the queue's comparator is a function: `\valid_function` again | VERIFY-039 | 1 | priority-queue |
-| no bit is set past the end of a bitset's last word: the provers do not know the masks. CBMC checks it | VERIFY-039 | 5 | bitset |
-| a bound that the code keeps, and that the contract of a function it calls does not say | VERIFY-039 | 2 | bitset |
-| sums, shifts and masks of 32 or 64 bits, stated of unbounded integers. Coq proves those of `bits.h` | VERIFY-039 | 9 | bits, bitset, hashmap |
+| sums, shifts and masks of 32 or 64 bits, stated of unbounded integers. Coq proves those of `bits.h` | VERIFY-039 | 8 | bits, bitset, hashmap |
 | a count of bits is 64 at the most. Coq proves it | VERIFY-039 | 1 | bits, bitset, hashmap |
 | the next power of two is a power of two, no less than the value, and the nearest. Coq proves it | VERIFY-039 | 4 | bits, bitset, hashmap |
 | a hook changes of its `Region` what the rule allows, and no more: no clause can say it of code behind a pointer | VERIFY-039 | 1 | region |
@@ -367,12 +367,12 @@ stand on.
 | a comparator, a predicate or a mapping is a function: `\valid_function` again | VERIFY-371 | 14 | any_all, filter, find, map, reverse, search, sort, unique |
 | the pointer that `algo_find` gives can be written byte by byte: objects and bytes again | VERIFY-371 | 4 | find |
 | the same of the typed functions | VERIFY-374 | 9 | any_all, filter, find, fold, map |
-| a register shifted by one, and what a mask of 31 leaves, fit their types | VERIFY-394 | 3 | crc, random |
 | where `strtod` and its like stop in a text, and that a literal has an end: Frama-C's C library does not say it, or WP does not read it | VERIFY-394 | 8 | cstr_join, parse, str_view |
 | a random number that will not do is drawn again, and one that will comes: no bound says when | VERIFY-394 | 3 | random |
 | none of them is: they are false on purpose, and WP must not prove them | VERIFY-394 | 7 | data_lemmas, lemmas, util_lemmas |
 | characters hold no address: `memcmp`'s question again | VERIFY-406 | 3 | intern |
 | a mask of bits leaves a multiple of a power of two, and which; and the lowest bit of an address, alone, is a power of two. Coq proves it | VERIFY-440 | 10 | arena, bitset, memory, pool, priority-queue, ptr, region, stringbuf, vec, vec-fmt, vec-range, vec_struct |
+| no bit is set past the end of a bitset's last word; and a mask, a shift or a cast leaves a number within its bound. Coq proves it | VERIFY-444 | 9 | bitset, crc, hashmap, random |
 
 <!-- trace.py: end -->
 
