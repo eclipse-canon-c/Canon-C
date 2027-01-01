@@ -89448,3 +89448,63 @@ of each caller at least is not.
 The change, with the figures that these cases give. What is left to CBMC then:
 what a mask or a count of bits comes to, that a block is aligned, and what goes
 through a pointer to `volatile`.
+
+---
+
+## VERIFY-433: Pre-registration — What Is Proved at x86-64 Alone, Asked at Other Models Too: `algo/`, `util/` and the Macros' Functions at the Cortex-M4, and `saturating.h` at Twelve
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-433 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427 to VERIFY-432; none has run in CI. |
+| **Baseline**   | VERIFY-432's change, pushed with it. |
+| **Scope**      | `7`, a job `cortex-m4` of 42 legs, and their pins in `vmacros/vdrivers/cc_pins/cortex_m4/`; `10` and `11`, a unit more, and its pins; `tools/machdeps/families.py`, new, and `check_pins.py`; `tools/trace/trace.py`. Each new pin is measured first, and holds nothing in this push. |
+| **Category**   | The proofs at the targets' models; what VERIFY-430's page shows as missing. |
+
+### What is missing
+
+`core/` is proved at twelve machine models, and `semantics/` and `data/` at the
+Cortex-M4 too. The families of `7` are proved at x86-64 alone: `algo/`,
+`util/`, and the functions that `data/`'s macros make. So is `saturating.h`.
+Most of those who use the library build it for 32 bits, where `usize` and a
+pointer have half the width and a sum passes its type sooner.
+
+### What changes
+
+- **`7` runs each family a second time**, with the Cortex-M4's model added to
+  the same command, as `10` does with its units. The rows are not written
+  twice: `tools/machdeps/families.py` reads the matrix that is there.
+- **`saturating.h`** is a unit of `11`, at its eleven models, and of `10` at
+  MSP430X's, which has 16 bits.
+- **The gate is the machine models'.** A goal that is left at a model and
+  proved at x86-64 has to be argued, as every other of its kind; `8` asks it.
+
+The pin files say `measured VERIFY-433`: what is not as they predict is
+printed, and fails nothing. The next push holds what this one gives.
+
+### Measured here
+
+With WP of Frama-C 20, the 28 families that name their functions, each at 64
+bits and at 32: none leaves a goal at 32 that it does not leave at 64. The
+slowest that only 32 bits make slow, one of `str_join`'s, takes six seconds.
+`saturating.h` has 150 goals fewer there, and 160 fewer at 16 bits: a product
+of two `usize` is computed in a type twice as wide, where there is one, and
+needs no division.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **`7`**, `cortex-m4`: each of the 42 families proves as many goals as at x86-64, and leaves the same names. | another figure or name in any | M–H: as here at 32 bits, by an older WP; a goal near its limit may turn |
+| V2 | **`11`**, `saturating.h`: 963 of 963 at the four models where `usize` has 64 bits, 813 of 813 at the seven of 32. | a goal left, or another total | M–H: the older WP leaves at 32 bits what it leaves at 64, six of `saturating_mul_i64`'s; M for the totals, which are its own and two for each function more |
+| V3 | **`10`**, `saturating.h` at MSP430X's model: 803 of 803. | a goal left, or another total | M: the same |
+| V4 | **`8`**: `check_pins.py` reads 119 files, 9 goals argued, 0 problems. | a problem | H: run here |
+| V5 | **All else** as VERIFY-427 to VERIFY-432 and VERIFY-434 say. | another outcome | H |
+
+**Not predicted**: the minutes. `7` has twice the jobs, each as long as its
+first, a few minutes for most and an hour for the vector's two.
+
+### What follows
+
+The pins held, and the pages that say "at x86-64 alone" say what is so then.
