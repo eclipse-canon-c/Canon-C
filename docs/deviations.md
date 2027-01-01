@@ -89915,3 +89915,133 @@ other programs.
 ### What follows
 
 None of this is left open.
+
+---
+
+## VERIFY-437: Pre-registration — Held: What Is Proved at the Cortex-M4 and at Twelve Models More, and What a Second Checker Finds above `core/`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-437 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-427 to VERIFY-434 and with VERIFY-435, VERIFY-436, VERIFY-438; none has run in CI. |
+| **Baseline**   | VERIFY-434's push, a3790228, which measured it: `7`'s job `cortex-m4`, 42 families; `saturating.h` in `10` and `11`; `19`'s job `cpachecker-more`. |
+| **Scope**      | 47 pin files of the proofs at other models; `tools/machdeps/check_pins.py`; `tools/cpachecker/cpachecker.py`, its job and one harness of `tools/cbmc/vec.c`; the pages that said "at x86-64 alone"; a comment of `core/primitives/saturating.h`. |
+| **Category**   | Enforces VERIFY-433 and VERIFY-434. And what those found no answer to, asked in another way, measured first. |
+
+### The proofs at the other models
+
+**`saturating.h` is proved whole at each of the thirteen models**: 963 goals
+where a size has 64 bits, 813 where it has 32, 807 at the MSP430X.
+
+**Each family of `7` is held at the Cortex-M4** to what it gave there. 36 of
+the 42 are as at x86-64. The others:
+
+| family | x86-64 | Cortex-M4 | |
+|--------|--------|-----------|---|
+| `str` | 270 of 270 | 276 of 276 | six goals more, proved |
+| `vec` | 5091 of 5158 | 5093 of 5158 | the first part of what `arena_alloc_zero` and its aligned form say of zeros, which needs `char` unsigned |
+| `filter` | 144 of 146 | 143 of 146 | one left |
+| `unique` | 106 of 107 | 105 of 107 | one left |
+| `reverse` | 108 of 109 | 106 of 109 | two left |
+| `vec_struct` | 5089 of 5156 | 5075 of 5156 | the same two proved, and sixteen left |
+
+**The twenty that the Cortex-M4 alone leaves.** Four say that an element just
+copied, or swapped, is the one it was copied from:
+`typed_cast_algo_filter_assert_moved_part1`,
+`typed_cast_algo_unique_assert_moved_part1`,
+`typed_cast_algo_reverse_assert_to_left` and
+`typed_cast_algo_reverse_assert_to_right`. Each is what `mem_copy`'s or
+`mem_swap`'s contract says, at that call, and no more. It is proved from the
+same text at x86-64. Here an older WP proves each at two models of 32 bits, and
+one of them has `char` unsigned, as the Cortex-M4 has: in a tenth of a second
+by CVC5, in less than one by Alt-Ergo. Why CI's provers do not find them in 120
+seconds is not known yet. VERIFY-438 prints what they are given.
+
+Sixteen are of one loop, the one that fills a vector, where its elements are
+structs: `typed_cast_vec_Rec_fill_assert_rte_mem_access_4_part1`,
+`typed_cast_vec_Rec_fill_assert_rte_mem_access_4_part2`,
+`typed_cast_vec_Rec_fill_assigns_part3`,
+`typed_cast_vec_Rec_fill_assigns_part4`,
+`typed_cast_vec_Rec_fill_live_assigns_part3`,
+`typed_cast_vec_Rec_fill_live_assigns_part4`,
+`typed_cast_vec_Rec_fill_live_ensures_2_part3`,
+`typed_cast_vec_Rec_fill_live_ensures_2_part4`,
+`typed_cast_vec_Rec_fill_live_ensures_part3`,
+`typed_cast_vec_Rec_fill_live_ensures_part4`,
+`typed_cast_vec_Rec_fill_loop_assigns_part2`,
+`typed_cast_vec_Rec_fill_loop_assigns_part3`,
+`typed_cast_vec_Rec_fill_loop_assigns_part4`,
+`typed_cast_vec_Rec_fill_loop_assigns_part5`,
+`typed_cast_vec_Rec_fill_loop_invariant_2_preserved_part1` and
+`typed_cast_vec_Rec_fill_loop_invariant_2_preserved_part2`. The family `vec`
+proves the same loop at the Cortex-M4 where the elements are `int`, and this
+one proves it at x86-64 where they are this struct. Nothing in the loop
+depends on the two together: an index that is below the capacity, and a store.
+VERIFY-438 asks for the twenty again, for longer and of each prover alone.
+
+### CPAchecker above `core/`
+
+**Held**, each claim TRUE, and the unit's control, a false claim, FALSE there:
+
+| unit | claims | no sum passes its type |
+|------|--------|------------------------|
+| `tools/cbmc/saturating.c` | 25 of 30 | 28 of 30 |
+| `tools/cbmc/option.c`, `tools/cbmc/result.c` | 6 and 5, all | all |
+| `tools/cbmc/hashmap.c`, `tools/cbmc/priority_queue.c` | 1 and 1 | all |
+| `tools/cbmc/array.c`, on both paths | 4 of 5 | 5 of 5 |
+| `tools/cbmc/borrow.c`, `tools/cbmc/bitset.c`, `tools/cbmc/vec_slice.c`, `tools/cbmc/vec_fmt.c`, `tools/cbmc/pq_typed.c` | not held | all |
+
+**Not run**: of `saturating.c`, `harness_saturating_mul_i64` and
+`harness_saturating_mul_isize` in both checks, and
+`harness_saturating_mul_u64`, `harness_saturating_mul_usize` and
+`harness_saturating_mul_i16` in that of the claims. They were undecided at 300
+seconds. WP proves all five.
+
+**Set aside**: `harness_array_int_8_equal`, FALSE where CBMC verifies it. The
+function asks `memcmp`, of which CPAchecker knows nothing, so that its answer
+may be any number to it.
+
+**What a control that is TRUE says.** K-induction found `option.c`'s,
+`result.c`'s, `borrow.c`'s and `intern.c`'s false claims true, and the default
+`borrow.c`'s: there its TRUE means nothing. Of `slice.c` the reason was found
+before: the default takes an object of `malloc`'s for an unknown number
+(VERIFY-243), and the predicate analysis does not.
+
+**K-induction is asked no more.** Where it refuted the control it decided, of
+`semantics/` and `data/`, what the default had; of seven units of `util/`, two
+claims of `str.h`; and of `algo/`'s forty claims, none. Five claims of `util/`
+it called FALSE, which CBMC verifies: `harness_intern_copy_`,
+`harness_cstr_overlap_`, `harness_cstr_alloc_copy`, `harness_cstr_alloc_sub`
+and `harness_split_add_`. The predicate analysis decided none of `algo/`'s
+claims, and is not asked of them again. It is asked of the six units whose
+claims are not held: `borrow.c`, `bitset.c`, `vec_slice.c`, `vec_fmt.c`,
+`pq_typed.c`, and `tools/cbmc/vec.c`, which CPAchecker could not read: one line
+of it chose between three numbers in one expression, and is an `if` now.
+
+### The pages
+
+`docs/verification.md`, `docs/frama-c.md`, `docs/status.md` and
+`docs/architectures.md` said that `saturating.h` and the families are proved at
+x86-64 alone. Each unit and each family is proved at the Cortex-M4 too. CBMC
+and CPAchecker share thirteen headers of `core/` now: CPAchecker holds 333 of
+the 491 runs that CBMC verifies there, 308 of 465 before.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Z1 | **`7`** at the Cortex-M4: each of the 42 families as held, with what VERIFY-435 adds. | another line or name | H for 38; M–H for the four that VERIFY-435 changes |
+| Z2 | **`10`** and **`11`**: `saturating.h` as held. | another line | H: each of the models of a width gave the same |
+| Z3 | **`19`**, held: 25 claims and 28 sums of `saturating.h`; 21 claims and 70 sums above it; one set aside on two paths; each control FALSE. | another verdict | H: one run, each far below its limit |
+| Z4 | **`19`**, measured, by predicate analysis: `borrow.c`'s control FALSE, and its three claims TRUE. | another verdict | M: as `slice.c`'s |
+| Z5 | **`vec.c`** is read: a verdict for each of its harnesses that runs. | none for one | M: the line is the only one it named; there may be a next |
+| Z6 | **`8`**: `check_pins.py` 119 files, 29 goals argued, 0 problems; `cpachecker.py check` 0 problems. | a problem | H: run here |
+| Z7 | **All else** as VERIFY-435, VERIFY-436 and VERIFY-438 say. | another outcome | H |
+
+**Not predicted**: what the predicate analysis says of the other four units.
+
+### What follows
+
+The twenty goals, if VERIFY-438's cases say how; and the claims that the
+predicate analysis decides, held.
