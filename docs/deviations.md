@@ -90594,6 +90594,7 @@ records.
 | **ID**         | VERIFY-442 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-435 to VERIFY-438 and with VERIFY-439, VERIFY-440, VERIFY-441; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: E1, E2 and E4 to E6 MATCH; E3 and E7 MISS. CLOSED: five of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-438's push, 7fd422f0; the tree with VERIFY-439 to VERIFY-441. |
 | **Scope**      | `tools/coq/masks.py`, a second group of goals, and a job of `12`; `tools/probes/change/`: three diffs and nine cases. Nothing of the library. |
 | **Category**   | A measurement, as VERIFY-438 was. |
@@ -90669,3 +90670,26 @@ from the slots: before the loop; and in it, with what the loop keeps.
 ### What follows
 
 What Coq takes, held on every push; and the clauses, in the header.
+
+### Scored (2027-01-02)
+
+The push is twelve commits, a405785f the last. It started every workflow but
+`23`, by the last commit alone: twenty-two, 850 jobs. Three were red: E-ACSL's
+in `14` and `evaerror-probe` in `9`, which VERIFY-443 explains and repairs, and
+in `11` the pool's at `tricore_tc39xx`, whose runner GitHub shut down 27
+minutes after WP had begun. That job has no result.
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** All five at both. |
+| E2 | **MATCH.** Each of the four at each model that leaves it: x86_64, the Cortex-M4 and the MSP430. |
+| E3 | **MISS.** None of the four: "The variable lsl_1_two_power was not found". Each script begins with facts of WP's theory of bits, which WP gives to a script only where its goal uses it, and these four use no bits. Without that beginning Coq takes all four here, on the goals as the job printed them (VERIFY-444). |
+| E4 | **MATCH.** 103 of 103 at both models, with eleven goals more; of 24 smoke tests none fails. |
+| E5 | **MATCH.** Four are left of the sixteen, two parts each of two `assigns` clauses. |
+| E6 | **MATCH.** None, at x86_64 and of a vector of ints at both models. |
+| E7 | **MISS.** With VERIFY-440's C3, C5, C6 and C8. |
+
+Five of seven: 21 of the 25 scripts as they were, and the last four with a
+shorter beginning.
+
+**Closed.**
