@@ -88545,6 +88545,7 @@ part of their contracts, and proved on every push.
 | **ID**         | VERIFY-423 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-419 to VERIFY-422; it has not run in CI. |
+| **Status update** | 2027-01-01 — Scored: L1, L2, L3, L5 and L8 MATCH; L4, L6 and L7 MISS. CLOSED: five of eight ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | 0af6ac6, VERIFY-419's push: `9`, `10` and `13` red there in one job each, as the closes of VERIFY-419 to VERIFY-422 say, and the other seventeen workflows green. |
 | **Scope**      | `tools/machdeps/gate.py`, new, and the two workflows that run it; `check_pins.py`; `tools/probes/verify-040/round3_probe.py`; one pin of `10` and one of `13`; `tools/probes/change/`, cases, diffs and what the probe can be asked; four pages. No line of the library's. |
 | **Category**   | Repairs, and a measurement before a change. |
@@ -88633,3 +88634,27 @@ minutes.
 
 The queue's order goes into the header next, with its pins at both models. The
 vector's form, if one is faster, goes with it.
+
+### Scored (2027-01-01)
+
+The push is seven commits, the amendment of VERIFY-418 the first and a808045
+the last. It started six workflows, and none at an earlier commit: 277 jobs,
+every one green.
+
+| # | scored |
+|---|--------|
+| L1 | **MATCH.** All 151 jobs. This run found the slow goal: 4577 of 4619. |
+| L2 | **MATCH.** The three not proved, and 124 of 124. |
+| L3 | **MATCH.** |
+| L4 | **MISS.** Each goal of the functions, of the facts and of the callers; the typed functions leave the eight. But of the lemmas one is left, the one split off here: 52 of 53. |
+| L5 | **MATCH.** 4297; 246, 31 and 49, and the callers' lemmas 4; no other job. |
+| L6 | **MISS.** As many goals, 1620 and 53, and each lemma proved. Five are left where one was expected: four are the new swap's, of its loop over pieces, which x86_64 proves. |
+| L7 | **MISS.** With `range-slot` part 3 is left, and part 4 takes 110 seconds; with `range-step` part 3 takes 55, and part 4 is left. At x86_64 each form is proved. No form is faster. |
+| L8 | **MATCH.** |
+
+Five of eight. Red jobs that hung on the clock or on today's library do so no
+more. The vector's loop stays as it is, with its slow line. And the queue's
+swap, which the measurement of the Cortex-M4 put in question, is looked at
+again before it goes into the header: VERIFY-424.
+
+**Closed.**
