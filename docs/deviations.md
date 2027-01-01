@@ -88782,3 +88782,77 @@ in `mem_swap` itself, for the sorts, `algo_reverse` and the queue at once.
 VERIFY-426 measures that, and the queue's unit whole with it.
 
 **Closed.**
+
+---
+
+## VERIFY-425: Pre-registration — How Much Stack a Call Needs, Measured for Every Function; and That None Calls Itself
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-425 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-424 and with VERIFY-426; none has run in CI. |
+| **Baseline**   | VERIFY-424's push, 1347a10: `8`, `9` and `22` green. `10`, `11` and `13` were green on VERIFY-423's, and the other fourteen that VERIFY-419's started, there. |
+| **Scope**      | `tools/stack/`, new, and its step in `2`'s embedded job; `docs/stack-use.md`, new; `tools/doc_tables.py`, which holds the page's table to the pins; `8`'s check of the pins. Six pages name it. No line of the library's. |
+| **Category**   | New evidence; no change of what the library does. |
+
+### Why
+
+A program for a microcontroller gives each task a stack of a fixed size, and
+has to know what a call takes of it. A safety case asks the same. The library
+said how much flash each header costs (VERIFY-070), and how long and how
+complex each function is (VERIFY-081, VERIFY-248). Of the stack it said
+nothing.
+
+### What is measured
+
+GCC knows a function's frame, and which functions it still calls once the
+others are inlined (`-fcallgraph-info=su`). `tools/stack/stack.py` adds the
+frames up along the deepest way down, for each of the library's functions, in
+the units and at the twelve settings of the code size: Cortex-M0+, Cortex-M4
+and RV32, `-Os` and `-O2`, as shipped and with the checks off. Each header's
+most is pinned.
+
+Two things are held of all of them, without which a stack has no bound: no
+function calls itself, by itself or through others, and no frame is of a size
+that only the run knows. MISRA's rule 17.2 has held the first in the source
+since VERIFY-068; this is of the code that GCC made.
+
+`docs/stack-use.md` has the table, and what a program adds for its own
+callbacks, the contract handler and the C library, with figures for newlib's.
+
+### What it shows
+
+On a Cortex-M4 at `-Os`, as shipped, half of the 940 functions need at most 16
+bytes, nine of ten at most 72. Nineteen need more than 256:
+
+- `file_write_all_atomic`, 600, which keeps a file's name of up to 512 bytes;
+- and eighteen for one reason: `mem_swap` keeps a buffer of 256 bytes, whatever
+  the size of the two elements. So a push on the priority queue needs 416
+  bytes, a sort 448, and `algo_reverse` 328, to exchange two numbers of four
+  bytes.
+
+A program can have less today: with `CANON_MEM_SWAP_MAX` at 16 the push needs
+176 and the sort 208. The page says so. What the library itself should have is
+VERIFY-426's matter.
+
+### Checked here
+
+- The tool finds both faults where they are put in: two functions that call
+  each other, and an array of variable length, at each of the twelve settings.
+- The figures are those of Ubuntu 24.04's compilers, which the job installs
+  too.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **`2`**, `embedded`: 56 rows as pinned; no function calls itself, each frame has one size. | another figure, or a function that does | H: the same compilers; the sizes of VERIFY-070 have agreed since |
+| P2 | **`8`**: the new page's table as the pins give it. | a row that differs | H |
+| P3 | **`2`'s other jobs, `17` and `22`** green. | a red job | H |
+
+**Not predicted**: the minutes that the step takes.
+
+### What follows
+
+The swap's buffer: VERIFY-426 measures one of 64 bytes, as the author chose.
