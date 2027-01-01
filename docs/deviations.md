@@ -89080,3 +89080,78 @@ writes nothing and answers by what it is given.
 With this each container of `data/` says of every call what a program relies
 on. What is left of `data/` is `bitset.h`'s population count and `set_all`,
 whose masks of ones WP does not know and CBMC checks.
+
+---
+
+## VERIFY-428: Pre-registration — One Swap for Elements of Any Size, through 64 Bytes of Stack
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-428 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427; none has run in CI. |
+| **Baseline**   | VERIFY-427's change, pushed with it. |
+| **Scope**      | `core/memory.h`: `mem_swap` and `CANON_MEM_SWAP_MAX`. `algo/sort/sort_impl.h`, `algo/reverse/reverse_impl.h` and `data/priority_queue.h`: the swap. Their tests, CBMC's harness and Eva's program; the pins of eleven units' proofs at each model, of `7`'s two families, and of `13`; those of sizes, stack, statements, coverage and the mutation tests. Nine pages, and a row in `RELEASES.md`. |
+| **Category**   | A change of what the library does, chosen by the author; measured by VERIFY-425 and VERIFY-426. |
+
+### What changes
+
+`mem_swap` exchanges two regions through a buffer on the stack. It had 256
+bytes, whatever was exchanged, and a region of more was a failed contract. So
+the sorts, `algo_reverse` and the priority queue had a loop of their own beside
+it for larger elements, and each needed more than 300 bytes of stack to
+exchange two numbers (VERIFY-425).
+
+- **Any size.** Up to `CANON_MEM_SWAP_MAX` bytes go through the buffer, more
+  byte by byte. What was a failed contract is done.
+- **64 bytes of buffer,** where the program does not say otherwise: the
+  author's choice, between small stacks and large elements.
+- **One way.** The three call it and have no loop of their own.
+
+### What a program gets
+
+| on a Cortex-M4, `-Os`, as shipped | stack until now | now |
+|-----------------------------------|-----------------|-----|
+| a push on the priority queue | 416 | 224 |
+| a pop | 392 | 200 |
+| `algo_sort` | 448 | 232 |
+| `algo_reverse` | 328 | 128 |
+
+VERIFY-426 has the times: with GCC at `-O2` the sorts and `algo_reverse` are
+two to five times as fast for elements of up to 64 bytes, and take three to
+four times as long for larger ones. A program that exchanges those often
+defines `CANON_MEM_SWAP_MAX` as their size. `RELEASES.md` says so.
+
+### Measured here
+
+- **The tests** in nine builds and on the targets that run here, with sizes of
+  one byte under the buffer's, its own, one over, and twice that and three.
+  Each byte goes, in its place, and the next one stays.
+- **CBMC**: `mem_swap` in both its ways, its buffer 8 bytes and the ranges up
+  to 16; the sorts' and the queue's units as before.
+- **640 small wrong changes** to the four files: 603 are noticed. Two that are
+  not are new, and change no result: which of the two ways a region of exactly
+  the buffer's size goes, or of less.
+- **MC/DC**: `memory.h` 130 of 130. The three others have fewer conditions.
+- **Eva** at three models: no alarm; its program swaps more than the buffer
+  holds now.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| O1 | **`4`** to **`6`**: each unit that reads `core/memory.h` has 24 goals more, all proved, and the queue's 4210 of 4246. | another line or name | H: measured |
+| O2 | **`7`**: `sort` 776 of 779 and `reverse` 108 of 109; `vec` and `vec_struct` 24 more; the names pinned. | another line or name | H: measured |
+| O3 | **`10`** and **`11`**: the same at their models. | another name | M–H: measured at the Cortex-M4; here at 32 bits |
+| O4 | **`13`**: each prover alone leaves what is pinned. | another name | M: from the probe's run alone |
+| O5 | **`14`** to **`16`**: Eva on `memory.h`'s program as pinned at the ten models, 140 preconditions and one check more that it does not decide; E-ACSL runs it; MetAcsl's rules hold in `mem_swap`; the smoke tests as pinned. | another line | H at three models; M for E-ACSL, which has not seen this loop |
+| O6 | **`18`** and **`19`**: `memory.h`'s and `algo/`'s units verified, and CPAchecker's verdicts as pinned. | another verdict | H for CBMC; M for CPAchecker, whose harness of `mem_swap` has a loop now |
+| O7 | **`1`, `2`, `3`, `12`, `21`**: green; sizes, stack, statements and coverage as pinned. | a test that fails, another figure | H for what runs here, M–H for the other compilers |
+| O8 | **All else** as before. | another outcome | H |
+
+**Not predicted**: the speed on other processors, which no job measures.
+
+### What follows
+
+The largest need of stack is `file_write_all_atomic`'s then, 600 bytes, for a
+file's name; then a sort's, 264.
