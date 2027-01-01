@@ -162,7 +162,13 @@ void harness_vec_int_fill(void)
     returned();
     const _Bool live = !a.null && a.was.items != NULL;
     const usize room = a.was.capacity - a.was.len;
-    const usize n = !live ? 0u : (count < room ? count : room);
+    usize n = 0u;
+    if (live) {
+        n = room;
+        if (count < room) {
+            n = count;
+        }
+    }
     kept(&a);
     __CPROVER_assert(a.v->len == a.was.len + n,
                      "its length grown by count, or by the room left if less; for NULL, as it was");

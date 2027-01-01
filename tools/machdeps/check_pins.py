@@ -32,7 +32,10 @@ loop invariant 5 at Cortex-M4, which Alt-Ergo alone proves at x86_64
 at the two classes of 32-bit models, proved at x86_64 since VERIFY-385
 (argued in VERIFY-010); and three parts of what
 diag_push says of the frames it keeps, at MSP430's small model, which take
-Alt-Ergo half a minute and more at x86_64 (VERIFY-385, argued in VERIFY-386).
+Alt-Ergo half a minute and more at x86_64 (VERIFY-385, argued in VERIFY-386);
+and at Cortex-M4 four steps of algo/'s proofs, each that an element just copied
+is the one it was copied from, and sixteen goals of the loop that fills a vector
+of structs (VERIFY-433, argued in VERIFY-437).
 
 Every unit is joined by name, to its x86_64 job frama-c-<unit>; the
 stack's at Cortex-M4 to cc-vec's pin, whose names its x86_64 job pins.
@@ -86,6 +89,26 @@ ARGUED = {
      'typed_cast_diag_push_valid_diag_ensures_push_frames_preserved_part12'): 'VERIFY-386',
     ('diag', CLASS16,
      'typed_cast_diag_push_valid_diag_ensures_push_shift_semantics_part05'): 'VERIFY-386',
+    ('cc-filter', CLASS_M4, 'typed_cast_algo_filter_assert_moved_part1'): 'VERIFY-437',
+    ('cc-reverse', CLASS_M4, 'typed_cast_algo_reverse_assert_to_left'): 'VERIFY-437',
+    ('cc-reverse', CLASS_M4, 'typed_cast_algo_reverse_assert_to_right'): 'VERIFY-437',
+    ('cc-unique', CLASS_M4, 'typed_cast_algo_unique_assert_moved_part1'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_assert_rte_mem_access_4_part1'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_assert_rte_mem_access_4_part2'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_assigns_part3'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_assigns_part4'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_live_assigns_part3'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_live_assigns_part4'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_live_ensures_2_part3'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_live_ensures_2_part4'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_live_ensures_part3'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_live_ensures_part4'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_loop_assigns_part2'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_loop_assigns_part3'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_loop_assigns_part4'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_loop_assigns_part5'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_loop_invariant_2_preserved_part1'): 'VERIFY-437',
+    ('cc-vec_struct', CLASS_M4, 'typed_cast_vec_Rec_fill_loop_invariant_2_preserved_part2'): 'VERIFY-437',
 }
 RECORDS = os.path.join(HERE, '..', '..', 'docs', 'deviations.md')
 

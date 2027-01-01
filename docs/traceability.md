@@ -37,7 +37,7 @@ A row for each header that a program includes. A generic module's files
 | `lifetime.h` | 2 | `lifetime_test` | 1 of 2 | 4 of 4 | 1 | 1 | `lifetime` |
 | `memops.h` | — | — | — | — | — | — | — |
 | `ptr.h` | 21 | `ptr_test` and 1 more | 42 of 42 | 984 of 988 | 21 | 21 | `ptr` |
-| `saturating.h` | 30 | `saturating_test` | 190 of 190 | 963 of 963 | 26 | — | `saturating` |
+| `saturating.h` | 30 | `saturating_test` | 190 of 190 | 963 of 963 | 26 | 25, sums 28 | `saturating` |
 | `sizes.h` | — | `sizes_test` and 3 more | — | — | — | — | — |
 | `types.h` | — | `types_test` and 44 more | `callsite_cover` | — | — | — | — |
 
@@ -57,32 +57,32 @@ A row for each header that a program includes. A generic module's files
 
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
-| `borrow.h` | 24 | `borrow_test` | 36 of 38; `typed_cover` | 1614 of 1626; `borrow` 1958 of 1970 | 3 | — | `borrow` |
+| `borrow.h` | 24 | `borrow_test` | 36 of 38; `typed_cover` | 1614 of 1626; `borrow` 1958 of 1970 | 3 | sums 3 | `borrow` |
 | `diag.h` | 13 | `diag_test` | 86 of 88; `callsite_cover` | 3090 of 3090 | — | — | `diag` |
 | `error.h` | 4 | `error_test` and 2 more | 4 of 4 | 67 of 67 | — | — | `error` |
-| `option/option.h` | 16 | `option_test` and 12 more | 32 of 32; `callsite_cover` | 222 of 228; `option` 222 of 228 | 6 | — | `option` |
-| `result/result.h` | 17 | `result_test` and 3 more | 28 of 28; `callsite_cover` | 207 of 213; `result` 207 of 213 | 5 | — | `result` |
+| `option/option.h` | 16 | `option_test` and 12 more | 32 of 32; `callsite_cover` | 222 of 228; `option` 222 of 228 | 6 | 6 | `option` |
+| `result/result.h` | 17 | `result_test` and 3 more | 28 of 28; `callsite_cover` | 207 of 213; `result` 207 of 213 | 5 | 5 | `result` |
 
 ### `data/`
 
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
-| `array.h` | 20 | `array_test` and 1 more | 43 of 46; `callsite_cover` | 2018 of 2038 | 5 | — | `array` |
-| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 4322 of 4395 | 18 | — | `bitset` |
+| `array.h` | 20 | `array_test` and 1 more | 43 of 46; `callsite_cover` | 2018 of 2038 | 5 | 4, sums 5 | `array` |
+| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 4322 of 4395 | 18 | sums 18 | `bitset` |
 | `convenience/dynstring.h` | 23 | `dynstring_test` | 124 of 124 | — | 23 | — | — |
 | `convenience/dynvec.h` | 24 | `dynvec_test` | 120 of 120 | — | 24 | — | — |
 | `convenience/smallvec.h` | 24 | `smallvec_test` | 100 of 100 | — | 24 | — | — |
 | `deque/deque.h` | 24 | `deque_test` and 3 more | 82 of 82 | 1838 of 1850; `deque` 1838 of 1850 | — | — | `deque` |
-| `hashmap/hashmap.h` | 57 | `hashmap_test` and 2 more | 75 of 76; `callsite_cover` | 3495 of 3535 | 14 | — | `hashmap` |
+| `hashmap/hashmap.h` | 57 | `hashmap_test` and 2 more | 75 of 76; `callsite_cover` | 3495 of 3535 | 14 | 1 | `hashmap` |
 | `hashmap/hashmap_fmt.h` | 1 | `hashmap_multi_test` and 1 more | 18 of 18 | — | 1 | — | — |
 | `hashmap/hashmap_range.h` | 2 | `hashmap_multi_test` and 1 more | 16 of 16; `callsite_cover` | — | 2 | — | — |
-| `priority_queue.h` | 26 | `priority_queue_test` and 3 more | 77 of 78; `typed_cover` | 4213 of 4249; `pq` 238 of 246 | 16 | — | `priority_queue` |
+| `priority_queue.h` | 26 | `priority_queue_test` and 3 more | 77 of 78; `typed_cover` | 4213 of 4249; `pq` 238 of 246 | 16 | 1, sums 7 | `priority_queue` |
 | `queue.h` | 14 | `queue_test` and 1 more | — | `queue` 180 of 180 | — | — | — |
 | `range.h` | 31 | `range_test` and 1 more | 62 of 62; `callsite_cover` | 1671 of 1677 | — | — | `range` |
 | `stack.h` | 14 | `stack_test` and 1 more | 5 of 6 | 5300 of 5367 | — | — | `stack` |
 | `stringbuf.h` | 29 | `stringbuf_test` and 5 more | 136 of 138 | 4234 of 4269 | — | — | `stringbuf` |
-| `vec/vec.h` | 37 | `vec_test` and 5 more | 160 of 162; `callsite_cover` | 5050 of 5141; `vec` 5099 of 5166; `vec_slice` 83 of 84 | 7 | — | `vec` |
-| `vec/vec_fmt.h` | 2 | `vec_fmt_test` | 26 of 26 | 4686 of 4731 | 1 | — | `vec_fmt` |
+| `vec/vec.h` | 37 | `vec_test` and 5 more | 160 of 162; `callsite_cover` | 5050 of 5141; `vec` 5099 of 5166; `vec_slice` 83 of 84 | 7 | sums 1 | `vec` |
+| `vec/vec_fmt.h` | 2 | `vec_fmt_test` | 26 of 26 | 4686 of 4731 | 1 | sums 1 | `vec_fmt` |
 | `vec/vec_range.h` | 1 | `vec_test` | 38 of 42 | 4603 of 4646 | — | — | `vec_range` |
 
 ### `algo/`

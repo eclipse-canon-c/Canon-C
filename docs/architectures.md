@@ -327,19 +327,19 @@ measured where the list says so:
 | machine model | data model, byte order | what is proved | job |
 |---------------|------------------------|----------------|-----|
 | x86-64 (Frama-C's default) | LP64, little | all 28 units, and the families of `7`: contracts in macros' bodies, `algo/`'s nine modules (since VERIFY-374) and nine headers of `util/` (since VERIFY-390) | `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml`, `proofs-cc.yml` |
-| Cortex-M4, short enums | ILP32, little | 27 of the 28 units: the ten `core/` units and compare.h's order, and the sixteen of `semantics/` and `data/`, on their pins since VERIFY-212; not `saturating.h`'s, proved at x86-64 since VERIFY-316 | `proofs-machdeps.yml`; `wp-cortex-m4` (`machdeps.yml`), weekly and when they change |
-| RISC-V 32, bare metal | ILP32, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
-| RISC-V 64, bare metal | LP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
-| 32-bit Arm, Linux | ILP32, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
-| RISC-V 64, Linux | LP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
-| AArch64, Linux | LP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
-| PowerPC 32, Linux | ILP32, big | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
-| PowerPC 32 (Frama-C's `ppc_32`) | ILP32, big | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
-| x86-64, Windows (Frama-C's `msvc_x86_64`) | LLP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml`, and `memory.h` and `bits.h` again in `frama-c-win64` |
-| SPARC LEON3, bare metal | ILP32, big, plain `char` signed | the ten `core/` units and compare.h's order (VERIFY-368) | `proofs-machdeps.yml` |
-| TriCore TC39x, bare metal | ILP32, little, `long long` and `double` aligned at 4 | the ten `core/` units and compare.h's order (VERIFY-368) | `proofs-machdeps.yml` |
+| Cortex-M4, short enums | ILP32, little | all 28 units: the ten `core/` units, `saturating.h` (since VERIFY-437) and compare.h's order, and the sixteen of `semantics/` and `data/`, on their pins since VERIFY-212; and the families of `7`, as at x86-64 (since VERIFY-437) | `proofs-machdeps.yml`; `wp-cortex-m4` (`machdeps.yml`), weekly and when they change; `cortex-m4` (`proofs-cc.yml`) |
+| RISC-V 32, bare metal | ILP32, little | the ten `core/` units, `saturating.h` and compare.h's order | `proofs-machdeps.yml` |
+| RISC-V 64, bare metal | LP64, little | the ten `core/` units, `saturating.h` and compare.h's order | `proofs-machdeps.yml` |
+| 32-bit Arm, Linux | ILP32, little | the ten `core/` units, `saturating.h` and compare.h's order | `proofs-machdeps.yml` |
+| RISC-V 64, Linux | LP64, little | the ten `core/` units, `saturating.h` and compare.h's order | `proofs-machdeps.yml` |
+| AArch64, Linux | LP64, little | the ten `core/` units, `saturating.h` and compare.h's order | `proofs-machdeps.yml` |
+| PowerPC 32, Linux | ILP32, big | the ten `core/` units, `saturating.h` and compare.h's order | `proofs-machdeps.yml` |
+| PowerPC 32 (Frama-C's `ppc_32`) | ILP32, big | the ten `core/` units, `saturating.h` and compare.h's order | `proofs-machdeps.yml` |
+| x86-64, Windows (Frama-C's `msvc_x86_64`) | LLP64, little | the ten `core/` units, `saturating.h` and compare.h's order | `proofs-machdeps.yml`, and `memory.h` and `bits.h` again in `frama-c-win64` |
+| SPARC LEON3, bare metal | ILP32, big, plain `char` signed | the ten `core/` units, `saturating.h` and compare.h's order (VERIFY-368) | `proofs-machdeps.yml` |
+| TriCore TC39x, bare metal | ILP32, little, `long long` and `double` aligned at 4 | the ten `core/` units, `saturating.h` and compare.h's order (VERIFY-368) | `proofs-machdeps.yml` |
 | x86, 32-bit (Frama-C's `gcc_x86_32`) | ILP32, little | `core/arena.h` only | `frama-c-arena-32` (`proofs-core.yml`) |
-| MSP430X, small memory model (TI's GCC) | `int`, `size_t` and pointers of 16 bits, `long` of 32; little | the units below Tier 1, twelve jobs: `checked.h`, `bits.h`, `compare.h` and its order proof, `slice.h`, `lifetime.h`, `error.h`, `option.h`, `result.h`, `borrow.h`, `diag.h`, the hashmap | `wp-msp430` (`machdeps.yml`), weekly and when they change |
+| MSP430X, small memory model (TI's GCC) | `int`, `size_t` and pointers of 16 bits, `long` of 32; little | the units below Tier 1, thirteen jobs: `checked.h`, `saturating.h` (since VERIFY-437), `bits.h`, `compare.h` and its order proof, `slice.h`, `lifetime.h`, `error.h`, `option.h`, `result.h`, `borrow.h`, `diag.h`, the hashmap | `wp-msp430` (`machdeps.yml`), weekly and when they change |
 
 The eight models of `tools/machdeps/` are generated from the targets'
 compilers and checked against them for drift (`machdeps.yml`), as are the
@@ -358,8 +358,8 @@ since Tier 1 refuses a `size_t` below 32 bits by design (five of the ten
 `core/` units: `ptr.h`, `memory.h`,
 `arena.h`, `pool.h`, `region.h`); Tier 1's units have ILP32 as their
 smallest model. Done (VERIFY-191 to VERIFY-197): the model is MSP430X's
-small memory model, generated from TI's GCC, and the twelve units below
-Tier 1 are proved there, each goal but those x86-64 or ILP32 leaves too,
+small memory model, generated from TI's GCC, and the units below Tier 1,
+thirteen since VERIFY-437, are proved there, each goal but those x86-64 or ILP32 leaves too,
 enforced since VERIFY-197 on the pins of the 16-bit class, weekly and when
 what they read changes, not at each push. The proofs found one gap,
 `diag_print`'s loop, whose proof at x86-64 rested on `size_t` and the

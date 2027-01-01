@@ -1,4 +1,4 @@
 # frama-c-saturating at the models of the class ip16.
-# VERIFY-433 predicts that each goal is proved there too, and measures it.
-measured VERIFY-433
-proved 803 / 803
+# VERIFY-433's push measured it, 807 / 807, where x86-64's 803 / 803 was
+# predicted: held since VERIFY-437.
+proved 807 / 807

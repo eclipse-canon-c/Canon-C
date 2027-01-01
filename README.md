@@ -1388,8 +1388,8 @@ configuration not listed in these documents is not checked.
 - **Architectures**: which are tested on, compiled for, or proved at, each
   with the job that shows it, and which are not supported and why:
   [`docs/architectures.md`](docs/architectures.md).
-- **Formal verification**: Frama-C/WP on every verified unit, the ten core/
-  units at twelve machine models, and with memory safety that the hash map finds
+- **Formal verification**: Frama-C/WP on every verified unit at x86-64 and at
+  the Cortex-M4, core/'s at ten machine models more (VERIFY-437), and with memory safety that the hash map finds
   what was stored in it (VERIFY-414) and that no element of a priority queue
   comes before its front, by any comparator that is an order (VERIFY-427);
   each of compare.h's 24 comparators proved a total order, of its code
@@ -1397,8 +1397,8 @@ configuration not listed in these documents is not checked.
   which goals rest on one of the three provers (`13`).
   CBMC, a bounded model checker, on 545 functions, each against what it is said
   to do, for every input that its harness gives; CPAchecker, a second one, on
-  CBMC's harnesses, where it holds 308 of the 465 runs that CBMC verifies on
-  twelve headers of core/, and 395 free of signed overflow; Eva on a program for
+  CBMC's harnesses, where it holds 333 of the 491 runs that CBMC verifies on
+  thirteen headers of core/, and 423 free of signed overflow; Eva on a program for
   each unit at the ten machine models, every result pinned. Header by header, what each says and
   leaves: [`docs/verification.md`](docs/verification.md).
 - **Which workflow holds which job**, and where a new one goes:

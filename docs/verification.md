@@ -24,7 +24,7 @@ goal that is left.
 | of the units' goals, those that one prover alone proves | 283, and 893 that two of the three do (`13`) |
 | proved in Coq | the 12 goals of `bits.h` that the provers leave (`12`), counted as left above |
 | functions that CBMC checks | 545, by 42 files of harnesses (`18`) |
-| and CPAchecker | the claims of 206 of them, and no signed overflow in 351 (`19`) |
+| and CPAchecker | the claims of 248 of them, and no signed overflow in 426 (`19`) |
 
 <!-- trace.py: end -->
 
@@ -425,16 +425,17 @@ i386, and `frama-c-win64`, `memory.h` and `bits.h` at 64-bit Windows. Then:
 
 | class | models | what is proved | where |
 |:--|:--|:--|:--|
-| ILP32 | Cortex-M4, read with `-enums gcc-short-enums`; 32-bit Arm Linux; RV32 bare metal; big-endian PowerPC Linux; Frama-C's `ppc_32`, big-endian | the ten units of `core/`, and the order of `compare.h`'s comparators | `11`, pins `tools/machdeps/pins/<unit>.ilp32.txt` |
+| ILP32 | Cortex-M4, read with `-enums gcc-short-enums`; 32-bit Arm Linux; RV32 bare metal; big-endian PowerPC Linux; Frama-C's `ppc_32`, big-endian | the ten units of `core/`, `saturating.h`, and the order of `compare.h`'s comparators | `11`, pins `tools/machdeps/pins/<unit>.ilp32.txt` |
 | ILP32, `char` signed | SPARC LEON3; TriCore TC39x | the same | `11`, `<unit>.ilp32s.txt` |
 | LP64 | RV64 bare metal; RV64 Linux; AArch64 Linux | the same | `11`, `<unit>.lp64.txt` |
 | LLP64 | 64-bit Windows | the same | `11`, `<unit>.llp64.txt` |
 | Cortex-M4 | the same model as above | the sixteen units of `semantics/` and `data/` | `10`, weekly and when they change, `<unit>.cortex_m4.txt` |
-| 16-bit `int` | MSP430X's small model | the twelve units that a 16-bit `size_t` allows (Tier 1 refuses it) | `10`, weekly and when they change, `<unit>.ip16.txt` |
+| Cortex-M4 | the same | the families of `7`: the functions that macros make, `algo/` and nine headers of `util/` | `7`, `vmacros/vdrivers/cc_pins/cortex_m4/<family>.txt` |
+| 16-bit `int` | MSP430X's small model | the thirteen units that a 16-bit `size_t` allows (Tier 1 refuses it) | `10`, weekly and when they change, `<unit>.ip16.txt` |
 
-`saturating.h`, and the families of `7`, are proved at x86-64 alone. `11` and `10` ask the
-first at their models since VERIFY-433, and `7` its families at the Cortex-M4; what they
-prove there is measured, and not held yet.
+So each of the 28 units is proved at the Cortex-M4 too, and so is each family of `7`:
+`saturating.h` and the families since VERIFY-437. What is made or used at other types and
+options than its job has is not proved there either.
 
 **What a model leaves** is what x86-64 leaves, or less: where `char` is unsigned, the
 first part of what `arena_alloc_zero` and `arena_alloc_aligned_zero` say of their zeros
@@ -443,11 +444,13 @@ is proved. But these goals are left at a model and proved at x86-64. Each is arg
 
 <!-- trace.py: models -->
 
-| unit | at | goal | argued in |
+| unit or family | at | goals | argued in |
 |:--|:--|:--|:--|
-| `diag` | MSP430X's 16-bit model (`10`) | `diag_push_valid_diag_ensures_push_frames_preserved_part11` | VERIFY-386 |
-| `diag` | MSP430X's 16-bit model (`10`) | `diag_push_valid_diag_ensures_push_frames_preserved_part12` | VERIFY-386 |
-| `diag` | MSP430X's 16-bit model (`10`) | `diag_push_valid_diag_ensures_push_shift_semantics_part05` | VERIFY-386 |
+| `filter` | Cortex-M4 (`7`) | `algo_filter_assert_moved_part1` | VERIFY-437 |
+| `reverse` | Cortex-M4 (`7`) | `algo_reverse_assert_to_left`; `algo_reverse_assert_to_right` | VERIFY-437 |
+| `unique` | Cortex-M4 (`7`) | `algo_unique_assert_moved_part1` | VERIFY-437 |
+| `vec_struct` | Cortex-M4 (`7`) | `vec_Rec_fill_assert_rte_mem_access_4_part1`; `vec_Rec_fill_assert_rte_mem_access_4_part2`; `vec_Rec_fill_assigns_part3`; `vec_Rec_fill_assigns_part4`; `vec_Rec_fill_live_assigns_part3`; `vec_Rec_fill_live_assigns_part4`; `vec_Rec_fill_live_ensures_2_part3`; `vec_Rec_fill_live_ensures_2_part4`; `vec_Rec_fill_live_ensures_part3`; `vec_Rec_fill_live_ensures_part4`; `vec_Rec_fill_loop_assigns_part2`; `vec_Rec_fill_loop_assigns_part3`; `vec_Rec_fill_loop_assigns_part4`; `vec_Rec_fill_loop_assigns_part5`; `vec_Rec_fill_loop_invariant_2_preserved_part1`; `vec_Rec_fill_loop_invariant_2_preserved_part2` | VERIFY-437 |
+| `diag` | MSP430X's 16-bit model (`10`) | `diag_push_valid_diag_ensures_push_frames_preserved_part11`; `diag_push_valid_diag_ensures_push_frames_preserved_part12`; `diag_push_valid_diag_ensures_push_shift_semantics_part05` | VERIFY-386 |
 | `hashmap` | Cortex-M4 (`10`) | `hm_home_ensures_home` | VERIFY-421 |
 | `hashmap` | MSP430X's 16-bit model (`10`) | `hm_home_ensures_home` | VERIFY-421 |
 | `pool` | ILP32 (`11`) | `pool_init_ensures_part4` | VERIFY-010 |
@@ -729,11 +732,10 @@ pull requests.
 ### CBMC and CPAchecker, side by side
 
 `18 · CBMC` and `19 · CPAchecker` run the same harnesses of `core/`,
-`tools/cbmc/`'s, one for each function of the twelve headers below, but for Visual C++'s
+`tools/cbmc/`'s, one for each function of the thirteen headers below, but for Visual C++'s
 loop in `lifetime.h`, and the two can read as two tools over the same ground. They are
 not (VERIFY-253): CPAchecker checks less of each run than CBMC does, on the same
-inputs, and holds a part of the runs. `saturating.h`'s harnesses CBMC alone decides so
-far: CPAchecker is measured on them since VERIFY-434.
+inputs, and holds a part of the runs.
 
 **What each checks.**
 
@@ -783,6 +785,7 @@ below.
 |  | `builtins` | 18 | 18 verified | 11 TRUE; 7 set aside (c) | 18 TRUE |
 | `checked.h` | `fallback` | 35 | 31 verified, 1 with Z3; 4 not run (g) | 31 TRUE; 4 not run (b) | 31 TRUE; 4 not run (b) |
 |  | `builtins` | 35 | 33 verified, 3 with Z3; 2 not run (g) | 30 TRUE; 5 not run (b) | 30 TRUE; 5 not run (b) |
+| `saturating.h` | `portable` | 30 | 26 verified, 3 with Z3; 4 not run (g) | 25 TRUE; 5 not run (b) | 28 TRUE; 2 not run (b) |
 | `compare.h` | `portable` | 24 | 24 verified | 24 TRUE | 24 TRUE |
 | `ptr.h` | `portable` | 21 | 21 verified, 2 with Z3; 1 property set aside (g) | 21 TRUE | 21 TRUE |
 | `contract.h` | `hosted` | 3 | 3 verified | 3 TRUE | 1 TRUE; 2 not run (b) |
@@ -808,15 +811,15 @@ below.
 |  | `odd` | 41 | 41 verified | predicate analysis (e): 34 TRUE; 7 not run (b) | 41 TRUE |
 | `ownership.h` | `default` | 8 | 8 verified | 8 TRUE | 8 TRUE |
 |  | `no_require` | 8 | 8 verified | 8 TRUE | 8 TRUE |
-| **CBMC's 26 paths of these** |  | **471** | **465 verified; 6 not run** | **308 TRUE** | **395 TRUE** |
+| **CBMC's 27 paths of these** |  | **501** | **491 verified; 10 not run** | **333 TRUE** | **423 TRUE** |
 | **CPAchecker's 3 more** |  | **56** |  | **35 TRUE** | **53 TRUE** |
 
-So CPAchecker holds 308 of the 465 runs that CBMC verifies of these headers.
-There two tools built apart vouch for a claim. The other 157 rest on CBMC
-alone: 58 on the paths where CPAchecker stops at GCC's atomics (a), 80 that it
+So CPAchecker holds 333 of the 491 runs that CBMC verifies of these headers.
+There two tools built apart vouch for a claim. The other 158 rest on CBMC
+alone: 58 on the paths where CPAchecker stops at GCC's atomics (a), 81 that it
 does not decide within its limits (b), 16 that it reports FALSE where CBMC
 verifies them (c), and 3 whose claims are written in CBMC's own words (d). Its
-other analysis holds 395 of the 465 free of signed overflow.
+other analysis holds 423 of the 491 free of signed overflow.
 
 <!-- trace.py: end -->
 
@@ -907,16 +910,18 @@ under its default configuration, TRUE for `slice.h`'s and UNKNOWN for
   `lifetime-token-concurrency` tests `lifetime.h`'s atomics across threads.
 - **MSVC's loop**, `canon_lifetime_inc64_cas_`, which no GCC build
   reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
-- **Six multiplications**, `checked_mul`, `checked_mul_u64`,
-  `checked_mul_isize` and `checked_mul_i64` on the fallback and the last two
-  on the builtins: neither tool decides them; WP and the tests hold them.
+- **Ten multiplications of 64 bits**: `checked_mul`, `checked_mul_u64`,
+  `checked_mul_isize` and `checked_mul_i64` on the fallback, the last two
+  on the builtins, and `saturating_mul_u64`, `saturating_mul_usize`,
+  `saturating_mul_i64` and `saturating_mul_isize`: neither tool decides them;
+  WP and the tests hold them.
 - **A second check of memory safety, shifts and division by zero**: of
   the two, CBMC alone checks them. WP's run-time-error goals check them in
   the proof configuration ("What "no run-time error" covers", above).
-- **`saturating.h`, and most of the layers above `core/`**, by CPAchecker, which is
-  measured there since VERIFY-434 and holds nothing yet. What the two do there:
+- **Most of the layers above `core/`**, by CPAchecker: it holds the claims of five of
+  their units, and of more that no sum passes its type. What the two do there:
 
-**Beside the twelve.** CBMC verifies each run but those marked. CPAchecker's column of claims
+**Beside the thirteen.** CBMC verifies each run but those marked. CPAchecker's column of claims
 counts the functions whose claims it holds; its column of sums, those that it holds free of
 signed overflow.
 
@@ -924,20 +929,19 @@ signed overflow.
 
 | harnesses | of | functions | paths | CBMC: verified | CPAchecker: claims | CPAchecker: signed overflow |
 |:--|:--|--:|--:|--:|--:|--:|
-| `saturating.c` | `core/primitives/saturating.h` | 30 | 1 | 26; 4 not run | — | — |
 | `vec.c` | `data/vec/vec.h` | 6 | 2 | 12 | — | — |
-| `option.c` | `semantics/option/option.h` | 6 | 1 | 6 | — | — |
-| `result.c` | `semantics/result/result.h` | 5 | 1 | 5 | — | — |
-| `bitset.c` | `data/bitset.h` | 18 | 2 | 36 | — | — |
-| `hashmap.c` | `data/hashmap/hashmap_impl.h` | 1 | 1 | 1 | — | — |
+| `option.c` | `semantics/option/option.h` | 6 | 1 | 6 | 6 | 6 |
+| `result.c` | `semantics/result/result.h` | 5 | 1 | 5 | 5 | 5 |
+| `bitset.c` | `data/bitset.h` | 18 | 2 | 36 | — | 18 |
+| `hashmap.c` | `data/hashmap/hashmap_impl.h` | 1 | 1 | 1 | 1 | 1 |
 | `hashmap_typed.c` | `data/hashmap/hashmap.h` | 16 | 1 | 16 | — | — |
 | `pq_order.c` | `data/priority_queue.h` | 9 | 1 | 9 | — | — |
-| `array.c` | `data/array.h` | 5 | 2 | 10 | — | — |
-| `borrow.c` | `semantics/borrow.h` | 3 | 1 | 3 | — | — |
-| `vec_fmt.c` | `data/vec/vec_fmt.h` | 1 | 1 | 1 | — | — |
-| `priority_queue.c` | `data/priority_queue.h` | 1 | 1 | 1 | — | — |
-| `vec_slice.c` | `data/vec/vec.h` | 1 | 1 | 1 | — | — |
-| `pq_typed.c` | `data/priority_queue.h` | 6 | 1 | 6 | — | — |
+| `array.c` | `data/array.h` | 5 | 2 | 10 | 4 | 5 |
+| `borrow.c` | `semantics/borrow.h` | 3 | 1 | 3 | — | 3 |
+| `vec_fmt.c` | `data/vec/vec_fmt.h` | 1 | 1 | 1 | — | 1 |
+| `priority_queue.c` | `data/priority_queue.h` | 1 | 1 | 1 | 1 | 1 |
+| `vec_slice.c` | `data/vec/vec.h` | 1 | 1 | 1 | — | 1 |
+| `pq_typed.c` | `data/priority_queue.h` | 6 | 1 | 6 | — | 6 |
 | `algo.c` | `algo/` | 21 | 1 | 21 | — | 21 |
 | `algo_typed.c` | `algo/` | 19 | 1 | 19 | — | 19 |
 | `dynvec.c` | `data/convenience/dynvec.h` | 24 | 3 | 72 | — | — |
@@ -1063,9 +1067,10 @@ two `long long` is wrong there (VERIFY-404).
 | 30 functions | `saturating_add_i16`, `saturating_add_i32`, `saturating_add_i64`, `saturating_add_i8`, `saturating_add_isize`, `saturating_add_u16`, `saturating_add_u32`, `saturating_add_u64`, `saturating_add_u8`, `saturating_add_usize`, `saturating_mul_i16`, `saturating_mul_i32`, `saturating_mul_i64`, `saturating_mul_i8`, `saturating_mul_isize`, `saturating_mul_u16`, `saturating_mul_u32`, `saturating_mul_u64`, `saturating_mul_u8`, `saturating_mul_usize`, `saturating_sub_i16`, `saturating_sub_i32`, `saturating_sub_i64`, `saturating_sub_i8`, `saturating_sub_isize`, `saturating_sub_u16`, `saturating_sub_u32`, `saturating_sub_u64`, `saturating_sub_u8`, `saturating_sub_usize` |
 | proved | **963 of 963 goals** (100.00%), by `frama-c-saturating` in `4`, from `core/primitives/saturating.h` with the memory model Typed |
 | left | none |
-| at other machine models | measured since VERIFY-433, and not held yet |
+| at other machine models | at 11 others in `11` and at MSP430X's, of 16 bits, in `10`: no goal is left that x86-64 proves |
 | conditions covered | 190 of 190 |
 | checked by CBMC | 26 functions |
+| and by CPAchecker | claims of 25, sums of 28 |
 | in Eva's programs | `saturating` |
 | smoke tests that fail | none |
 
@@ -1523,6 +1528,7 @@ it does not read.
 | at other machine models | at Cortex-M4 in `10` and at MSP430X's, of 16 bits, in `10`: no goal is left that x86-64 proves |
 | conditions covered | 32 of 32; `callsite_cover` |
 | checked by CBMC | 6 functions |
+| and by CPAchecker | claims of 6 |
 | in Eva's programs | `option` |
 | smoke tests that fail | 1 |
 
@@ -1558,6 +1564,7 @@ says, once, and with the values there are.
 | at other machine models | at Cortex-M4 in `10` and at MSP430X's, of 16 bits, in `10`: no goal is left that x86-64 proves |
 | conditions covered | 28 of 28; `callsite_cover` |
 | checked by CBMC | 5 functions |
+| and by CPAchecker | claims of 5 |
 | in Eva's programs | `result` |
 | smoke tests that fail | none |
 
@@ -1588,6 +1595,7 @@ for it reads each where `is_ok` says so.
 | at other machine models | at Cortex-M4 in `10` and at MSP430X's, of 16 bits, in `10`: no goal is left that x86-64 proves |
 | conditions covered | 36 of 38; `typed_cover` |
 | checked by CBMC | 3 functions |
+| and by CPAchecker | sums 3 |
 | in Eva's programs | `borrow` |
 | smoke tests that fail | 10 |
 
@@ -1655,6 +1663,7 @@ succeeds (VERIFY-017).
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 160 of 162; `callsite_cover` |
 | checked by CBMC | 7 functions |
+| and by CPAchecker | sums 1 |
 | in Eva's programs | `vec` |
 | smoke tests that fail | 21 |
 
@@ -1722,6 +1731,7 @@ length hold after a refusal.
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 26 of 26 |
 | checked by CBMC | its function |
+| and by CPAchecker | sums 1 |
 | in Eva's programs | `vec_fmt` |
 | smoke tests that fail | 16 |
 
@@ -1800,6 +1810,7 @@ popped first, and a refused call changes nothing.
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 144 of 144; `callsite_cover` |
 | checked by CBMC | 18 functions |
+| and by CPAchecker | sums 18 |
 | in Eva's programs | `bitset` |
 | smoke tests that fail | 17 |
 
@@ -1845,6 +1856,7 @@ and `find_last` with their `_option` forms, on sets of up to 192 bits.
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 43 of 46; `callsite_cover` |
 | checked by CBMC | 5 functions |
+| and by CPAchecker | claims of 4, sums of 5 |
 | in Eva's programs | `array` |
 | smoke tests that fail | 18 |
 
@@ -1934,6 +1946,7 @@ contract, and the values one after the other are not stated as a whole.
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 77 of 78; `typed_cover` |
 | checked by CBMC | 16 functions |
+| and by CPAchecker | claims of 1, sums of 7 |
 | in Eva's programs | `priority_queue` |
 | smoke tests that fail | 14 |
 
@@ -1985,6 +1998,7 @@ functions at `int` on up to four.
 | at other machine models | at Cortex-M4 in `10` and at MSP430X's, of 16 bits, in `10`: 1 left that x86-64 proves, `hm_home_ensures_home` |
 | conditions covered | 75 of 76; `callsite_cover` |
 | checked by CBMC | 14 functions |
+| and by CPAchecker | claims of 1 |
 | in Eva's programs | `hashmap` |
 | smoke tests that fail | 10 |
 

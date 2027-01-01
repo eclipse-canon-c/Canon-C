@@ -1,5 +1,6 @@
 # The family unique of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
-# VERIFY-433 predicts what x86-64 has, and measures it.
-measured VERIFY-433
-proved 106 / 107
+# VERIFY-433's push measured it, 105 / 107, where x86-64's 106 / 107 was
+# predicted: held since VERIFY-437.
+proved 105 / 107
+typed_cast_algo_unique_assert_moved_part1
 typed_cast_algo_unique_assert_rte_function_pointer

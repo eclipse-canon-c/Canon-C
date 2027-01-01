@@ -53,7 +53,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | Qualcomm Hexagon | Linux, musl, under the toolchain's `qemu-hexagon` (since VERIFY-293) | Qualcomm's Clang 23.1.6 | run, enforced since VERIFY-296: the 63 tests at the four legs; VERIFY-293's to VERIFY-295's runs reported only | — |
 | s390x, big-endian | Linux | GCC | run, all pass | — |
 | RISC-V 32 and 64, bare metal | RV32IMAC and RV64IMAC (run since VERIFY-211) | GCC, picolibc; Gaisler's NCC 1.0.11 for NOEL-V too, GCC 10.2.0 and newlib (since VERIFY-277) | run, exceptions pinned | `core/` |
-| MSP430X, 16-bit `int` | bare metal | TI's GCC, newlib | run where a 16-bit `size_t` allows (below Tier 1), every one that builds passes (`saturating_test` at the large model since VERIFY-314, at every build type) | the twelve units below Tier 1 (since VERIFY-197) |
+| MSP430X, 16-bit `int` | bare metal | TI's GCC, newlib | run where a 16-bit `size_t` allows (below Tier 1), every one that builds passes (`saturating_test` at the large model since VERIFY-314, at every build type) | the thirteen units below Tier 1 (since VERIFY-197; `saturating.h` since VERIFY-437) |
 | Renesas RH850 | bare metal, with and without its FPU | GCC 13.3, newlib | run, exceptions pinned | — |
 | Renesas RX | bare metal, with its FPU, without it, big-endian data | GCC 13.3, newlib | run, exceptions pinned | — |
 | AVR | bare metal, 16-bit `size_t`: ATmega328P; ATmega1284P (run since VERIFY-213) | avr-gcc 7; Ubuntu 26.04's avr-gcc 14 at `-mdouble=64`, avr-libc | build (Tier 0); run where a 16-bit `size_t` allows (below Tier 1), exceptions pinned | — |
@@ -105,7 +105,7 @@ why, is in the job's pins file or matrix, and in its record.
 |-------|-----|-------|
 | Proofs | Frama-C/WP with three provers (Alt-Ergo, Z3, CVC5), and Coq for the goals of `bits.h` they leave: 28 units of `core/`, `semantics/` and `data/`, over 99% of the goals proved automatically, each one left named and argued; `algo/`'s nine modules; and of `util/`'s 98 functions, 81 have a contract, proved but for a few goals, each argued | `verification.md`, header by header |
 | Bounded model checking | CBMC, on 545 functions, each against what it is said to do and not its contract, bit by bit, for every input that its harness gives: every number, and of memory a few bytes or elements. Every function of `core/` (but one that only Visual C++ builds), of `algo/`, of `util/`, of the hash map and of the containers that grow in the heap, and each other one in which WP leaves a goal. A few products of 64 bits no solver decides in minutes: WP and the tests hold them | `verification.md`, `tools/cbmc/` |
-| Model checking by a second tool | CPAchecker 4.3, by other methods than CBMC's, on CBMC's harnesses: of the 465 runs that CBMC verifies on twelve headers of `core/`, 308 held true again and 395 free of signed overflow, the others left out or set aside, each with why; `algo/`'s 40 functions and most of `util/`'s free of signed overflow | `verification.md`, "CBMC and CPAchecker, side by side"; `tools/cpachecker/` |
+| Model checking by a second tool | CPAchecker 4.3, by other methods than CBMC's, on CBMC's harnesses: of the 491 runs that CBMC verifies on thirteen headers of `core/`, 333 held true again and 423 free of signed overflow, the others left out or set aside, each with why; `algo/`'s 40 functions and most of `util/`'s free of signed overflow | `verification.md`, "CBMC and CPAchecker, side by side"; `tools/cpachecker/` |
 | No run-time error, by abstract interpretation | Frama-C's Eva, 30 programs, at x86-64 and nine other machine models | `verification.md`, `using-eva.md` |
 | Rules across functions | Frama-C's Aorai (the order of calls) and MetAcsl (who may call what) | `verification.md` |
 | Coverage | MC/DC of the proved paths, GCC 14; each file held to its pin since VERIFY-384 | `traceability.md`, which has a row for each header: its tests, coverage and proofs |
@@ -153,7 +153,8 @@ or a test that starts passing, is seen at once.
 - **Proofs beyond `core/`** at the other models: `semantics/` and `data/` are
   proved at x86-64 and Cortex-M4 (on their pins there since VERIFY-212), and
   the units below Tier 1 at MSP430X's 16-bit model (since VERIFY-197), not at
-  the other ten; `algo/` at x86-64 alone.
+  the other ten; `algo/`, `util/` and the functions that macros make at x86-64
+  and Cortex-M4 (since VERIFY-437).
 - **PowerPC e200's machine model**, for the proofs at its type sizes: planned,
   in `architectures.md`.
 - **Commercial compilers** (TriCore's, Wind River's Diab, S12's, SHARC+'s):

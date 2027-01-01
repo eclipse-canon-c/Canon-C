@@ -1,6 +1,5 @@
 # The family slice of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
-# VERIFY-433 predicts what x86-64 has, and measures it.
-measured VERIFY-433
+# What x86-64 has, as VERIFY-433's push measured it: held since VERIFY-437.
 proved 730 / 738
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2

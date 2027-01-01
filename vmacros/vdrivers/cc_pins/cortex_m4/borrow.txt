@@ -1,6 +1,5 @@
 # The family borrow of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
-# VERIFY-433 predicts what x86-64 has, and measures it.
-measured VERIFY-433
+# What x86-64 has, as VERIFY-433's push measured it: held since VERIFY-437.
 # VERIFY-435 predicts 5 goals more, 12 left as before (1953 / 1965).
 proved 1958 / 1970
 typed_cast_borrowed_bytes_eq_call_memcmp_requires_danglingness_s1

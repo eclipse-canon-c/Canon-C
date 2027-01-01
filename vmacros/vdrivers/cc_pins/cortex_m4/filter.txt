@@ -1,6 +1,7 @@
 # The family filter of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
-# VERIFY-433 predicts what x86-64 has, and measures it.
-measured VERIFY-433
-proved 144 / 146
+# VERIFY-433's push measured it, 143 / 146, where x86-64's 144 / 146 was
+# predicted: held since VERIFY-437.
+proved 143 / 146
+typed_cast_algo_filter_assert_moved_part1
 typed_cast_algo_filter_assert_rte_function_pointer
 typed_cast_algo_filter_slice_int_assert_rte_function_pointer

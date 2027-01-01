@@ -66,7 +66,11 @@ is CPAchecker's entry function in turn:
                           and data/'s where CBMC checks a function that WP
                           leaves a goal, on CBMC's paths, bitset.c on
                           bits.h's own code for GCC's builtins, measured
-                          (VERIFY-434). Not taken: hashmap_typed.c and
+                          (VERIFY-434); held, the claims of six of them,
+                          five harnesses of saturating.c left out and one of
+                          array.c set aside, and the overflow check of all but
+                          vec.c, which CPAchecker could not read
+                          (VERIFY-437). Not taken: hashmap_typed.c and
                           pq_order.c, whose hash and order are any function,
                           which SV-COMP has no word for; nor dynvec.c,
                           smallvec.c and dynstring.c, most of whose claims
@@ -187,15 +191,14 @@ author's choice). A unit ANALYZED_HELD names is held there as the
 default configuration's are, each harness TRUE and the control FALSE at
 its claim, but the harnesses UNDECIDED_UNDER names, not run, and those
 SET_ASIDE_UNDER names, each held FALSE at its claim (VERIFY-247, the
-author's choice). "--analysis kinduction" is --kInduction, told of memcpy
-as the other is: it unwinds a program as deep as its loops turn, which is
-a proof where they end (VERIFY-434). "--limit SECONDS" gives each run of a
+author's choice). K-induction was asked once, and decided little more than
+the default (VERIFY-434, VERIFY-437). "--limit SECONDS" gives each run of a
 measurement that much CPU time, not SV-COMP's 900 s.
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/slice.c --tool DIR --analysis predicate
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/region.c --tool DIR --path default --budget 180
-    python3 tools/cpachecker/cpachecker.py run tools/cbmc/algo.c --tool DIR --analysis kinduction --limit 300
+    python3 tools/cpachecker/cpachecker.py run tools/cbmc/bitset.c --tool DIR --analysis predicate --limit 300
     python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/bits.c --tool DIR
     python3 tools/cpachecker/cpachecker.py check
 
@@ -306,17 +309,21 @@ UNITS = {
         'measured': 'VERIFY-375',
     },
     # saturating.h's thirty, and above core/ the functions that WP leaves a goal
-    # of its own (VERIFY-434).
-    'tools/cbmc/saturating.c': {'header': 'core/primitives/saturating.h', 'paths': {'portable': []},
-                                'measured': 'VERIFY-434'},
-    **{f'tools/cbmc/{u}.c': {'header': h, 'title': u, 'paths': {'default': []}, 'measured': 'VERIFY-434'}
+    # of its own: measured by VERIFY-434, held since VERIFY-437 but for those of
+    # whose claims the default configuration says nothing, or finds a false one
+    # true (OVERFLOW_HELD has their other check).
+    'tools/cbmc/saturating.c': {'header': 'core/primitives/saturating.h', 'paths': {'portable': []}},
+    **{f'tools/cbmc/{u}.c': {'header': h, 'title': u, 'paths': {'default': []}}
        for u, h in (('option', 'semantics/option/option.h'), ('result', 'semantics/result/result.h'),
-                    ('borrow', 'semantics/borrow.h'), ('vec_slice', 'data/vec/vec.h'),
-                    ('vec_fmt', 'data/vec/vec_fmt.h'), ('hashmap', 'data/hashmap/hashmap_impl.h'),
-                    ('priority_queue', 'data/priority_queue.h'), ('pq_typed', 'data/priority_queue.h'))},
-    **{f'tools/cbmc/{u}.c': {'header': h, 'title': u, 'measured': 'VERIFY-434',
-                             'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']}}
-       for u, h in (('array', 'data/array.h'), ('vec', 'data/vec/vec.h'))},
+                    ('hashmap', 'data/hashmap/hashmap_impl.h'),
+                    ('priority_queue', 'data/priority_queue.h'))},
+    'tools/cbmc/array.c': {'header': 'data/array.h', 'title': 'array',
+                           'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']}},
+    **{f'tools/cbmc/{u}.c': {'header': h, 'title': u, 'paths': {'default': []}, 'measured': 'VERIFY-434'}
+       for u, h in (('borrow', 'semantics/borrow.h'), ('vec_slice', 'data/vec/vec.h'),
+                    ('vec_fmt', 'data/vec/vec_fmt.h'), ('pq_typed', 'data/priority_queue.h'))},
+    'tools/cbmc/vec.c': {'header': 'data/vec/vec.h', 'title': 'vec', 'measured': 'VERIFY-434',
+                         'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']}},
     # On bits.h's own code: of what GCC's builtins give CPAchecker is wrong (SET_ASIDE).
     'tools/cbmc/bitset.c': {'header': 'data/bitset.h', 'title': 'bitset', 'measured': 'VERIFY-434',
                             'paths': {'default': ['-DCANON_BITS_FORCE_FALLBACK'],
@@ -386,6 +393,10 @@ UNDECIDED = {
     ('tools/cbmc/arena.c', 'debug_plain', 'harness_arena_alloc_zero'): 'VERIFY-243',
     ('tools/cbmc/arena.c', 'debug_plain', 'harness_arena_alloc_aligned_zero'): 'VERIFY-243',
     ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_get_const'): 'VERIFY-243',
+    # Two products of 64 bits: UNKNOWN at 300 s in both checks, and CBMC does
+    # not decide them either. WP proves them.
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_i64'): 'VERIFY-437',
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_isize'): 'VERIFY-437',
 }
 # The harnesses the claims check does not run, each with the record that
 # measured it UNKNOWN there, and TRUE under the signed-overflow analysis,
@@ -402,8 +413,12 @@ UNDECIDED = {
 # and harness_region_register on no_parent (VERIFY-386). Of random.c, a number
 # drawn from a range, and of stopwatch.c, a time in microseconds or milliseconds:
 # UNKNOWN at 900 s, or not begun when the unit's time was spent on the one before
-# (VERIFY-394, VERIFY-398). CBMC verifies them.
+# (VERIFY-394, VERIFY-398). CBMC verifies them. Of saturating.c, three products,
+# UNKNOWN at 300 s, of which CBMC verifies the one of 16 bits and WP proves all.
 CLAIMS_UNDECIDED = {
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_u64'): 'VERIFY-437',
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_usize'): 'VERIFY-437',
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_i16'): 'VERIFY-437',
     ('tools/cbmc/random.c', 'default', 'harness_random_i32_range'): 'VERIFY-398',
     ('tools/cbmc/random.c', 'default', 'harness_random_f32_range'): 'VERIFY-398',
     ('tools/cbmc/random.c', 'default', 'harness_random_f64_range'): 'VERIFY-398',
@@ -482,21 +497,23 @@ CLAIMS_UNDECIDED = {
 # told, as its own error on memory.c says (VERIFY-245, the author's
 # choice). Measured, every harness but those of CBMC's own primitives,
 # under SV-COMP's 900 s.
-# K-induction first unwinds a program as far as its loops turn, as CBMC does,
-# and needs no more where they end, as every loop here does; it is told of
-# memcpy too. It is asked where the default decides nothing, algo/ and seven
-# of util/'s, and where that is not known, semantics/ and data/; algo/'s two
-# are asked of the predicate analysis as well (VERIFY-434).
+# K-induction unwinds a program as far as its loops turn, as CBMC does.
+# VERIFY-434 measured it on algo/, on seven of util/'s units and on those of
+# semantics/ and data/. Where it refuted the unit's control it decided what
+# the default had, and two claims of str.h more; it called five claims of
+# util/ false that CBMC verifies; and it found the controls of option.c,
+# result.c, borrow.c and intern.c true, so that its TRUE says nothing there.
+# Of algo/'s forty claims it decided none, and the predicate analysis,
+# measured there too, none either. Neither is asked there again. The predicate
+# analysis is asked of six units of semantics/ and data/, where the default
+# gave no answer that counts (VERIFY-437).
 MEMCPY = ('--option', 'cpa.predicate.enableMemoryAssignmentFunctions=true')
-ANALYSES = {'predicate': ('--predicateAnalysis', *MEMCPY), 'kinduction': ('--kInduction', *MEMCPY)}
+ANALYSES = {'predicate': ('--predicateAnalysis', *MEMCPY)}
 ANALYZED = {
     ('tools/cbmc/slice.c', 'predicate'): 'VERIFY-244',
     ('tools/cbmc/memory.c', 'predicate'): 'VERIFY-244',
-    **{(f'tools/cbmc/{u}.c', 'predicate'): 'VERIFY-434' for u in ('algo', 'algo_typed')},
-    **{(f'tools/cbmc/{u}.c', 'kinduction'): 'VERIFY-434'
-       for u in ('algo', 'algo_typed', 'crc', 'file', 'intern', 'str', 'str_join', 'str_split', 'str_view',
-                 'option', 'result', 'borrow', 'array', 'bitset', 'vec', 'vec_slice', 'vec_fmt', 'hashmap',
-                 'priority_queue', 'pq_typed')},
+    **{(f'tools/cbmc/{u}.c', 'predicate'): 'VERIFY-437'
+       for u in ('borrow', 'bitset', 'vec', 'vec_slice', 'vec_fmt', 'pq_typed')},
 }
 # The paths a unit measures whose signed-overflow check is held all the
 # same, each harness TRUE and the control FALSE at its line: (unit, path)
@@ -518,6 +535,10 @@ OVERFLOW_HELD = {
     # util/'s, measured TRUE by VERIFY-391's push but where OVERFLOW_UNDECIDED says.
     **{(f'tools/cbmc/{u}.c', 'default'): 'VERIFY-394'
        for u in ('crc', 'file', 'intern', 'str', 'str_join', 'str_split', 'str_view')},
+    # semantics/'s and data/'s, measured TRUE (VERIFY-434).
+    **{(f'tools/cbmc/{u}.c', 'default'): 'VERIFY-437'
+       for u in ('borrow', 'bitset', 'vec_slice', 'vec_fmt', 'pq_typed')},
+    ('tools/cbmc/bitset.c', 'no_require'): 'VERIFY-437',
 }
 # The units held under an analysis ANALYZED names, each with the record
 # that holds it: (unit, analysis) -> record. Each harness run there must
@@ -598,8 +619,11 @@ ONLY_PATH = None
 # reach __builtin_clzll, __builtin_ctzll or __builtin_bswap16 to
 # __builtin_bswap64, each FALSE at its claim of what the builtin returns,
 # which CBMC verifies there (VERIFY-214, VERIFY-235; VERIFY-236, the
-# author's choice).
+# author's choice). array.c's equal, on both paths: the function asks
+# memcmp, whose answer is any number to CPAchecker (VERIFY-437).
 SET_ASIDE = {
+    ('tools/cbmc/array.c', 'default', 'harness_array_int_8_equal'): 'VERIFY-437',
+    ('tools/cbmc/array.c', 'no_require', 'harness_array_int_8_equal'): 'VERIFY-437',
     ('tools/cbmc/bits.c', 'builtins', 'harness_bits_clz'): 'VERIFY-235',
     ('tools/cbmc/bits.c', 'builtins', 'harness_bits_ctz'): 'VERIFY-235',
     ('tools/cbmc/bits.c', 'builtins', 'harness_bits_ffs'): 'VERIFY-235',

@@ -13,7 +13,7 @@ name: "11 · Proofs: machine models"
 #   - since VERIFY-366, enforced since VERIFY-368, two of
 #     tools/machdeps/more/: SPARC LEON3 (big-endian, char signed) and TriCore
 #     (long long and double aligned at 4).
-# Since VERIFY-433 saturating.h too, measured first.
+# Since VERIFY-433 saturating.h too, held since VERIFY-437.
 # Each job runs its unit's x86_64 proof command from proofs-core.yml with the
 # model added, reports the proved line and the unproved goals by name, and
 # fails unless both are its pins: tools/machdeps/pins/<unit>.<class>.txt, one

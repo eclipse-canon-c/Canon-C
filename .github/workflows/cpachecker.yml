@@ -104,10 +104,11 @@ name: "19 · CPAchecker"
 # measured again, and held since VERIFY-398 but for five; the other claims, which
 # CPAchecker does not decide, no longer run, nor log.c, whose list of arguments
 # it does not read. One job.
-# VERIFY-434: cpachecker-more, seven legs that measure: saturating.h; the
-# functions of semantics/ and data/ that CBMC checks; and those, algo/ and seven
-# of util/'s headers by k-induction, which unwinds loops as CBMC does, for of
-# algo/'s and util/'s claims the default decides few. Each run has 300 s of CPU.
+# VERIFY-434: cpachecker-more: saturating.h, and the functions of semantics/ and
+# data/ that CBMC checks, held since VERIFY-437; and, measured, six units of
+# semantics/ and data/ by predicate analysis, each run with 300 s of CPU. What
+# VERIFY-434 measured of k-induction, and of algo/ by predicate analysis, is not
+# asked again (VERIFY-437).
 # Runs when tools/cpachecker/, the harnesses it takes, the headers they
 # check, the headers those include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -812,7 +813,7 @@ jobs:
           retention-days: 90
 
   cpachecker-more:
-    name: "cpachecker: ${{ matrix.what }}, measured (VERIFY-434)"
+    name: "cpachecker: ${{ matrix.what }} (${{ matrix.says }})"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -821,17 +822,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # What a leg asks of each of its units: the signed-overflow analysis
-        # and the default configuration's claims check ("default"), or the
-        # claims check under an analysis of cpachecker.py's ANALYSES.
+        # What a leg asks of its units: which of them by the signed-overflow
+        # analysis, which by the check of the claims, and that under which
+        # configuration. "held": a verdict other than cpachecker.py's tables
+        # say fails the leg.
         include:
-          - { leg: saturating, what: "saturating.h", units: "tools/cbmc/saturating.c", ask: default, budget: 90 }
-          - { leg: semantics, what: "semantics/", units: "tools/cbmc/option.c tools/cbmc/result.c tools/cbmc/borrow.c", ask: default, budget: 30 }
-          - { leg: data, what: "data/", units: "tools/cbmc/array.c tools/cbmc/bitset.c tools/cbmc/vec.c tools/cbmc/vec_slice.c tools/cbmc/vec_fmt.c tools/cbmc/hashmap.c tools/cbmc/priority_queue.c tools/cbmc/pq_typed.c", ask: default, budget: 25 }
-          - { leg: above-kinduction, what: "semantics/ and data/ by k-induction", units: "tools/cbmc/option.c tools/cbmc/result.c tools/cbmc/borrow.c tools/cbmc/array.c tools/cbmc/bitset.c tools/cbmc/vec.c tools/cbmc/vec_slice.c tools/cbmc/vec_fmt.c tools/cbmc/hashmap.c tools/cbmc/priority_queue.c tools/cbmc/pq_typed.c", ask: kinduction, budget: 20 }
-          - { leg: algo-kinduction, what: "algo/ by k-induction", units: "tools/cbmc/algo.c tools/cbmc/algo_typed.c", ask: kinduction, budget: 90 }
-          - { leg: algo-predicate, what: "algo/ by predicate analysis", units: "tools/cbmc/algo.c tools/cbmc/algo_typed.c", ask: predicate, budget: 90 }
-          - { leg: util-kinduction, what: "util/ by k-induction", units: "tools/cbmc/crc.c tools/cbmc/file.c tools/cbmc/intern.c tools/cbmc/str.c tools/cbmc/str_join.c tools/cbmc/str_split.c tools/cbmc/str_view.c", ask: kinduction, budget: 30 }
+          - { leg: saturating, what: "saturating.h", says: "VERIFY-437, enforced", held: true, overflow: "tools/cbmc/saturating.c", claims: "tools/cbmc/saturating.c", how: "", budget: 60 }
+          - { leg: above, what: "semantics/ and data/", says: "VERIFY-437, enforced", held: true, overflow: "tools/cbmc/option.c tools/cbmc/result.c tools/cbmc/borrow.c tools/cbmc/array.c tools/cbmc/bitset.c tools/cbmc/vec_slice.c tools/cbmc/vec_fmt.c tools/cbmc/hashmap.c tools/cbmc/priority_queue.c tools/cbmc/pq_typed.c", claims: "tools/cbmc/option.c tools/cbmc/result.c tools/cbmc/array.c tools/cbmc/hashmap.c tools/cbmc/priority_queue.c", how: "", budget: 30 }
+          - { leg: above-predicate, what: "semantics/ and data/ by predicate analysis", says: "measured, VERIFY-437", held: false, overflow: "tools/cbmc/vec.c", claims: "tools/cbmc/borrow.c tools/cbmc/bitset.c tools/cbmc/vec.c tools/cbmc/vec_slice.c tools/cbmc/vec_fmt.c tools/cbmc/pq_typed.c", how: "--analysis predicate --limit 300", budget: 30 }
     env:
       # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
       # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
@@ -853,24 +851,27 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "Signed overflow, measured"
-        # Nothing is held: the next record holds what this one finds.
-        if: matrix.ask == 'default'
+      - name: "Signed overflow"
+        # Each unit runs, whatever the one before gave.
+        if: matrix.overflow != ''
         timeout-minutes: 100
-        continue-on-error: true
+        continue-on-error: ${{ !matrix.held }}
         run: |
-          for u in ${{ matrix.units }}; do
-            python3 tools/cpachecker/cpachecker.py overflow "$u" --tool "$RUNNER_TEMP/cpachecker" --limit 300 --budget 20 || echo "$u: stopped"
+          bad=0
+          for u in ${{ matrix.overflow }}; do
+            python3 tools/cpachecker/cpachecker.py overflow "$u" --tool "$RUNNER_TEMP/cpachecker" --budget 20 || { echo "$u: not as the tables say"; bad=1; }
           done
-      - name: "The claims, measured"
+          exit "$bad"
+      - name: "The claims"
+        if: always() && matrix.claims != ''
         timeout-minutes: 220
-        continue-on-error: true
+        continue-on-error: ${{ !matrix.held }}
         run: |
-          how=()
-          [ "${{ matrix.ask }}" = default ] || how=(--analysis "${{ matrix.ask }}")
-          for u in ${{ matrix.units }}; do
-            python3 tools/cpachecker/cpachecker.py run "$u" --tool "$RUNNER_TEMP/cpachecker" "${how[@]}" --limit 300 --budget ${{ matrix.budget }} || echo "$u: stopped"
+          bad=0
+          for u in ${{ matrix.claims }}; do
+            python3 tools/cpachecker/cpachecker.py run "$u" --tool "$RUNNER_TEMP/cpachecker" ${{ matrix.how }} --budget ${{ matrix.budget }} || { echo "$u: not as the tables say"; bad=1; }
           done
+          exit "$bad"
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6

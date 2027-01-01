@@ -49,10 +49,10 @@
  * argument, by behaviors that are complete and disjoint: in_range, where
  * the exact result fits and is returned; saturated (unsigned), or
  * saturated_max and saturated_min (signed), where it does not. All are
- * pure (assigns \nothing). Each function has a CBMC harness checking it
- * against the exact result for every input (tools/cbmc/saturating.c,
- * VERIFY-311). WP's proof of the contracts was measured first, report-only,
- * by 9 · Probes (VERIFY-311).
+ * pure (assigns \nothing). WP proves every goal, at x86-64 and at twelve
+ * other machine models. CBMC checks each function against the exact result
+ * for every input, but the four products of 64 bits, which it does not
+ * decide (tools/cbmc/saturating.c; docs/verification.md).
  *
  * How each is computed:
  * ────────────────────────────────────────────────────────────────────────────

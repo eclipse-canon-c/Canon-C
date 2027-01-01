@@ -97,8 +97,8 @@ TriCore are a class of their own, ilp32s, ILP32 with a signed `char`
 at x86-64 and at LLP64, where `char` is signed too. The proofs at
 the MSP430 model are `machdeps.yml`'s job `wp-msp430`, enforced on the pins
 of the 16-bit class, `pins/<unit>.ip16.txt`: for each unit below Tier 1,
-`core/`'s six and six of `semantics/` and `data/`, what VERIFY-192, 194 and
-195's runs gave alike. The proofs at Cortex-M4 of the sixteen units of
+`core/`'s seven and six of `semantics/` and `data/`, what VERIFY-192, 194 and
+195's runs gave alike, and of `saturating.h` what VERIFY-433's did. The proofs at Cortex-M4 of the sixteen units of
 `semantics/` and `data/` are its job `wp-cortex-m4`, enforced since
 VERIFY-212 on the pins of the Cortex-M4 class, `pins/<unit>.cortex_m4.txt`:
 what `10` #18 and #19 gave alike. The families of `7 · Proofs: -CC`, `algo/`'s and
@@ -106,7 +106,7 @@ what `10` #18 and #19 gave alike. The families of `7 · Proofs: -CC`, `algo/`'s 
 `cortex-m4`, which takes its rows from the matrix there (`families.py`), on
 `vmacros/vdrivers/cc_pins/cortex_m4/<family>.txt`; and `saturating.h` at each
 class but the Cortex-M4's own by the two jobs above and `11`: both since
-VERIFY-433, measured first. `gate.py` asks of a job's output what each
+VERIFY-433, held since VERIFY-437. `gate.py` asks of a job's output what each
 of these jobs asks: that its proved line and its unproved names are the
 pin's (VERIFY-423). A goal that a prover finds only in most of its 120 seconds
 is a `slow` line in the pin file: one run has it and another does not, and

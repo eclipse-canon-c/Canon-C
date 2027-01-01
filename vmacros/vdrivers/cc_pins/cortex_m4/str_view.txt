@@ -1,6 +1,5 @@
 # The family str_view of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
-# VERIFY-433 predicts what x86-64 has, and measures it.
-measured VERIFY-433
+# What x86-64 has, as VERIFY-433's push measured it: held since VERIFY-437.
 proved 241 / 245
 typed_cast_str_compare_call_mem_compare_memcmp_requires_no_dangling_a_part1
 typed_cast_str_compare_call_mem_compare_memcmp_requires_no_dangling_a_part2

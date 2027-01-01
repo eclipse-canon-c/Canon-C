@@ -740,12 +740,17 @@ def allowed():
     """The goals that a machine model leaves and x86-64 proves, each argued."""
     names = {'cortex_m4': 'Cortex-M4 (`10`)', 'ip16': "MSP430X's 16-bit model (`10`)", 'ilp32': 'ILP32 (`11`)',
              'ilp32s': 'ILP32, `char` signed (`11`)', 'lp64': 'LP64 (`11`)', 'llp64': 'LLP64 (`11`)'}
+    check = script('tools/machdeps/check_pins.py')
+    def where(u, c):        # the unit, and the model and its workflow; cc-NAME is a family of 7
+        return (f'`{u[3:]}`', names[c].replace('`10`', '`7`')) if u.startswith('cc-') else (f'`{u}`', names[c])
     def mark(u, c, g):
-        slow = f'slow {g}' in read(f'tools/machdeps/pins/{u}.{c}.txt').split('\n')
+        slow = f'slow {g}' in read(os.path.relpath(check.pin_file(u, c), ROOT)).split('\n')
         return ', in one run and not in the next' if slow else ''
-    return table(('unit', 'at', 'goal', 'argued in'), '|:--|:--|:--|:--|',
-                 [(f'`{u}`', names[c], f"`{re.sub(r'^typed_(cast_)?', '', g)}`{mark(u, c, g)}", r)
-                  for (u, c, g), r in sorted(script('tools/machdeps/check_pins.py').ARGUED.items())])
+    rows = collections.defaultdict(list)
+    for (u, c, g), r in sorted(check.ARGUED.items()):
+        rows[(*where(u, c), r)].append(f"`{re.sub(r'^typed_(cast_)?', '', g)}`{mark(u, c, g)}")
+    return table(('unit or family', 'at', 'goals', 'argued in'), '|:--|:--|:--|:--|',
+                 [(u, at, '; '.join(gs), r) for (u, at, r), gs in rows.items()])
 
 
 def drivers():

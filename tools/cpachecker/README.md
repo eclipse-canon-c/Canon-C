@@ -25,8 +25,8 @@ runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-247).
 | `tools/cbmc/algo.c` | `algo/`'s eight `*_impl.h` | `default` | `cpachecker-algo`, measured (VERIFY-371), its source read since VERIFY-372: 13 of its 21 harnesses UNKNOWN there, an incomplete analysis, and 8 stopped by an exception in its solver's library; the overflow check held, all 21 TRUE (VERIFY-373) |
 | `tools/cbmc/algo_typed.c` | the nineteen functions `algo/`'s macros make, at `int` | `default` | `cpachecker-algo`, the claims measured (VERIFY-375), the overflow check held (VERIFY-377) |
 | `tools/cbmc/crc.c`, `file.c`, `intern.c`, `parse.c`, `random.c`, `stopwatch.c`, `str.c`, `str_join.c`, `str_split.c`, `str_view.c` | `util/`'s headers that have functions, but `log/log.h`, at whose list of arguments CPAchecker stops with an exception of its own | `default` | `cpachecker-util`: the overflow check held, but for eight harnesses it leaves UNKNOWN or stops at, and `parse.c`'s claims held (VERIFY-394); `random.c`'s and `stopwatch.c`'s claims held but for five that reach 900 s or the unit's budget, since a harness's generator and its copy have a declaration each, which it read as if the copy came first (VERIFY-398); the others' claims it leaves UNKNOWN, nearly all, and they are not run (VERIFY-391) |
-| `tools/cbmc/saturating.c` | `core/primitives/saturating.h`, thirty functions | `portable`: its one path | `cpachecker-more`, measured (VERIFY-434) |
-| `tools/cbmc/option.c`, `result.c`, `borrow.c`; `array.c`, `bitset.c`, `vec.c`, `vec_slice.c`, `vec_fmt.c`, `hashmap.c`, `priority_queue.c`, `pq_typed.c` | the functions of `semantics/` and `data/` that CBMC checks beside WP | CBMC's; `bitset.c` on `bits.h`'s own code, for of what GCC's builtins give CPAchecker is wrong (VERIFY-235) | `cpachecker-more`, measured (VERIFY-434), by k-induction too |
+| `tools/cbmc/saturating.c` | `core/primitives/saturating.h`, thirty functions | `portable`: its one path | `cpachecker-more`, measured (VERIFY-434), held but for five products, of which it checks three for overflow alone (VERIFY-437) |
+| `tools/cbmc/option.c`, `result.c`, `borrow.c`; `array.c`, `bitset.c`, `vec.c`, `vec_slice.c`, `vec_fmt.c`, `hashmap.c`, `priority_queue.c`, `pq_typed.c` | the functions of `semantics/` and `data/` that CBMC checks beside WP | CBMC's; `bitset.c` on `bits.h`'s own code, for of what GCC's builtins give CPAchecker is wrong (VERIFY-235) | `cpachecker-more`, measured (VERIFY-434); held since VERIFY-437: the claims of `option.c`, `result.c`, `array.c`, `hashmap.c` and `priority_queue.c`, `array.c`'s equal set aside, and the overflow check of these and the others but `vec.c`, which CPAchecker could not read then; those others' claims, and `vec.c`'s, measured under predicate analysis |
 
 A path runs the harnesses and the control its preprocessed source
 defines, and the notice names those it leaves out (VERIFY-240). An entry
@@ -86,15 +86,22 @@ the claim: `slice.c`'s `harness_slice_elem_get` and
 `memory.c`'s `harness_mem_copy`, `harness_mem_move`, `harness_mem_swap`,
 `harness_mem_swap_buf` and `harness_mem_move_bytes`.
 
-**K-induction.** Of `algo/`'s claims the default decides none, and of
-`util/`'s few. `--analysis kinduction` is CPAchecker's `--kInduction`: it
-unwinds a program step by step, as CBMC does, and where its loops end, as
-every loop of a harness does, no further induction is needed. It is told
-of `memcpy` as the predicate analysis is. `cpachecker-more` measures it on
-`algo/`, on seven of `util/`'s units, and on those of `semantics/` and
-`data/`; and the predicate analysis on `algo/`. Each run has 300 s of CPU
-there, `--limit 300`, for what needs more would be held by luck
-(VERIFY-434).
+**K-induction** unwinds a program as far as its loops turn, as CBMC does. It
+was measured once, with 300 s of CPU a run, on `algo/`, on seven of `util/`'s
+units and on those of `semantics/` and `data/` (VERIFY-434). Where it refuted
+the unit's control it decided what the default had, and two claims of `str.h`
+more; it called five claims of `util/` false that CBMC verifies; and it found
+four controls true (below). Of `algo/`'s forty claims it decided none, and the
+predicate analysis, measured there too, none either. Neither is asked there
+again (VERIFY-437).
+
+**A control that CPAchecker finds true** says that its TRUE means nothing
+there: a false claim passes too. K-induction found `option.c`'s, `result.c`'s,
+`borrow.c`'s and `intern.c`'s so, and the default `borrow.c`'s, whose objects
+come from `malloc`, as `slice.c`'s do (above). What a control does not refute is
+not held. Of `borrow.c` the predicate analysis is asked, and of `bitset.c`,
+`vec.c`, `vec_slice.c`, `vec_fmt.c` and `pq_typed.c`, of whose claims the default
+decides none (VERIFY-437).
 
 **Not taken**: `hashmap_typed.c` and `pq_order.c`, whose hash and order are
 any function at all, which CBMC has a word for and SV-COMP has none;
@@ -287,7 +294,7 @@ and each record to naming what it measures.
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/compare.c --tool DIR
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/slice.c --tool DIR --analysis predicate
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/region.c --tool DIR --path default --budget 180
-    python3 tools/cpachecker/cpachecker.py run tools/cbmc/algo.c --tool DIR --analysis kinduction --limit 300
+    python3 tools/cpachecker/cpachecker.py run tools/cbmc/bitset.c --tool DIR --analysis predicate --limit 300
     python3 tools/cpachecker/cpachecker.py check
 
 `run` writes each unit's preprocessed source and each harness's output to

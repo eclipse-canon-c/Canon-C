@@ -1,6 +1,5 @@
 # The family lemmas of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
-# VERIFY-433 predicts what x86-64 has, and measures it.
-measured VERIFY-433
+# What x86-64 has, as VERIFY-433's push measured it: held since VERIFY-437.
 proved 79 / 81
 typed_cast_check_lemma_algo_control_answers
 typed_cast_check_lemma_algo_control_counts

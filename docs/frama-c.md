@@ -21,7 +21,7 @@ its own preprocessing flags (`-cpp-extra-args`) at its machine model
 
 | plugin | what it does here | on what | where |
 |--------|-------------------|---------|-------|
-| WP | proves each function's contract, with the memory model Typed or Typed+Cast, and Alt-Ergo, Z3 and CVC5 through Why3 | the 28 proof units at x86_64, and there too the families of `7`: contracts in macros' bodies, `algo/`'s nine modules and nine headers of `util/`; the ten units of `core/` and `compare.h`'s order at eleven more models (nine until VERIFY-368); twelve units below Tier 1 at MSP430X's small model and sixteen at Cortex-M4 | `4` to `7`, `10`, `11`; `13` proves each unit once with each prover alone (VERIFY-065); `12` adds Coq for `bits.h`'s twelve goals the provers leave (VERIFY-061) |
+| WP | proves each function's contract, with the memory model Typed or Typed+Cast, and Alt-Ergo, Z3 and CVC5 through Why3 | the 28 proof units at x86_64 and at Cortex-M4, and there the families of `7`: contracts in macros' bodies, `algo/`'s nine modules and nine headers of `util/`; the ten units of `core/`, `saturating.h` and `compare.h`'s order at ten more models (eight until VERIFY-368); thirteen units below Tier 1 at MSP430X's small model | `4` to `7`, `10`, `11`; `13` proves each unit once with each prover alone (VERIFY-065); `12` adds Coq for `bits.h`'s twelve goals the provers leave (VERIFY-061) |
 | WP's smoke tests | a goal of `\false` where WP's hypotheses may contradict each other (`-wp-smoke-tests`), the failures pinned | the 28 proof units | `16` (VERIFY-088) |
 | RTE | a goal at each operation that can go wrong, through WP's `-wp-rte` | every unit WP proves | as WP |
 | Variadic | translates the calls of variadic functions; turned off for `diag.h`, whose stdio declarations do not bind otherwise (`-variadic-no-translation`) | all Frama-C parses here | every job; off in `diag.h`'s WP jobs and in MetAcsl's |
@@ -65,9 +65,9 @@ MetAcsl's results to the scripts and to code scanning.
   `CANON_ARENA_DEBUG`, `CANON_NO_REGION_PARENT`,
   `CANON_RESULT_ANON_UNION` and `CANON_NO_GNU_EXTENSIONS` are set by no
   proof job, and overridable bounds are proved at their defaults; every
-  unit is proved at x86_64, all but saturating.h's at Cortex-M4 too,
-  `core/`'s ten at ten more models, and twelve units at MSP430X's small
-  model: at no other. `7`'s families are proved at x86_64 alone.
+  unit and each of `7`'s families is proved at x86_64 and at Cortex-M4,
+  `core/`'s ten and `saturating.h`'s at ten more models, and thirteen units
+  at MSP430X's small model: at no other.
 - **641 goals unproved** in the 28 units, and in `7`'s families those that
   `vmacros/vdrivers/cc_pins/` names, each argued in `docs/deviations.md`, the
   goal at a call through a function pointer among them, `\valid_function`,

@@ -1,13 +1,11 @@
 # The family vec_struct of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
-# VERIFY-433 predicts what x86-64 has, and measures it.
-measured VERIFY-433
-# VERIFY-435 predicts 8 goals more, 67 left as before (5089 / 5156).
-proved 5097 / 5164
+# VERIFY-433's push measured it, 5075 / 5156, where x86-64's 5089 / 5156 was
+# predicted: held since VERIFY-437.
+# VERIFY-435 predicts 8 goals more, each proved.
+proved 5083 / 5164
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures
-typed_cast_arena_alloc_aligned_zero_ensures_3_part1
-typed_cast_arena_alloc_zero_ensures_3_part1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2
 typed_cast_mem_align_normal_ensures_2_part3
@@ -55,6 +53,22 @@ typed_cast_vec_Rec_append_array_call_mem_copy_requires_3
 typed_cast_vec_Rec_append_array_ok_assigns_exit_part4
 typed_cast_vec_Rec_append_array_ok_assigns_normal_part14
 typed_cast_vec_Rec_append_array_ok_ensures_4_part5
+typed_cast_vec_Rec_fill_assert_rte_mem_access_4_part1
+typed_cast_vec_Rec_fill_assert_rte_mem_access_4_part2
+typed_cast_vec_Rec_fill_assigns_part3
+typed_cast_vec_Rec_fill_assigns_part4
+typed_cast_vec_Rec_fill_live_assigns_part3
+typed_cast_vec_Rec_fill_live_assigns_part4
+typed_cast_vec_Rec_fill_live_ensures_2_part3
+typed_cast_vec_Rec_fill_live_ensures_2_part4
+typed_cast_vec_Rec_fill_live_ensures_part3
+typed_cast_vec_Rec_fill_live_ensures_part4
+typed_cast_vec_Rec_fill_loop_assigns_part2
+typed_cast_vec_Rec_fill_loop_assigns_part3
+typed_cast_vec_Rec_fill_loop_assigns_part4
+typed_cast_vec_Rec_fill_loop_assigns_part5
+typed_cast_vec_Rec_fill_loop_invariant_2_preserved_part1
+typed_cast_vec_Rec_fill_loop_invariant_2_preserved_part2
 typed_cast_vec_Rec_free_call_mem_free_requires
 typed_cast_vec_Rec_insert_assigns_exit_part2
 typed_cast_vec_Rec_insert_assigns_normal_part10
