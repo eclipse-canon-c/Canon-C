@@ -78,15 +78,15 @@ then-active suppression set.
 ### 3. A large share of the reduction is classification, not change
 
 The current suppression set is 12 project-wide command-line rules
-(`MISRA-DEV-001..010`) plus **207 inline per-site suppressions** (153 at
-the campaign's close; counted 2026-12-29 for VERIFY-385, every
+(`MISRA-DEV-001..010`) plus **208 inline per-site suppressions** (153 at
+the campaign's close; counted 2027-01-02 for VERIFY-445, every
 `cppcheck-suppress misra-c2012-*` comment in the library's headers and
 `integrations/`'s, a count `8 · Records` holds this table to):
 
 | rule | sites | at the close | record | what it is |
 |---|---|---|---|---|
 | 20.7 | 139 | 117 | MISRA-DEV-012 | macro parameter parenthesisation in template machinery |
-| 19.2 | 23 | 13 | MISRA-DEV-014 | unions — the tagged union *is* the Result type |
+| 19.2 | 24 | 13 | MISRA-DEV-014 | unions — the tagged union *is* the Result type |
 | 21.3 | 15 | 9 | MISRA-DEV-015 | `mem_alloc`/`mem_free` wrappers and dynstring's allocation |
 | 21.6 | 6 | 6 | MISRA-DEV-016 | `<stdio.h>` at the two documented entry points |
 | 2.4 | 13 | 0 | MISRA-DEV-017 | `static_require` at C99, a struct with a tag since VERIFY-385 — being declared *is* the assertion |
@@ -251,8 +251,8 @@ now excluded from the coverage *run*, and untouched files stop moving.
 
 ## The remaining 53, and why they are not a to-do list
 
-**Current count: 66**, and 67 as a 32-bit platform (since 2026-12-31; the
-`misra` job's annotations read `real 66` and `real 67`). The steps from the
+**Current count: 67**, and 68 as a 32-bit platform (since 2027-01-01; the
+`misra` job's annotations read `real 67` and `real 68`). The steps from the
 53 described here:
 - 54 (2026-10-02, VERIFY-031): one more 21.2, so the `21.2 x2` block below
   is `x3`.

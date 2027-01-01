@@ -40,7 +40,7 @@ semantics/error.h                                 4         4  -
 util/crc.h                                       30        30  -
 util/file.h                                      42        44  VERIFY-385
 util/log/log.h                                   20        20  -
-util/parse.h                                     64        64  -
+util/parse.h                                     76        76  -
 util/random.h                                    28        28  -
 util/stopwatch.h                                  2         2  -
 util/str/intern.h                                32        32  -

@@ -92,7 +92,7 @@ util/crc.h                         freestanding
 util/file.h                        refused       <stdio.h>     __errno_location fclose ferror fopen fread fwrite remove rename
 util/log/log.h                     refused       <stdio.h>     fflush fputc fputs stderr stdout vfprintf
 util/log/log_macros.h              refused       <stdio.h>     fflush fputc fputs stderr stdout vfprintf
-util/parse.h                       refused       <errno.h>     __errno_location strtod strtoll strtoull
+util/parse.h                       refused       <errno.h>     __errno_location strtod strtof strtoll strtoull
 util/random.h                      freestanding
 util/stopwatch.h                   refused       <time.h>      clock_gettime
 util/str/intern.h                  freestanding

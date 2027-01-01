@@ -36,9 +36,9 @@ under MPL-2.0, all but six files of it.
 - [ ] Every file carries its copyright and licence notice.
 - [x] `algo/` and `util/` have been reviewed function by function against
       what their comments promise (VERIFY-328, VERIFY-339). `algo/`'s
-      contracts are proved since, and those that 81 of `util/`'s 98 functions
+      contracts are proved since, and those that 82 of `util/`'s 99 functions
       have, but for the goals pinned (VERIFY-370 to VERIFY-406); CBMC checks
-      all 98 (VERIFY-389).
+      all 99 (VERIFY-389).
 - [x] "Since v1.3.0" is complete: each change a program has to follow, and
       what to write instead (VERIFY-409). `tools/since/since.py` compares the
       headers with v1.3.0's names on every push, and asks this page for each
@@ -449,3 +449,8 @@ Each with its record, or with its date if it is older than the records.
   `cbytes_take` and `cbytes_skip`: what `bytes_t` has, for the view that is
   only read (VERIFY-400, the author's choice of 2026-12-30). Two such
   views are compared with `mem_equal_bytes` (`core/memory.h`), as before.
+- **`util/parse.h`** has `parse_f32`. An `f32` was read by `parse_f64` and a
+  conversion, which C leaves undefined where the number is too large for an
+  `f32`. A narrower integer is still read by `parse_i64` or `parse_u64`, and
+  compared with its range: the header shows how (VERIFY-445, the author's choice
+  of 2027-01-01).

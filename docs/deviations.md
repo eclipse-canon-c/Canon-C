@@ -9301,6 +9301,10 @@ marks them: the test is the caller's.
 `file_read_all_arena` reads to the end of the file and asks for no size, so it
 calls `ftell` no more, and the finding of 22.8 is gone.
 
+**Note (2027-01-02, VERIFY-445): two sites**, `parse_f64`'s and `parse_f32`'s.
+The second sets `errno` to 0 before `strtof`, and leaves it for its caller, as
+the first does.
+
 ## MISRA-DEV-028: Rule 21.2 — the functions a freestanding build takes from its environment
 
 | ID | Date | Scope | Category |

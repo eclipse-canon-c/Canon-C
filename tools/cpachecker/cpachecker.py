@@ -645,6 +645,7 @@ OVERFLOW_UNDECIDED = {
     ('tools/cbmc/parse.c', 'default', 'harness_parse_i64'): 'VERIFY-394',
     ('tools/cbmc/parse.c', 'default', 'harness_parse_u64'): 'VERIFY-394',
     ('tools/cbmc/parse.c', 'default', 'harness_parse_f64'): 'VERIFY-394',
+    ('tools/cbmc/parse.c', 'default', 'harness_parse_f32'): 'VERIFY-445',
     ('tools/cbmc/str_view.c', 'default', 'harness_str_trim_whitespace'): 'VERIFY-394',
     ('tools/cbmc/file.c', 'default', 'harness_file_error_from_errno_'): 'VERIFY-394',
     ('tools/cbmc/file.c', 'default', 'harness_file_read_all_arena'): 'VERIFY-394',

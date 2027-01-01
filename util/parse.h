@@ -38,7 +38,8 @@
  * ────────────────────────────────────────────────────────────────────────────
  * - Requires C99 or later
  * - Depends on Canon-C core modules (types, contract, ownership, result, error)
- * - Uses standard strto* functions (strtoll, strtoull, strtod) via <stdlib.h>
+ * - Uses standard strto* functions (strtoll, strtoull, strtod, strtof) via
+ *   <stdlib.h>
  * - errno via <errno.h> — thread-local in C11/POSIX environments
  * - No platform-specific features
  * - Works on any architecture
@@ -119,30 +120,46 @@
  *   another: C's octal is not read, "010" being ten and "08" eight
  * - Signs: + and - accepted for signed; unsigned rejects leading -
  *
- * Floating-point parsing (parse_f64):
+ * Floating-point parsing (parse_f64, parse_f32):
  * - Decimal, scientific notation, hex floats (C99)
  * - Special values: inf, -inf, nan
- * - Overflow → ±HUGE_VAL (still Ok), underflow → ±0.0 (still Ok)
+ * - Overflow → ±HUGE_VAL, ±HUGE_VALF of an f32 (still Ok), underflow → ±0.0
+ *   (still Ok)
+ * - An f32 is read by parse_f32, not by parse_f64 and a conversion, which is
+ *   undefined for a number too large for an f32 (C99 6.3.1.5)
+ *
+ * Narrower integers:
+ * ────────────────────────────────────────────────────────────────────────────
+ * parse_i64 and parse_u64 read a number for every integer type. The caller
+ * compares it with the range it wants, the type's own or a narrower one, and
+ * then converts it:
+ * ```c
+ * result_u64_Error r = parse_u64(text, NULL);
+ * if (result_u64_Error_is_ok(r) && result_u64_Error_unwrap(r) <= 65535u) {
+ *     port = (u16)result_u64_Error_unwrap(r);
+ * }
+ * ```
  *
  * Canon-C type aliases used:
  * ────────────────────────────────────────────────────────────────────────────
  * - i64  (int64_t)   — signed 64-bit integer
  * - u64  (uint64_t)  — unsigned 64-bit integer
  * - f64  (double)    — 64-bit floating point
+ * - f32  (float)     — 32-bit floating point
  *
  * These aliases are defined in core/primitives/types.h and are used here
- * instead of int64_t/uint64_t/double to satisfy CANON_RESULT name mangling
+ * instead of int64_t/uint64_t/double/float to satisfy CANON_RESULT name mangling
  * requirements — type names must be valid C identifiers.
  *
  * Side effects:
  * ────────────────────────────────────────────────────────────────────────────
  * - errno is set to 0 before each strto* call. parse_i64 and parse_u64
  *   check it afterward: strtoll and strtoull report overflow only through
- *   errno, and overflow is an error. parse_f64 does not: strtod's overflow
- *   (±HUGE_VAL) and underflow are Ok values, and errno is left as strtod
- *   set it — ERANGE on overflow, and, as the implementation defines, on
- *   underflow (C99 7.20.1.3) — for a caller that needs to tell them from
- *   an input that is itself inf or 0 (VERIFY-068).
+ *   errno, and overflow is an error. parse_f64 and parse_f32 do not:
+ *   strtod's overflow (±HUGE_VAL) and underflow are Ok values, and errno is
+ *   left as strtod set it — ERANGE on overflow, and, as the implementation
+ *   defines, on underflow (C99 7.20.1.3) — for a caller that needs to tell
+ *   them from an input that is itself inf or 0 (VERIFY-068); strtof's alike.
  *   Callers who depend on a prior errno value should save it before calling.
  *
  * NOT suitable for:
@@ -159,8 +176,8 @@
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
- * i64, u64, f64 are Canon-C type aliases from core/primitives/types.h.
- * They are used instead of int64_t/uint64_t/double because CANON_RESULT
+ * i64, u64, f64, f32 are Canon-C type aliases from core/primitives/types.h.
+ * They are used instead of int64_t/uint64_t/double/float because CANON_RESULT
  * uses the type name for name mangling — the names must be valid C identifiers
  * with no spaces or special characters.
  *
@@ -180,6 +197,11 @@ CANON_RESULT(u64, Error)
 #define CANON_RESULT_F64_ERROR_DEFINED
 /* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
 CANON_RESULT(f64, Error)
+#endif
+#ifndef CANON_RESULT_F32_ERROR_DEFINED
+#define CANON_RESULT_F32_ERROR_DEFINED
+/* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
+CANON_RESULT(f32, Error)
 #endif
 
 /*@ // c is one of ASCII's six whitespace characters
@@ -289,6 +311,7 @@ static inline const char* parse_skip_ws(borrowed(const char*) s) {
  * Reads decimal, and hexadecimal after 0x or 0X; not octal, "010" being ten.
  * Does NOT skip leading whitespace — leading whitespace is explicitly
  * rejected. Use parse_skip_ws() first if needed.
+ * For an i32, i16 or i8: "Narrower integers", at the top of this file.
  *
  * @param s       Null-terminated input string (must not be NULL — contract)
  * @param endptr  Optional — set to first unparsed character on return;
@@ -339,6 +362,7 @@ static inline result_i64_Error parse_i64(
  * Reads decimal, and hexadecimal after 0x or 0X; not octal, "010" being ten.
  * Explicitly rejects a leading '-' sign — negative values are never silently
  * wrapped. Does NOT skip leading whitespace.
+ * For a u32, u16, u8 or usize: "Narrower integers", at the top of this file.
  *
  * @param s       Null-terminated input string (must not be NULL — contract)
  * @param endptr  Optional — set to first unparsed character on return;
@@ -434,6 +458,57 @@ static inline result_f64_Error parse_f64(
 
     if (endptr != NULL) { *endptr = eptr; }
     return result_f64_Error_ok(val);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   Single-precision floating-point parsing
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * @brief Parses a single-precision float from the start of a string
+ *
+ * As parse_f64(), by strtof: overflow → ±HUGE_VALF (still Ok), and errno as
+ * there. An f64 that is converted to f32 is undefined where it is too large
+ * (C99 6.3.1.5), and rounded twice: "1.00000005960464477539063" is 1 by that
+ * way, and 1.00000012, which is nearer, where strtof rounds once, as glibc's
+ * does and newlib's and picolibc's do not.
+ * Does NOT skip leading whitespace.
+ *
+ * @param s       Null-terminated input string (must not be NULL — contract)
+ * @param endptr  Optional — set to first unparsed character on return;
+ *                set to s on failure. NULL is valid (remainder not needed).
+ * @return Ok(f32)              on success
+ *         Err(ERR_PARSE_FAILED) on empty input, whitespace, or no valid prefix
+ */
+/*@
+    requires parse_asks(s, (char**)endptr);
+    assigns  errno, *endptr;
+    ensures  refused: s[0] == 0 || parse_white(s[0]) ==> !\result.is_ok && \result.val.err == ERR_PARSE_FAILED;
+    ensures  why: !\result.is_ok ==> \result.val.err == ERR_PARSE_FAILED;
+    ensures  how_far: parse_leaves(s, (char**)endptr, \result.is_ok);
+ */
+static inline result_f32_Error parse_f32(
+    borrowed(const char*) s,
+    const char**          endptr)
+{
+    require_msg(s != NULL, "parse_f32: input string is NULL");
+
+    if (!*s || parse_is_ws_(*s)) {
+        if (endptr != NULL) { *endptr = s; }
+        return result_f32_Error_err(ERR_PARSE_FAILED);
+    }
+
+    char* eptr;
+    errno = 0;  /* reset before strto*: ERANGE afterward is strtof's */
+    f32 val = (f32)strtof(s, &eptr);
+
+    if (eptr == s) {
+        if (endptr != NULL) { *endptr = s; }
+        return result_f32_Error_err(ERR_PARSE_FAILED);
+    }
+
+    if (endptr != NULL) { *endptr = eptr; }
+    return result_f32_Error_ok(val);
 }
 
 #endif /* CANON_UTIL_PARSE_H */

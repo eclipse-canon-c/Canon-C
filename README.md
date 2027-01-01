@@ -237,7 +237,7 @@ two of the hashmap's headers, are formally verified using Frama-C WP with
 ACSL contracts, and CI enforces the proof state on every push to master
 that can change it — any drift in the named residual goals fails the build.
 `algo/`'s are too, the order that its sorts leave among what they state. So are
-those of `util/`, but for 17 of its 98, which allocate, write to a stream or
+those of `util/`, but for 17 of its 99, which allocate, write to a stream or
 take a list of arguments; CBMC checks all of them.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
@@ -1263,7 +1263,7 @@ For what Canon-C intentionally omits, established C libraries exist:
 > | `semantics/diag.h` | `<stdio.h>` | `fprintf`, `snprintf` |
 > | `util/log/log.h`, `util/log/log_macros.h` | `<stdio.h>` | `vfprintf`, `fputs`, `fputc`, `fflush`, `stdout`, `stderr` |
 > | `util/file.h` | `<stdio.h>` | `fopen`, `fclose`, `fread`, `fwrite`, `ferror`, `remove`, `rename`, `errno` |
-> | `util/parse.h` | `<errno.h>` | `strtod`, `strtoll`, `strtoull`, `errno` |
+> | `util/parse.h` | `<errno.h>` | `strtod`, `strtof`, `strtoll`, `strtoull`, `errno` |
 > | `util/stopwatch.h` | `<time.h>` | `clock_gettime` |
 >
 > **Platform tiers**
@@ -1394,7 +1394,7 @@ configuration not listed in these documents is not checked.
   each of compare.h's 24 comparators proved a total order, of its code
   (VERIFY-084); Coq for 36 goals that the provers leave (`12`); and
   which goals rest on one of the three provers (`13`).
-  CBMC, a bounded model checker, on 545 functions, each against what it is said
+  CBMC, a bounded model checker, on 546 functions, each against what it is said
   to do, for every input that its harness gives; CPAchecker, a second one, on
   CBMC's harnesses, where it holds 333 of the 491 runs that CBMC verifies on
   thirteen headers of core/, and 423 free of signed overflow; Eva on a program for
@@ -1998,7 +1998,7 @@ makes it first says so with the type's guard, beside it
 | `result__Bool_Error`, by `CANON_RESULT(_Bool, Error)` | `vec`, `smallvec`, `deque`, `stack`, `queue`, `priority_queue`, `hashmap`, `algo/fold/`, `util/log/log.h` | `CANON_RESULT_BOOL_ERROR_DEFINED` |
 | `result_usize_Error` | `util/file.h`, `util/str/str_split.h` | `CANON_RESULT_USIZE_ERROR_DEFINED` |
 | `result_str_t_Error` | `util/file.h`, `util/str/intern.h` | `CANON_RESULT_STR_T_ERROR_DEFINED` |
-| `result_i64_Error`, `result_u64_Error`, `result_f64_Error` | `util/parse.h` | `CANON_RESULT_I64_ERROR_DEFINED`, `…_U64_…`, `…_F64_…` |
+| `result_i64_Error`, `result_u64_Error`, `result_f64_Error`, `result_f32_Error` | `util/parse.h` | `CANON_RESULT_I64_ERROR_DEFINED`, `…_U64_…`, `…_F64_…`, `…_F32_…` |
 | `option_usize` | `algo/find/`, `algo/search/`, `data/bitset.h`, `util/str/str_view.h` | `CANON_OPTION_USIZE_DEFINED` |
 | `option_isize` | `data/range.h` | `CANON_OPTION_ISIZE_DEFINED` |
 | `option_charp` | `util/str/str.h` | `CANON_OPTION_CHARP_DEFINED` |

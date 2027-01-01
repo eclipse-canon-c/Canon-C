@@ -1,6 +1,8 @@
 # The family parse of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
 # What x86-64 has, as VERIFY-433's push measured it: held since VERIFY-437.
-proved 436 / 439
+# VERIFY-445: parse_f32 has parse_f64's 73 goals over, one of them left.
+proved 508 / 512
+typed_cast_parse_f32_ensures_how_far_part7
 typed_cast_parse_f64_ensures_how_far_part7
 typed_cast_parse_i64_ensures_how_far_part13
 typed_cast_parse_u64_ensures_how_far_part15

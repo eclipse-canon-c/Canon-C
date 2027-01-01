@@ -168,7 +168,7 @@ USE_SPEC = {'core/primitives/ptr.h': ['-eva-use-spec', 'ptr_align_padding']}
 # values here, not errors (-warn-special-float none).
 OPTIONS = {'compare': ['-warn-special-float', 'none'],
            'compare_order': ['-warn-special-float', 'none'],
-           # parse_f64 gives a number too large for an f64 as infinity.
+           # parse_f64 gives a number too large for an f64 as infinity, and so parse_f32.
            'util': ['-warn-special-float', 'none']}
 
 # The property kinds of contracts and annotations in Frama-C's Report: every

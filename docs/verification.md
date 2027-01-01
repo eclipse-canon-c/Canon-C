@@ -19,11 +19,11 @@ left.
 |:--|:--|
 | headers proved in units of their own | **27**, of `core/`, `semantics/` and `data/`, with 534 functions; `lifetime.h` in one configuration of four |
 | goals of these units | 66482: **65861 proved (99.07%)**, 621 left, each with its name and its argument |
-| goals of the families | 21570 in 42 families of `7`: 21336 proved (98.92%), 234 left. They prove 128 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
+| goals of the families | 21643 in 42 families of `7`: 21408 proved (98.91%), 235 left. They prove 129 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
 | of the units' goals, those that one prover alone proves | 283, and 917 that two of the three do (`13`) |
 | proved in Coq | 31 goals that the provers leave (`12`), counted as left above: 12 of `bits.h`, 8 of `ptr.h`, 2 of `memory.h`, 5 of `bitset.h`, 1 of the hash map, 2 of `random.h` and 1 of `crc.h`, the units' again in each unit that includes them; and 5 that only the Cortex-M4 or the MSP430 leaves |
-| functions that CBMC checks | 545, by 42 files of harnesses (`18`) |
-| and CPAchecker | the claims of 248 of them, and no signed overflow in 426 (`19`) |
+| functions that CBMC checks | 546, by 42 files of harnesses (`18`) |
+| and CPAchecker | the claims of 249 of them, and no signed overflow in 426 (`19`) |
 
 <!-- trace.py: end -->
 
@@ -952,7 +952,7 @@ signed overflow.
 | `file.c` | `util/file.h` | 7 | 2 | 14 | — | 3 |
 | `intern.c` | `util/str/intern.h` | 8 | 2 | 16 | — | 8 |
 | `log.c` | `util/log/log.h` | 5 | 2 | 10 | — | — |
-| `parse.c` | `util/parse.h` | 6 | 2 | 12 | 6 | 3 |
+| `parse.c` | `util/parse.h` | 7 | 2 | 14 | 7 | 3 |
 | `random.c` | `util/random.h` | 8 | 2 | 16 | 5 | 8 |
 | `stopwatch.c` | `util/stopwatch.h` | 7 | 2 | 14 | 5 | 7 |
 | `str.c` | `util/str/str.h` | 13 | 2 | 26 | — | 13 |
@@ -2170,7 +2170,7 @@ proofs and `util/`'s. The names left unproved are in `vmacros/vdrivers/cc_pins/`
 | file.h | — | — | 42/44 | no | the two misses, and those of `str/`, are explained in `docs/traceability.md` |
 | log/log.h | — | — | 20/20 | no | |
 | log/log_macros.h | — | — | — | no | macros alone, tested with log.h; the conditions of the checked ones are measured in `vmacros/coverage/callsite_cover.c` (VERIFY-382) |
-| parse.h | 6 | 436/439 | 64/64 | yes | which text the C library reads, in which base, where the parser says it came, and that a failure gives no number |
+| parse.h | 7 | 508/512 | 76/76 | yes | which text the C library reads, in which base, where the parser says it came, and that a failure gives no number |
 | random.h | 8 | 128/133 | 28/28 | yes | PCG32's step and its number, and a bound kept; that a float drawn from a range lies in it, CBMC checks; tested against the numbers PCG's author publishes (VERIFY-328) |
 | stopwatch.h | 7 | 59/59 | 2/2 | no | needs an operating system's clock; the ticks' conversion is the exact quotient, for any rate up to 18 GHz |
 | str/intern.h | 8 | 348/351 | 32/32 | yes | the hash is FNV-1a's; and the pool gives one view for each text, a copy of it, and keeps those that it has given (VERIFY-406) |
@@ -2179,9 +2179,9 @@ proofs and `util/`'s. The names left unproved are in `vmacros/vdrivers/cc_pins/`
 | str/str_split.h | 5 | 559/559 | 46/48 | yes | the parts are the text's runs, in order, all of them; and what each trim leaves |
 | str/str_view.h | 5 | 241/245 | 22/22 | yes | each answer for views of any length |
 
-Of `util/`'s 98 functions, 81 have a contract, for texts and data of any
-length: 77 since VERIFY-390, and since VERIFY-406 the four of the string
-pool's table. Each header has a driver,
+Of `util/`'s 99 functions, 82 have a contract, for texts and data of any
+length: 77 since VERIFY-390, since VERIFY-406 the four of the string pool's
+table, and `parse_f32`, which came with VERIFY-445. Each header has a driver,
 `vmacros/vdrivers/<header>_verify.h`, and a family of its name in
 `7 · Proofs: -CC`, but `str_join.h`, whose two functions have one each. Their
 first run proved 2615 of 2634 goals and refuted none, and each family is held
@@ -2189,14 +2189,14 @@ to it since VERIFY-394; `random`'s to a second run, which VERIFY-394 asked for
 (VERIFY-398), and `intern`'s to what VERIFY-401 measured. The other 17 have none:
 those that allocate from the heap, of which WP reasons weakly; and those that
 write to a stream or take a list of arguments, whose effects ACSL cannot say of
-the C library. CBMC checks each of the 98 against what its header says (VERIFY-389): for every text, message and file of a
+the C library. CBMC checks each of the 99 against what its header says (VERIFY-389): for every text, message and file of a
 few bytes, for any generator and any time, and whatever the C library, the
 system and the heap answer that the standard lets them. A program that uses all
 but `file.h`'s goes through Eva, at the ten machine models, to its end at each
 (VERIFY-391, VERIFY-393, VERIFY-398; `tools/eva/README.md` says why each thing
 that Eva leaves open there holds). CPAchecker reads CBMC's harnesses of all but `log.h`:
-it holds 85 of the 93 free of signed overflow, and leaves eight without a
-verdict; and it holds the claims of `parse.h`'s six true, of five of
+it holds 85 of the 94 free of signed overflow, and leaves nine without a
+verdict; and it holds the claims of `parse.h`'s seven true, of five of
 `random.h`'s eight and of five of `stopwatch.h`'s seven (VERIFY-394,
 VERIFY-398). Each function was read against what its comment promises before,
 and what did not hold was changed (VERIFY-328, VERIFY-329).
@@ -2206,7 +2206,7 @@ The goals that WP leaves, each true for every call that the contract admits:
 | Function | Goals | What is asked | Why it holds |
 |----------|------:|---------------|--------------|
 | `crc_msb16_` | 1 | that `r << 1` fits an `int`, where `int` is wider than the register | `r` is 65535 at most, so the result 131070; WP knows no bound of a shift. Coq proves it (`12`, VERIFY-444) |
-| `parse_i64`, `parse_u64`, `parse_f64` | 3 | that the end that `strtoll` and its kin give lies in the text | they stop at the terminator at the latest (C99 7.20.1.3, 7.20.1.4); Frama-C's contract of them says that it is the text's start or beyond, by any distance |
+| `parse_i64`, `parse_u64`, `parse_f64`, `parse_f32` | 4 | that the end that `strtoll` and its kin give lies in the text | they stop at the terminator at the latest (C99 7.20.1.3, 7.20.1.4); Frama-C's contract of them says that it is the text's start or beyond, by any distance |
 | `str_compare` | 4 | that the bytes given to `memcmp` are not dangling | a view's bytes can be read, by its own contract; WP has no model of `\dangling` ("slice.h", above) |
 | `cstr_join` | 1 | that `""`, taken for a separator of NULL, is a string | its one byte is the terminator; WP does not read a literal's bytes |
 | `intern_slot_` | 3 | that the bytes given to `str_equal` have been written, and are not dangling | the hash has read the bytes of the text that is asked for before; a slot's were copied there from such a text, and stay as long as the arena. That a text's bytes are written the contract leaves to the caller, as `str_valid` does; and WP has no model of `\dangling` |

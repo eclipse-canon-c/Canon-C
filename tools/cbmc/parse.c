@@ -3,8 +3,8 @@
  *
  * One harness a function, harness_<function>. A text's characters are any but
  * zero, its length any up to MOST, in a buffer that ends with its terminator.
- * strtoll, strtoull and strtod are the harness's: they may read the text to any
- * place, one that is no number to its beginning, and give any value or say with
+ * strtoll, strtoull, strtod and strtof are the harness's: they may read the text
+ * to any place, one that is no number to its beginning, and give any value or say with
  * errno that it does not fit, as C99's may (7.20.1.3, 7.20.1.4). So what is
  * checked is what parse.h makes of them: which text it gives them, in which base,
  * with errno 0, and what it says of each of their answers. That they read a
@@ -21,6 +21,7 @@ u64 nondet_u64(void);
 u32 nondet_u32(void);
 u8 nondet_u8(void);
 f64 nondet_f64(void);
+f32 nondet_f32(void);
 bool nondet_bool(void);
 
 static const char* g_text;      /* the text of the call */
@@ -30,6 +31,7 @@ static int g_base, g_calls;
 static bool g_range;            /* that the number does not fit */
 static u64 g_number;
 static f64 g_real;
+static f32 g_single;
 
 static usize any_place(usize n)
 {
@@ -52,7 +54,7 @@ static const char* any_text(char* buf)
     return g_text;
 }
 
-/* What the three have in common. */
+/* What the four have in common. */
 static void library(const char* s, char** end, int base)
 {
     __CPROVER_assert(s == g_text && errno == 0, "the whole text, errno 0 before it");
@@ -83,6 +85,13 @@ double strtod(const char* s, char** end)
     library(s, end, 0);
     g_real = nondet_f64();
     return g_real;
+}
+
+float strtof(const char* s, char** end)
+{
+    library(s, end, 0);
+    g_single = nondet_f32();
+    return g_single;
 }
 
 static bool white(char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
@@ -164,6 +173,23 @@ void harness_parse_f64(void)
         __CPROVER_assert(errno == (g_range ? ERANGE : 0), "and errno tells the one from the other");
     }
     __CPROVER_assert(end == (!asks ? NULL : result_f64_Error_is_ok(r) ? s + g_read : s), "where it ends, or the beginning on failure, if asked");
+}
+
+void harness_parse_f32(void)
+{
+    char x[MOST + 1u];
+    const char *s = any_text(x), *end = NULL;
+    bool asks = nondet_bool(), bad = g_long == 0u || white(s[0]);
+    result_f32_Error r = parse_f32(s, asks ? &end : NULL);
+    __CPROVER_assert(g_calls == (bad ? 0 : 1), "read once; no text, or whitespace first, not at all");
+    if (bad || g_read == 0u) {
+        __CPROVER_assert(result_f32_Error_is_err(r) && result_f32_Error_unwrap_err(r) == ERR_PARSE_FAILED, "no number there");
+    } else {
+        f32 v = result_f32_Error_unwrap(r);
+        __CPROVER_assert(result_f32_Error_is_ok(r) && (v == g_single || (v != v && g_single != g_single)), "the number read, one that does not fit too");
+        __CPROVER_assert(errno == (g_range ? ERANGE : 0), "and errno tells the one from the other");
+    }
+    __CPROVER_assert(end == (!asks ? NULL : result_f32_Error_is_ok(r) ? s + g_read : s), "where it ends, or the beginning on failure, if asked");
 }
 
 void control_false_claim(void)

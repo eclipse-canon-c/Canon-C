@@ -92,7 +92,7 @@ None takes memory of its own but the two that say so.
 | a text built piece by piece, in a buffer of yours | `StringBuf` | `data/stringbuf.h` | [String functions](#c-str), case 5 |
 | the same, growing on the heap | `DynString` | `data/convenience/dynstring.h` | [String functions](#c-str), case 5 |
 | names compared as fast as pointers | `InternPool` | `util/str/intern.h` | [String functions](#c-str), case 7 |
-| a number read from a text | `parse_i64`, `parse_f64`, … | `util/parse.h` | [String functions](#c-str), case 3 |
+| a number read from a text | `parse_i64`, `parse_u64`, `parse_f64`, `parse_f32` | `util/parse.h` | [String functions](#c-str), case 3 |
 | a whole file read or written | `file_read_all_arena`, `file_write_all` | `util/file.h` | [Files](#c-file), case 1 |
 | a line in a log | `LOG_INFO`, `LOG_ERROR_FMT`, … | `util/log/log_macros.h` | [Variadic functions](#c-variadic), case 3 |
 | the same, with whether it was written | `log_msg`, `log_fmt` | `util/log/log.h` | [Variadic functions](#c-variadic), case 3 |
@@ -4319,7 +4319,9 @@ if (!result_i64_Error_get_ok(r, &value) || *end != '\0') {
 > Buys you: a failure told from a zero. `parse_i64` reads a prefix and
 > sets `end` after it; testing `*end` refuses "12abc". It reads decimal, as
 > `atoi` does, "010" being ten, and hex after `0x`. `parse_u64` refuses a
-> minus sign, and `parse_f64` reads a double the same way.
+> minus sign, and `parse_f64` and `parse_f32` read a `double` and a `float` the
+> same way. For a narrower integer, read it with one of the first two, compare it
+> with its range, and then convert it: `parse.h` shows how.
 
 </details>
 

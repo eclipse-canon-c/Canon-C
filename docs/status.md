@@ -103,8 +103,8 @@ why, is in the job's pins file or matrix, and in its record.
 
 | check | how | where |
 |-------|-----|-------|
-| Proofs | Frama-C/WP with three provers (Alt-Ergo, Z3, CVC5), and Coq for 36 goals that they leave: 28 units of `core/`, `semantics/` and `data/`, over 99% of the goals proved automatically, each one left named and argued; `algo/`'s nine modules; and of `util/`'s 98 functions, 81 have a contract, proved but for a few goals, each argued | `verification.md`, header by header |
-| Bounded model checking | CBMC, on 545 functions, each against what it is said to do and not its contract, bit by bit, for every input that its harness gives: every number, and of memory a few bytes or elements. Every function of `core/` (but one that only Visual C++ builds), of `algo/`, of `util/`, of the hash map and of the containers that grow in the heap, and each other one in which WP leaves a goal. A few products of 64 bits no solver decides in minutes: WP and the tests hold them | `verification.md`, `tools/cbmc/` |
+| Proofs | Frama-C/WP with three provers (Alt-Ergo, Z3, CVC5), and Coq for 36 goals that they leave: 28 units of `core/`, `semantics/` and `data/`, over 99% of the goals proved automatically, each one left named and argued; `algo/`'s nine modules; and of `util/`'s 99 functions, 82 have a contract, proved but for a few goals, each argued | `verification.md`, header by header |
+| Bounded model checking | CBMC, on 546 functions, each against what it is said to do and not its contract, bit by bit, for every input that its harness gives: every number, and of memory a few bytes or elements. Every function of `core/` (but one that only Visual C++ builds), of `algo/`, of `util/`, of the hash map and of the containers that grow in the heap, and each other one in which WP leaves a goal. A few products of 64 bits no solver decides in minutes: WP and the tests hold them | `verification.md`, `tools/cbmc/` |
 | Model checking by a second tool | CPAchecker 4.3, by other methods than CBMC's, on CBMC's harnesses: of the 491 runs that CBMC verifies on thirteen headers of `core/`, 333 held true again and 423 free of signed overflow, the others left out or set aside, each with why; `algo/`'s 40 functions and most of `util/`'s free of signed overflow | `verification.md`, "CBMC and CPAchecker, side by side"; `tools/cpachecker/` |
 | No run-time error, by abstract interpretation | Frama-C's Eva, 30 programs, at x86-64 and nine other machine models | `verification.md`, `using-eva.md` |
 | Rules across functions | Frama-C's Aorai (the order of calls) and MetAcsl (who may call what) | `verification.md` |
@@ -119,7 +119,7 @@ why, is in the job's pins file or matrix, and in its record.
 | C++ | the headers in a C++ program, C++17 and later: the tests compiled as C++17, C++20 and C++23 and run, on Linux with GCC and Clang, and on Cortex-M under QEMU without the C++ runtime (since VERIFY-335), on macOS with Apple Clang and on Windows with MinGW (since VERIFY-336) and MSVC (since VERIFY-338). The proofs, MISRA and CompCert read C | `verification.md`; the README, "From C++" |
 | Without a C library | every public header compiled freestanding (`CANON_FREESTANDING`), with GCC and Clang at x86-64 and i386: 77 of 88 compile, with no heap, and what each other needs of a C library is pinned | the README, "Freestanding"; `tools/freestanding/` |
 | The README's examples | built and run as shown | `.github/workflows/README.md` |
-| The headers' examples | the 303 blocks of code in their comments, built and run, what they say they give held (since VERIFY-387) | `tools/header_examples/examples.py` |
+| The headers' examples | the 304 blocks of code in their comments, built and run, what they say they give held (since VERIFY-387) | `tools/header_examples/examples.py` |
 
 ## How it stays honest
 

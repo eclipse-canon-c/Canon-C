@@ -1,3 +1,4 @@
+typed_cast_parse_f32_ensures_how_far_part7
 typed_cast_parse_f64_ensures_how_far_part7
 typed_cast_parse_i64_ensures_how_far_part13
 typed_cast_parse_u64_ensures_how_far_part15

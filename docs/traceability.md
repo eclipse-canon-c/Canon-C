@@ -107,7 +107,7 @@ A row for each header that a program includes. A generic module's files
 | `file.h` | 7 | `file_test` and 2 more | 42 of 44 | — | 7 | sums 3 | — |
 | `log/log.h` | 5 | `log_test` and 1 more | 20 of 20; `callsite_cover` | — | 5 | — | `util` |
 | `log/log_macros.h` | — | `log_test` | `callsite_cover` | — | — | — | — |
-| `parse.h` | 57 | `parse_test` and 1 more | 64 of 64 | `parse` 436 of 439 | 6 | 6 | `util` |
+| `parse.h` | 75 | `parse_test` and 1 more | 76 of 76 | `parse` 508 of 512 | 7 | 7 | `util` |
 | `random.h` | 8 | `random_test` | 28 of 28 | `random` 128 of 133 | 8 | 5, sums 8 | `util` |
 | `stopwatch.h` | 7 | `stopwatch_test` | 2 of 2 | `stopwatch` 59 of 59 | 7 | 5, sums 7 | `util` |
 | `str/intern.h` | 8 | `intern_test` and 1 more | 32 of 32 | `intern` 348 of 351 | 8 | sums 8 | `util` |
@@ -148,7 +148,7 @@ itself, true and false.
 | lines | 4,029 | 4,036 | 99.8 |
 | functions | 1,057 | 1,058 | 99.9 |
 | branches | 2,335 | 2,359 | 99.0 |
-| conditions (MC/DC) | 2,851 | 2,880 | 99.0 |
+| conditions (MC/DC) | 2,863 | 2,892 | 99.0 |
 
 <!-- trace.py: end -->
 
@@ -214,7 +214,7 @@ contract. What is left is what no such call can. Each has its argument:
 (72), `data/bitset.h` (144), `data/convenience/dynstring.h` (124),
 `data/hashmap/hashmap_fmt.h` (18), `data/hashmap/hashmap_range.h` (16),
 `data/range.h` (62), `semantics/error.h` (4), `util/crc.h` (30),
-`util/log/log.h` (20), `util/parse.h` (64), `util/random.h` (28),
+`util/log/log.h` (20), `util/parse.h` (76), `util/random.h` (28),
 `util/stopwatch.h` (2), `util/str/intern.h` (32), `util/str/str_view.h` (22),
 `vmacros/coverage/algo_typed_cover.c` (56), `vmacros/coverage/callsite_cover.c`
 (50), `vmacros/coverage/deque_cover.c` (82), `vmacros/coverage/dynvec_cover.c`
@@ -333,7 +333,7 @@ stand on.
 | `intern_alike` | 1 | 15 | 15 (100.00%) | 0 | — |
 | `intern_alike_lemma` | — | 2 | 2 (100.00%) | 0 | — |
 | `crc` | 31 | 328 | 327 (99.70%) | 1 | VERIFY-444 |
-| `parse` | 6 | 439 | 436 (99.32%) | 3 | VERIFY-394 |
+| `parse` | 7 | 512 | 508 (99.22%) | 4 | VERIFY-394 |
 | `random` | 8 | 133 | 128 (96.24%) | 5 | VERIFY-394, VERIFY-444 |
 | `stopwatch` | 7 | 59 | 59 (100.00%) | 0 | — |
 | `util_lemmas` | — | 49 | 46 (93.88%) | 3 | VERIFY-394 |
@@ -344,7 +344,7 @@ stand on.
 
 <!-- trace.py: arguments -->
 
-261 goals, by name, are left in all, and each has one of these 25 arguments:
+262 goals, by name, are left in all, and each has one of these 25 arguments:
 
 | why it is true, and why no prover finds it | record | goals | in the units and families |
 |:--|:--|--:|:--|
@@ -367,7 +367,7 @@ stand on.
 | a comparator, a predicate or a mapping is a function: `\valid_function` again | VERIFY-371 | 14 | any_all, filter, find, map, reverse, search, sort, unique |
 | the pointer that `algo_find` gives can be written byte by byte: objects and bytes again | VERIFY-371 | 4 | find |
 | the same of the typed functions | VERIFY-374 | 9 | any_all, filter, find, fold, map |
-| where `strtod` and its like stop in a text, and that a literal has an end: Frama-C's C library does not say it, or WP does not read it | VERIFY-394 | 8 | cstr_join, parse, str_view |
+| where `strtod` and its like stop in a text, and that a literal has an end: Frama-C's C library does not say it, or WP does not read it | VERIFY-394 | 9 | cstr_join, parse, str_view |
 | a random number that will not do is drawn again, and one that will comes: no bound says when | VERIFY-394 | 3 | random |
 | none of them is: they are false on purpose, and WP must not prove them | VERIFY-394 | 7 | data_lemmas, lemmas, util_lemmas |
 | characters hold no address: `memcmp`'s question again | VERIFY-406 | 3 | intern |

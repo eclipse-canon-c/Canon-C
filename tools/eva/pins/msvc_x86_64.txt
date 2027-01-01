@@ -37,7 +37,8 @@
 # bitset.c's with one precondition more, bitset_or's call of bitset_clear_padding.
 # Measured here with Frama-C 25 at x86_64 and msvc_x86_64, and the same at the
 # other eight models.
-# util.c's block is what VERIFY-393's push gave here, the same at the ten models (VERIFY-398).
+# util.c's block is what VERIFY-393's push gave here, the same at the ten models (VERIFY-398),
+# with what parse_f32 adds to it in Eva 25 (VERIFY-445).
 # bitset.c's block has two assertions more, VERIFY-422's: measured here with Frama-C 25 at
 # x86_64, msvc_x86_64 and ppc_32, and the same at the other seven models.
 # pool.c's block has one more, VERIFY-440's: measured here so at the same three.
@@ -115,7 +116,7 @@ diag @ msvc_x86_64: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 inv
   call: Unknown: tools/eva/programs/diag.c:45 main: precondition of diag_print: pr_strings: d ≡ \null ∨ (∀ ℤ j; 0 ≤ j < d->depth ⇒ frame_strings_ok(d->frames[j]))
   library call: Unknown: semantics/diag.h:1055 diag_render: precondition of snprintf_va_2: \valid(buf + (0 .. size - 1)) ∨ \valid(buf + (0 .. format_length(format) - 1))
 
-util @ msvc_x86_64: end reached, fails {0; 1; 2; 3}; alarms 5; program calls: 0 invalid, 2 unknown; library calls: 0 invalid, 11 unknown; checks not confirmed at lines 47,76,112; preconditions 240/13/0; functions 100/368
+util @ msvc_x86_64: end reached, fails {0; 1; 2; 3}; alarms 5; program calls: 0 invalid, 2 unknown; library calls: 0 invalid, 11 unknown; checks not confirmed at lines 47,76,112; preconditions 244/13/0; functions 104/386
   alarm: Unknown: core/slice.h:795 str_equal: ptr_comparison: \pointer_comparable((void *)a.ptr, (void *)b.ptr)
   alarm: Unknown: core/slice.h:798 str_equal: ptr_comparison: \pointer_comparable((void *)0, (void *)a.ptr)
   alarm: Unknown: util/str/intern.h:250 intern_slot_: ptr_comparison: \pointer_comparable((void *)entry.ptr, (void *)0)

@@ -44,7 +44,7 @@ static int numbers(void)
     CHECK(!i.is_ok || end != NULL);
     CHECK(result_u64_Error_is_err(parse_u64("-1", NULL)));
     CHECK(result_i64_Error_is_err(parse_i64("", NULL)));
-    CHECK(result_f64_Error_is_err(parse_f64("x", NULL)));
+    CHECK(result_f64_Error_is_err(parse_f64("x", NULL)) && result_f32_Error_is_err(parse_f32("x", NULL)));
 
     Random r;
     random_seed(&r, 42u, 54u);

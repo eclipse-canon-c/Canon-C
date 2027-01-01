@@ -22,7 +22,7 @@
  *   Unit test  (default)  : int main(void) runs all TEST() groups
  *   Fuzz twin  (CANON_FUZZING defined by CMake):
  *              LLVMFuzzerTestOneInput feeds arbitrary strings to all
- *              three parsers, verifying Result invariants and endptr
+ *              four parsers, verifying Result invariants and endptr
  *              consistency on every input.
  *
  * Coverage
@@ -35,12 +35,13 @@
  *   parse_f64      — decimal, scientific notation, hex float, inf, nan,
  *                    overflow/underflow still Ok, empty, endptr,
  *                    whitespace rejection
+ *   parse_f32      — as parse_f64, and one too large for an f32 alone
  *   chained parsing — multi-value parse with skip_ws between values
  *
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
- *   NULL input to parse_i64, parse_u64, parse_f64 is a contract violation
- *   (require_msg → abort): contracts_fire.
+ *   NULL input to parse_i64, parse_u64, parse_f64, parse_f32 is a contract
+ *   violation (require_msg → abort): contracts_fire.
  *   Empty string is a data error → Err(ERR_PARSE_FAILED).
  *
  * Portability note
@@ -326,6 +327,11 @@ TEST(u64_null_endptr_on_failure) {
 TEST(f64_null_endptr_on_failure) {
     EXPECT(result_f64_Error_is_err(parse_f64(" 1", NULL)));
     EXPECT(result_f64_Error_is_err(parse_f64("abc", NULL)));
+}
+
+TEST(f32_null_endptr_on_failure) {
+    EXPECT(result_f32_Error_is_err(parse_f32(" 1", NULL)));
+    EXPECT(result_f32_Error_is_err(parse_f32("abc", NULL)));
 }
 
 TEST(i64_rejects_whitespace) {
@@ -654,6 +660,96 @@ TEST(f64_prefix_parsing) {
 }
 
 /* =========================================================================
+ * parse_f32 — the same forms as parse_f64, by strtof
+ * ====================================================================== */
+
+/* The f32 that parse_f32 reads from s, all of it. */
+static f32 read_f32(const char* s) {
+    const char* end = NULL;
+    result_f32_Error r = parse_f32(s, &end);
+    EXPECT(result_f32_Error_is_ok(r));
+    EXPECT(end == s + strlen(s));
+    return result_f32_Error_unwrap(r);
+}
+
+TEST(f32_forms) {
+    EXPECT(read_f32("3.5") == 3.5f);
+    EXPECT(read_f32("-2.25") == -2.25f);
+    EXPECT(read_f32("0.0") == 0.0f);
+    EXPECT(read_f32("42") == 42.0f);
+    EXPECT(read_f32("1.5e3") == 1500.0f);
+    EXPECT(read_f32("25E-2") == 0.25f);
+    EXPECT(read_f32("0x1.8p1") == 3.0f);
+    EXPECT(isinf(read_f32("inf")));
+    EXPECT(isinf(read_f32("-inf")));
+    EXPECT(read_f32("-inf") < 0.0f);
+    EXPECT(isnan(read_f32("nan")));
+}
+
+/* What strtof gives. This number is a little above the middle between 1 and the
+ * f32 after it, which is the nearest. As an f64 it is the middle itself, which
+ * as an f32 is the even one of the two, 1: what glibc's strtof avoids, and
+ * newlib's and picolibc's, which read an f64 and convert it, do not. */
+TEST(f32_is_strtof_s) {
+    const char* above = "1.00000005960464477539063";
+    EXPECT(read_f32(above) == strtof(above, NULL));
+#ifdef __GLIBC__
+    /* to the bit: a machine that computes wider than an f32 (x87, the 68881)
+       takes 1.00000012f for the number as it is written */
+    EXPECT(read_f32(above) == 0x1.000002p0f);
+    EXPECT((f32)result_f64_Error_unwrap(parse_f64(above, NULL)) == 1.0f);
+#endif
+}
+
+/* Too large for an f32, not for an f64; too small; errno as for parse_f64. */
+TEST(f32_overflow_underflow) {
+    errno = EDOM;
+    EXPECT(isinf(read_f32("1e39")));
+    EXPECT(errno == ERANGE);
+    EXPECT(read_f32("1e-60") == 0.0f);
+    errno = EDOM;
+    EXPECT(isinf(read_f32("inf")));
+    EXPECT(errno == 0);
+    errno = EDOM;
+    EXPECT(read_f32("2.5") == 2.5f);
+    EXPECT(errno == 0);
+}
+
+TEST(f32_errors) {
+    const char* end;
+    const char* s;
+
+    s = "";
+    end = NULL;
+    EXPECT(result_f32_Error_is_err(parse_f32(s, &end)));
+    EXPECT(end == s);
+    s = " 3.5";
+    end = NULL;
+    EXPECT(result_f32_Error_is_err(parse_f32(s, &end)));
+    EXPECT(end == s);
+    s = "abc";
+    end = NULL;
+    EXPECT(result_f32_Error_unwrap_err(parse_f32(s, &end)) == ERR_PARSE_FAILED);
+    EXPECT(end == s);
+    EXPECT(result_f32_Error_is_ok(parse_f32("3.5", NULL)));
+
+    s = "1.5xyz";
+    EXPECT(result_f32_Error_unwrap(parse_f32(s, &end)) == 1.5f);
+    EXPECT(end == s + 3);
+}
+
+/* A narrower integer, as the header says: a u16 by parse_u64 and a range. */
+TEST(narrower_integer) {
+    static const char* const text[] = { "0", "65535", "65536", "-1", "x" };
+    static const bool        fits[] = { true, true, false, false, false };
+    usize i;
+    for (i = 0; i < 5; i++) {
+        result_u64_Error r = parse_u64(text[i], NULL);
+        EXPECT((result_u64_Error_is_ok(r) && result_u64_Error_unwrap(r) <= 65535u) == fits[i]);
+    }
+}
+
+/* =========================================================================
  * Chained parsing — multi-value parse
  * ====================================================================== */
 
@@ -794,7 +890,7 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
     /* Skip empty input — contract requires s != NULL, and we always
      * pass buf which is non-NULL, but empty string is a valid data error */
 
-    /* Exercise all three parsers — verify Result invariants. end is reset
+    /* Exercise all four parsers — verify Result invariants. end is reset
      * before each: what one leaves must not stand in for the next's. */
 
     end = NULL;
@@ -831,6 +927,14 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
         }
     }
 
+    /* what strtod reads strtof does, and as far */
+    {
+        const char* end32 = NULL;
+        result_f32_Error r = parse_f32(buf, &end32);
+        if (end32 != end) __builtin_trap();
+        if (result_f32_Error_is_ok(r) != (end32 != buf)) __builtin_trap();
+    }
+
     /* Exercise skip_ws — must never go backward */
     {
         const char* skipped = parse_skip_ws(buf);
@@ -848,6 +952,7 @@ TEST(contracts_fire) {
     EXPECT_FIRES((void)parse_i64(NO_TEXT, NULL), "parse_i64: input string is NULL");
     EXPECT_FIRES((void)parse_u64(NO_TEXT, NULL), "parse_u64: input string is NULL");
     EXPECT_FIRES((void)parse_f64(NO_TEXT, NULL), "parse_f64: input string is NULL");
+    EXPECT_FIRES((void)parse_f32(NO_TEXT, NULL), "parse_f32: input string is NULL");
     #undef NO_TEXT
 }
 
@@ -871,6 +976,7 @@ int main(void) {
     RUN(i64_null_endptr_on_failure);
     RUN(u64_null_endptr_on_failure);
     RUN(f64_null_endptr_on_failure);
+    RUN(f32_null_endptr_on_failure);
     RUN(i64_rejects_whitespace);
     RUN(i64_prefix_parsing);
 
@@ -892,6 +998,13 @@ int main(void) {
     RUN(f64_errors);
     RUN(f64_rejects_whitespace);
     RUN(f64_prefix_parsing);
+
+    /* parse_f32 */
+    RUN(f32_forms);
+    RUN(f32_is_strtof_s);
+    RUN(f32_overflow_underflow);
+    RUN(f32_errors);
+    RUN(narrower_integer);
 
     /* Composition patterns */
     RUN(chained_parsing);

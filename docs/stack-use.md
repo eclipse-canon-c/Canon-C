@@ -93,7 +93,7 @@ Cortex-M4 at `-Os` as shipped. A header that is not here has no functions.
 | `util/crc.h` | `crc64_xz` | 64 | 36 | 32 | 36 | 48 |
 | `util/file.h` | `file_write_all_atomic` | 608 | 600 | 592 | 576 | 592 |
 | `util/log/log.h` | `log_msg` | 96 | 88 | 176 | 88 | 64 |
-| `util/parse.h` | `parse_f64` | 72 | 56 | 64 | 40 | 56 |
+| `util/parse.h` | `parse_f32` | 72 | 56 | 64 | 40 | 56 |
 | `util/random.h` | `random_f64_range` | 120 | 104 | 112 | 80 | 88 |
 | `util/str/intern.h` | `intern_pool_init` | 232 | 208 | 240 | 160 | 136 |
 | `util/str/str.h` | `cstr_alloc_concat` | 88 | 80 | 80 | 40 | 72 |

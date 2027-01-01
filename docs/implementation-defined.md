@@ -288,9 +288,12 @@ generates.
 These results come from the implementation, and Canon-C returns or prints
 them as they are.
 
-- **`strtod`'s rounding and underflow** (J.3.6, J.3.12; 7.20.1.3):
-  `parse_f64` returns `strtod`'s value, and leaves `errno` as `strtod` sets
-  it, which on underflow may or may not be `ERANGE`.
+- **`strtod`'s and `strtof`'s rounding and underflow** (J.3.6, J.3.12;
+  7.20.1.3): `parse_f64` returns `strtod`'s value, and leaves `errno` as `strtod`
+  sets it, which on underflow may or may not be `ERANGE`; `parse_f32` the same
+  of `strtof`. C recommends the nearest value, and does not require it:
+  newlib's and picolibc's `strtof` read a `double` and convert it, which rounds
+  twice.
 - **`printf`'s `%f`**: hashmap's formatting prints the load factor to three
   decimals with the C library's `vsnprintf`, whose rounding C recommends and
   does not require. newlib-nano formats no floating point unless the

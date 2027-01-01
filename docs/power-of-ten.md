@@ -135,10 +135,10 @@ The rule counts a function on paper, "one line per statement and one line
 per declaration", and sets about 60 lines.
 
 - **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
-  the code as shipped (`NDEBUG`), for the 939 functions of the 52 headers that
+  the code as shipped (`NDEBUG`), for the 957 functions of the 52 headers that
   define any, those of the four types several headers share counted once (first
-  for VERIFY-248; these are the pins'): 626 have up to 10 statements, 191 from
-  11 to 20, 102 from 21 to 40, 17 from 41 to 60, and 3 more than 60.
+  for VERIFY-248; these are the pins'): 642 have up to 10 statements, 192 from
+  11 to 20, 103 from 21 to 40, 17 from 41 to 60, and 3 more than 60.
 - **The three over 60 are within it in their source.** Frama-C counts the
   code as it normalizes it: a function with several `return`s gets one, at
   a label, and each `return` becomes an assignment and, unless the label
@@ -169,12 +169,12 @@ effects, each with a recovery when it fails.
   `core/`'s and `algo/`'s functions against their harnesses' claims as well.
 - **Checks at run time**: `require` and `require_msg`, on in the code as
   shipped, and `ensure` and `ensure_msg`, on in a debug build. As GCC compiles
-  the 939 functions, they call the contract handler from 446 places as shipped,
-  0.47 a function, and from 509 in a debug build; 679 functions have none, and
+  the 957 functions, they call the contract handler from 452 places as shipped,
+  0.47 a function, and from 515 in a debug build; 691 functions have none, and
   89 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
   like), the recovery Holzmann asks for, are not counted.
-- 81 functions of `util/` have a contract, 77 since VERIFY-390 and four since
-  VERIFY-406, proved but for a few
+- 82 functions of `util/` have a contract, 77 since VERIFY-390, four since
+  VERIFY-406 and `parse_f32` since VERIFY-445, proved but for a few
   goals, each argued (VERIFY-394). Its other 17, `data/convenience/` and the hashmap's formatting and
   ranges have none: their checks are at run time only.
 

@@ -598,7 +598,7 @@
 == util/parse.h
 # errno is made 0 before the call, and asked for ERANGE after it, which 1 is
 # not.
-2	0 -> 1	errno = 0;
+3	0 -> 1	errno = 0;
 
 == util/random.h
 # A range of one number has that one, by either answer. A width that is the

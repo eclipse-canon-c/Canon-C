@@ -261,9 +261,9 @@ bytes, at `-Os` as shipped unless the column says otherwise.
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 47,648 | 32,466 | 67,024 | 48,584 |
-| cortex-m4 | 46,918 | 32,388 | 63,760 | 46,832 |
-| rv32imac | 55,784 | 37,282 | 77,578 | 54,238 |
+| cortex-m0plus | 48,476 | 33,052 | 67,860 | 49,172 |
+| cortex-m4 | 47,798 | 33,038 | 64,706 | 47,534 |
+| rv32imac | 56,516 | 37,710 | 78,360 | 54,718 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
 Cortex-M4, 14,530 of 46,918 bytes, and about a quarter at `-O2`, 16,928 of
@@ -337,7 +337,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `util/file.h` | 7 | 1,000 | 930 | 1,238 | 694 | 1,326 | 12,968 |
 | `util/log/log.h` | 5 | 282 | 298 | 346 | 298 | 572 | 1,978 |
 | `util/log/log_macros.h` | 0 | 0 | 0 | 0 | 0 | 0 | 1,978 |
-| `util/parse.h` | 57 | 2,988 | 3,132 | 3,414 | 2,438 | 3,208 | 4,097 |
+| `util/parse.h` | 75 | 3,816 | 4,012 | 4,146 | 3,088 | 4,154 | 5,159 |
 | `util/random.h` | 8 | 932 | 920 | 1,374 | 680 | 1,820 | 1,276 |
 | `util/str/intern.h` | 8 | 742 | 788 | 966 | 530 | 1,416 | 11,996 |
 | `util/str/str.h` | 29 | 1,694 | 1,732 | 2,134 | 966 | 2,362 | 10,574 |
