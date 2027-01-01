@@ -90693,3 +90693,71 @@ Five of seven: 21 of the 25 scripts as they were, and the last four with a
 shorter beginning.
 
 **Closed.**
+
+---
+
+## VERIFY-443: Pre-registration — The Two Red Jobs of the Last Push: an Order of Two Clauses That E-ACSL Needs, and a Closed Probe That Reads a Contract as It Was
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-443 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-444, VERIFY-445, VERIFY-446, VERIFY-447, VERIFY-448; none has run in CI. |
+| **Baseline**   | VERIFY-442's push, a405785f: every workflow but `23`, twenty-two, 850 jobs, three of them red: E-ACSL's in `14`, `evaerror-probe` in `9`, and in `11` `frama-c-pool @ tricore_tc39xx`, which GitHub stopped. |
+| **Scope**      | `core/primitives/ptr.h`, the order of two clauses; `tools/probes/verify-066/eva_error_probe.py`, two texts. No code. |
+| **Category**   | Two repairs: of a contract's order, and of a closed experiment. |
+
+### What was red, and why
+
+**E-ACSL's job in `14`**: `ptr` and `memory` stop where they ran before, "a C
+integer beside a GMP one". VERIFY-440 wrote `align_padding`'s contract anew:
+
+    ensures  exact: \result == (align - 1) - (n + align - 1) % align;
+    ensures  least: \result < align;
+
+The first needs `align` as a number of any size, for the sum may pass a
+`usize`. The second compares it as it is. E-ACSL keeps one variable for both, a
+number of any size, and then compares the C integer `\result` with it, which
+is no C. With `least` first it makes two. `memory.h` includes `ptr.h`. I had
+run nothing of E-ACSL's on the new contracts, because the older one that runs
+here stops on most programs of `core/`. It stops on the C library's `labs`,
+which no program calls. Told to leave functions out that are not called, it
+translated both before the last push, and stops at this clause as CI's does.
+
+**`evaerror-probe` in `9`**, VERIFY-066's experiment, which VERIFY-067 closed:
+it writes a `\let` into a copy of `core/arena.h`, in place of `arena_can_fit`,
+and first asks that the predicate is the one that it knows. VERIFY-440 says it
+in multiples.
+
+### The change
+
+- **`least` stands before `exact`** in `align_padding`. The contract says what
+  it said.
+- **The probe knows the predicate in multiples**, and the form with `\let`
+  beside it says the padding so too, so that the two differ in the `\let`
+  alone.
+
+### Measured here
+
+- **E-ACSL** of Frama-C 25, unused functions left out: `ptr` and `memory` stop
+  at `ptr.h:444` as pushed, with CI's message, and are translated with the
+  order changed. Of the 30 programs 12 are translated here: CI's twelve, but
+  with `array`, which CI's gives up, in place of `borrow`, which this one does
+  not read.
+- **The probe's** own check of the header's text, and the copy it makes: run.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **`14`**: E-ACSL: 12 programs run, no annotation failing; 7 stop on `mkBinOp`. | another line | H: the same stop, and the same way out, here |
+| F2 | **`9`**, `evaerror-probe`: green: the form with `\\let` stops with `Reduce_to_bottom`, the other two of `arena.c` finish, and its six small programs as they did in VERIFY-438's push. | another outcome | H |
+| F3 | **All else** as VERIFY-444 to VERIFY-448 say. | another outcome | H |
+
+**Not predicted**: how many checks E-ACSL puts into the two programs.
+
+### What follows
+
+A header's new contract is given to the E-ACSL that is here, before a push; and
+a probe that reads a header that has changed is run as far as it goes without
+Frama-C.
