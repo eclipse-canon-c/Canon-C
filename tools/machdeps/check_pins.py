@@ -11,8 +11,11 @@ left unproved. Since VERIFY-197 the 16-bit class too, ip16, of
 Tier 1, which refuses a size_t below 32 bits, core/'s and six of
 semantics/ and data/. Since VERIFY-212 the Cortex-M4 class too, cortex_m4,
 of its proofs at Cortex-M4 of the sixteen units of semantics/ and data/,
-which 11 does not prove. This checks that the 72 files are there and read,
-as gate.py, the jobs' own gate, reads them,
+which 11 does not prove. Since VERIFY-433 saturating.h at all of these but the
+Cortex-M4's own, which 11 has among its models, and the families of
+7 · Proofs: -CC at the Cortex-M4, whose pins are
+vmacros/vdrivers/cc_pins/cortex_m4/<family>.txt. This checks that the files are
+there and read, as gate.py, the jobs' own gate, reads them,
 and that each goal they leave unproved is one the unit's x86_64 job pins
 too, as tools/record_coverage.py reads the proof workflows. Each x86_64 residual is
 argued in docs/deviations.md (record coverage checks that), so a model's
@@ -44,13 +47,14 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import families  # noqa: E402  (the rows of 7's matrix)
 import gate  # noqa: E402  (how a pin file is read)
 
-UNITS = ['checked', 'bits', 'compare', 'ptr', 'slice', 'memory', 'arena',
+UNITS = ['checked', 'saturating', 'bits', 'compare', 'ptr', 'slice', 'memory', 'arena',
          'pool', 'region', 'lifetime', 'compare-order']
 CLASSES = ['ilp32', 'ilp32s', 'lp64', 'llp64']
 # The 16-bit class (VERIFY-197): the units below Tier 1.
-UNITS16 = ['checked', 'bits', 'compare', 'slice', 'lifetime', 'compare-order',
+UNITS16 = ['checked', 'saturating', 'bits', 'compare', 'slice', 'lifetime', 'compare-order',
            'error', 'option', 'result', 'borrow', 'diag', 'hashmap']
 CLASS16 = 'ip16'
 # The Cortex-M4 class (VERIFY-212): the sixteen units of semantics/ and
@@ -59,8 +63,10 @@ UNITS_M4 = ['error', 'option', 'result', 'borrow', 'diag', 'vec', 'deque',
             'bitset', 'priority-queue', 'range', 'vec-range', 'vec-fmt',
             'stringbuf', 'stack', 'array', 'hashmap']
 CLASS_M4 = 'cortex_m4'
+# The families of 7 at the same model (VERIFY-433): cc-<family>.
+FAMILIES = ['cc-' + row['family'] for row in families.rows()]
 PAIRS = ([(u, c) for u in UNITS for c in CLASSES] + [(u, CLASS16) for u in UNITS16]
-         + [(u, CLASS_M4) for u in UNITS_M4])
+         + [(u, CLASS_M4) for u in UNITS_M4 + FAMILIES])
 # The x86_64 pins a unit is joined to, where they are not frama-c-<unit>'s.
 X86_JOB = {('stack', CLASS_M4): 'cc-vec'}
 # (unit, class, goal as pinned): the record that argues it, a goal the
@@ -82,6 +88,12 @@ ARGUED = {
      'typed_cast_diag_push_valid_diag_ensures_push_shift_semantics_part05'): 'VERIFY-386',
 }
 RECORDS = os.path.join(HERE, '..', '..', 'docs', 'deviations.md')
+
+
+def pin_file(unit, cls):
+    if unit.startswith('cc-'):
+        return os.path.join(HERE, '..', '..', 'vmacros', 'vdrivers', 'cc_pins', cls, f'{unit[3:]}.txt')
+    return os.path.join(HERE, 'pins', f'{unit}.{cls}.txt')
 
 
 def record_text(rid):
@@ -107,14 +119,14 @@ def main():
     problems = 0
     argued_seen = 0
     for unit, cls in PAIRS:
-        job = X86_JOB.get((unit, cls), f'frama-c-{unit}')
-        path = os.path.join(HERE, 'pins', f'{unit}.{cls}.txt')
+        job = X86_JOB.get((unit, cls), unit if unit.startswith('cc-') else f'frama-c-{unit}')
+        path = pin_file(unit, cls)
         if not os.path.exists(path):
             print(f'MISSING: {path}')
             problems += 1
             continue
         try:
-            proved, total, names, slow, _ = gate.read_pin(path)
+            proved, total, names, slow, measured = gate.read_pin(path)
         except ValueError as err:
             print(f'UNREADABLE: {path}: {err}')
             problems += 1
@@ -141,7 +153,8 @@ def main():
                 problems += 1
         print(f'{unit}.{cls}: proved {proved} / {total}, {len(names)} unproved, '
               f'{len(names) - len(stray)} of them pinned by {job}'
-              + (f', {argued} argued' if argued else '') + (f', {len(slow)} slow' if slow else ''))
+              + (f', {argued} argued' if argued else '') + (f', {len(slow)} slow' if slow else '')
+              + (f', measured by {measured}, not held' if measured else ''))
     print(f'check_pins.py: {len(PAIRS)} files, {argued_seen} goal(s) argued, '
           f'{problems} problem(s)')
     return problems

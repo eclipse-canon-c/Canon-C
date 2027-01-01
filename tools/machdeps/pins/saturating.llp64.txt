@@ -1,0 +1,4 @@
+# frama-c-saturating at the models of the class llp64.
+# VERIFY-433 predicts that each goal is proved there too, and measures it.
+measured VERIFY-433
+proved 963 / 963

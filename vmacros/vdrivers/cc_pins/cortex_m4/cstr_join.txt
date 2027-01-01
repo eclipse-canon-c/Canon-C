@@ -1,0 +1,5 @@
+# The family cstr_join of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
+# VERIFY-433 predicts what x86-64 has, and measures it.
+measured VERIFY-433
+proved 289 / 290
+typed_cast_cstr_join_call_cstr_len_requires_part1

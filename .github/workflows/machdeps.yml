@@ -226,6 +226,7 @@ jobs:
       matrix:
         unit:
           - { name: checked,  file: core/primitives/checked.h,  wp_model: "",                     defs: "", extra: "", minutes: 120 }
+          - { name: saturating, file: core/primitives/saturating.h, wp_model: "", defs: "", extra: "", minutes: 120 }
           - { name: bits,     file: core/primitives/bits.h,     wp_model: "",                     defs: "", extra: "", minutes: 120 }
           - { name: compare,  file: core/primitives/compare.h,  wp_model: "-wp-model Typed+Cast", defs: "", extra: "", minutes: 120 }
           - { name: compare-order, file: vmacros/vdrivers/compare_order_verify.h, wp_model: "-wp-model Typed+Cast", defs: "", extra: "-inline-calls algo_cmp_u8,algo_cmp_u8_desc,algo_cmp_u16,algo_cmp_u16_desc,algo_cmp_u32,algo_cmp_u32_desc,algo_cmp_u64,algo_cmp_u64_desc,algo_cmp_i8,algo_cmp_i8_desc,algo_cmp_i16,algo_cmp_i16_desc,algo_cmp_i32,algo_cmp_i32_desc,algo_cmp_i64,algo_cmp_i64_desc,algo_cmp_usize,algo_cmp_usize_desc,algo_cmp_isize,algo_cmp_isize_desc,algo_cmp_f32,algo_cmp_f32_desc,algo_cmp_f64,algo_cmp_f64_desc -remove-inlined algo_cmp_u8,algo_cmp_u8_desc,algo_cmp_u16,algo_cmp_u16_desc,algo_cmp_u32,algo_cmp_u32_desc,algo_cmp_u64,algo_cmp_u64_desc,algo_cmp_i8,algo_cmp_i8_desc,algo_cmp_i16,algo_cmp_i16_desc,algo_cmp_i32,algo_cmp_i32_desc,algo_cmp_i64,algo_cmp_i64_desc,algo_cmp_usize,algo_cmp_usize_desc,algo_cmp_isize,algo_cmp_isize_desc,algo_cmp_f32,algo_cmp_f32_desc,algo_cmp_f64,algo_cmp_f64_desc", minutes: 120 }

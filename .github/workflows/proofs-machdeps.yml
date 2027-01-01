@@ -13,6 +13,7 @@ name: "11 · Proofs: machine models"
 #   - since VERIFY-366, enforced since VERIFY-368, two of
 #     tools/machdeps/more/: SPARC LEON3 (big-endian, char signed) and TriCore
 #     (long long and double aligned at 4).
+# Since VERIFY-433 saturating.h too, measured first.
 # Each job runs its unit's x86_64 proof command from proofs-core.yml with the
 # model added, reports the proved line and the unproved goals by name, and
 # fails unless both are its pins: tools/machdeps/pins/<unit>.<class>.txt, one
@@ -20,7 +21,7 @@ name: "11 · Proofs: machine models"
 # a class gave the same results at phase B's three runs. Enforced since phase
 # C. Each pinned residual is one the x86_64 job pins too
 # (tools/machdeps/check_pins.py, run by 8 · Records). A hundred and
-# twenty-one jobs, about 29 runner-hours a run, so it runs only when core/, the order driver, the
+# thirty-two jobs, about 31 runner-hours a run, so it runs only when core/, the order driver, the
 # models, this file or the Frama-C setup change, and by hand; at most 30 at
 # once. The char control of phase B's run 2 is a probe now (probes.yml).
 # Map: .github/workflows/README.md.
@@ -67,6 +68,7 @@ jobs:
         # one of 47 minutes.
         unit:
           - { name: checked,  file: core/primitives/checked.h,  wp_model: "",                     defs: "", extra: "", minutes: 120 }
+          - { name: saturating, file: core/primitives/saturating.h, wp_model: "", defs: "", extra: "", minutes: 120 }
           - { name: bits,     file: core/primitives/bits.h,     wp_model: "",                     defs: "", extra: "", minutes: 120 }
           - { name: compare,  file: core/primitives/compare.h,  wp_model: "-wp-model Typed+Cast", defs: "", extra: "", minutes: 120 }
           - { name: ptr,      file: core/primitives/ptr.h,      wp_model: "-wp-model Typed+Cast", defs: "", extra: "", minutes: 120 }

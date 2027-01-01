@@ -65,6 +65,10 @@ on:
       - '.github/workflows/proofs-core.yml'
       - '.github/workflows/proofs-semantics.yml'
       - '.github/workflows/proofs-data.yml'
+      # What the job at the Cortex-M4 reads (VERIFY-433).
+      - 'tools/machdeps/families.py'
+      - 'tools/machdeps/gate.py'
+      - 'tools/machdeps/machdep_cortex_m4.yaml'
   workflow_dispatch:
 
 permissions:
@@ -537,3 +541,87 @@ jobs:
           name: wp-cc-${{ matrix.family }}
           path: wp_cc_${{ matrix.family }}_output.txt
           retention-days: 90
+
+  families:
+    name: "The families, for the Cortex-M4 (VERIFY-433)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      families: ${{ steps.rows.outputs.families }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: rows
+        name: "The rows of the matrix above, as a matrix"
+        run: |
+          set -o pipefail
+          python3 tools/machdeps/families.py | tee -a "$GITHUB_OUTPUT"
+
+  cortex-m4:
+    # Each family again at the Cortex-M4, where pointers and `long` have 32
+    # bits (VERIFY-433): `10` proves semantics/'s and data/'s units there, and
+    # these, algo/'s and util/'s among them, were proved at x86-64 alone. The
+    # command is the one above with the model added, as `10` adds it. The gate
+    # is the machine models' (tools/machdeps/gate.py), on the pins in
+    # vmacros/vdrivers/cc_pins/cortex_m4/, whose names 8 · Records holds to
+    # those left at x86-64. A pin file that says "measured" has its figures
+    # printed and not held.
+    name: "frama-c-cc-${{ matrix.row.family }} @ cortex_m4"
+    needs: families
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.row.budget }}
+    strategy:
+      fail-fast: false
+      matrix:
+        row: ${{ fromJSON(needs.families.outputs.families) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/framac-setup
+      - name: "WP under -CC at the Cortex-M4: ${{ matrix.row.family }}"
+        env:
+          WP_FCT: ${{ matrix.row.fct }}
+          WP_PROP: ${{ matrix.row.prop }}
+          WP_EXTRA: ${{ matrix.row.extra }}
+          WP_MODEL: ${{ matrix.row.model }}
+          WP_TIMEOUT: ${{ matrix.row.timeout || 120 }}
+          DRIVER: vmacros/vdrivers/${{ matrix.row.driver }}
+        run: |
+          eval $(opam env --switch=frama-c)
+          set +e
+          # shellcheck disable=SC2086
+          frama-c -wp -wp-rte -machdep tools/machdeps/machdep_cortex_m4.yaml -enums gcc-short-enums \
+            -wp-model "${WP_MODEL}" \
+            -wp-prover alt-ergo,z3,cvc5 \
+            -wp-timeout "${WP_TIMEOUT}" \
+            -wp-split \
+            ${WP_FCT:+-wp-fct "${WP_FCT}"} \
+            ${WP_PROP:+-wp-prop "${WP_PROP}"} \
+            ${WP_EXTRA} \
+            -cpp-extra-args=" -CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG" \
+            "${DRIVER}" 2>&1 | tee wp_output.txt
+          echo "WP exit status: ${PIPESTATUS[0]}"
+          exit 0
+      - name: "The proved line, and the unproved goals by name"
+        if: always()
+        run: |
+          echo "== cc-${{ matrix.row.family }} at cortex_m4"
+          grep -E "^\[wp\] Proved goals:" wp_output.txt || echo "NO WP SUMMARY"
+          grep -E "^\[wp\] \[(Timeout|Unknown|Failed|Failure|Invalid|Stepout)\]" wp_output.txt \
+            | sed -E 's/^\[wp\] \[([A-Za-z]+)\] (Goal )?([^ ]+).*/UNPROVED \3 \1/' | sort || true
+      - name: "Gate: the family's pins at the Cortex-M4"
+        env:
+          PIN: vmacros/vdrivers/cc_pins/cortex_m4/${{ matrix.row.family }}.txt
+        run: python3 tools/machdeps/gate.py "${PIN}"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: wp-cc-${{ matrix.row.family }}-cortex_m4
+          path: wp_output.txt
+          retention-days: 90
+      - name: "Result annotation (VERIFY-050)"
+        if: always()
+        run: |
+          P=$(grep -E "^\[wp\] Proved goals:" wp_output.txt | tail -1 | grep -oE "[0-9]+ / [0-9]+" || true)
+          U=$(grep -cE "^\[wp\] \[(Timeout|Unknown)\]" wp_output.txt || true)
+          B=$(grep -cE "^\[wp\] \[(Failed|Failure|Invalid|Stepout)\]" wp_output.txt || true)
+          W=$(grep -E '^proved ' "vmacros/vdrivers/cc_pins/cortex_m4/${{ matrix.row.family }}.txt" | sed 's/^proved //' || true)
+          echo "::notice title=frama-c-cc-${{ matrix.row.family }} @ cortex_m4::proved ${P:-none} (pin ${W:-?}); unproved ${U:-?}; failed/invalid/stepout ${B:-?}"

@@ -1,0 +1,7 @@
+# The family search of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
+# VERIFY-433 predicts what x86-64 has, and measures it.
+measured VERIFY-433
+proved 278 / 281
+typed_cast_algo_find_sorted_assert_rte_function_pointer
+typed_cast_algo_lower_bound_assert_rte_function_pointer
+typed_cast_algo_upper_bound_assert_rte_function_pointer

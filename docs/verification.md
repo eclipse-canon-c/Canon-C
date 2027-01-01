@@ -431,7 +431,9 @@ i386, and `frama-c-win64`, `memory.h` and `bits.h` at 64-bit Windows. Then:
 | Cortex-M4 | the same model as above | the sixteen units of `semantics/` and `data/` | `10`, weekly and when they change, `<unit>.cortex_m4.txt` |
 | 16-bit `int` | MSP430X's small model | the twelve units that a 16-bit `size_t` allows (Tier 1 refuses it) | `10`, weekly and when they change, `<unit>.ip16.txt` |
 
-`saturating.h`, and the families of `7`, are proved at x86-64 alone.
+`saturating.h`, and the families of `7`, are proved at x86-64 alone. `11` and `10` ask the
+first at their models since VERIFY-433, and `7` its families at the Cortex-M4; what they
+prove there is measured, and not held yet.
 
 **What a model leaves** is what x86-64 leaves, or less: where `char` is unsigned, the
 first part of what `arena_alloc_zero` and `arena_alloc_aligned_zero` say of their zeros
@@ -1059,7 +1061,7 @@ two `long long` is wrong there (VERIFY-404).
 | 30 functions | `saturating_add_i16`, `saturating_add_i32`, `saturating_add_i64`, `saturating_add_i8`, `saturating_add_isize`, `saturating_add_u16`, `saturating_add_u32`, `saturating_add_u64`, `saturating_add_u8`, `saturating_add_usize`, `saturating_mul_i16`, `saturating_mul_i32`, `saturating_mul_i64`, `saturating_mul_i8`, `saturating_mul_isize`, `saturating_mul_u16`, `saturating_mul_u32`, `saturating_mul_u64`, `saturating_mul_u8`, `saturating_mul_usize`, `saturating_sub_i16`, `saturating_sub_i32`, `saturating_sub_i64`, `saturating_sub_i8`, `saturating_sub_isize`, `saturating_sub_u16`, `saturating_sub_u32`, `saturating_sub_u64`, `saturating_sub_u8`, `saturating_sub_usize` |
 | proved | **963 of 963 goals** (100.00%), by `frama-c-saturating` in `4`, from `core/primitives/saturating.h` with the memory model Typed |
 | left | none |
-| at other machine models | not proved there |
+| at other machine models | measured since VERIFY-433, and not held yet |
 | conditions covered | 190 of 190 |
 | checked by CBMC | 26 functions |
 | in Eva's programs | `saturating` |

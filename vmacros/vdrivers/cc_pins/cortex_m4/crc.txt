@@ -1,0 +1,5 @@
+# The family crc of 7 at the Cortex-M4, as tools/machdeps/gate.py reads it.
+# VERIFY-433 predicts what x86-64 has, and measures it.
+measured VERIFY-433
+proved 327 / 328
+typed_cast_crc_msb16_assert_rte_signed_overflow

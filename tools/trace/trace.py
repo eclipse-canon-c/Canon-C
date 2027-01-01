@@ -613,9 +613,13 @@ def models(job, mine):
         path = f'tools/machdeps/pins/{stem}.{c}.txt'
         if not os.path.exists(os.path.join(ROOT, path)):
             return None
+        asked = re.search(r'^measured (VERIFY-\d+)$', read(path), re.M)
+        if asked:                       # the record has it measured: it is not held yet
+            being.add(asked[1])
+            return None
         slow.update(same(l.split()[1]) for l in read(path).split('\n') if l.startswith('slow '))
         return {same(l.split()[0]) for l in read(path).split('\n') if l and not l.startswith(('#', 'proved', 'slow'))}
-    slow = set()
+    slow, being = set(), set()
     at = {c: left(c) for c, _ in CLASSES}
     if all(v is not None for v in at.values()):
         said.append((sum(k for _, k in CLASSES), 'others in `11`', set().union(*at.values()) - here))
@@ -624,7 +628,7 @@ def models(job, mine):
         if v is not None:
             said.append((1, what, v - here))
     if not said:
-        return 'not proved there'
+        return f'measured since {", ".join(sorted(being))}, and not held yet' if being else 'not proved there'
     text = ' and at '.join((f'{k} ' if k > 1 else '') + w for k, w, _ in said)
     more = sorted(set().union(*(m for _, _, m in said)))
     return f'at {text}: ' + ('no goal is left that x86-64 proves' if not more else
