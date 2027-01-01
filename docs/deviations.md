@@ -89973,6 +89973,7 @@ now fails at another line.
 | **ID**         | VERIFY-437 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-427 to VERIFY-434 and with VERIFY-435, VERIFY-436, VERIFY-438; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: Z2, Z3 and Z6 MATCH; Z1, Z4, Z5 and Z7 MISS. CLOSED: three of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-434's push, a3790228, which measured it: `7`'s job `cortex-m4`, 42 families; `saturating.h` in `10` and `11`; `19`'s job `cpachecker-more`. |
 | **Scope**      | 47 pin files of the proofs at other models; `tools/machdeps/check_pins.py`; `tools/cpachecker/cpachecker.py`, its job and one harness of `tools/cbmc/vec.c`; the pages that said "at x86-64 alone"; a comment of `core/primitives/saturating.h`. |
 | **Category**   | Enforces VERIFY-433 and VERIFY-434. And what those found no answer to, asked in another way, measured first. |
@@ -90093,6 +90094,30 @@ the 491 runs that CBMC verifies there, 308 of 465 before.
 
 The twenty goals, if VERIFY-438's cases say how; and the claims that the
 predicate analysis decides, held.
+
+### Scored (2027-01-01)
+
+The push is sixteen commits, 7fd422f0 the last. It started all twenty-three
+workflows, by the last commit alone: 873 jobs. Eighty-one were red: eighty
+proof jobs in `4`, `6`, `7`, `9`, `10`, `11` and `13`, for the same two goals,
+and E-ACSL's in `14`. VERIFY-439 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| Z1 | **MISS.** Forty families as held. `vec` and `vec_struct` prove the two goals more that VERIFY-435's clause gives. |
+| Z2 | **MATCH.** |
+| Z3 | **MATCH.** 25 claims and 28 sums of `saturating.h`; above it 21 and 70, one set aside on two paths; each control FALSE. |
+| Z4 | **MISS.** By predicate analysis one of `borrow.c`'s three claims is TRUE, and two are not decided in 300 seconds. Its control stops CPAchecker, which finds a counterexample that it calls imprecise. |
+| Z5 | **MISS.** `vec.c` is read, and one of its four harnesses that run has a verdict for its sums. The three others stop CPAchecker, at a type that it does not know. |
+| Z6 | **MATCH.** |
+| Z7 | **MISS.** With VERIFY-435's X1. |
+
+Three of seven. What was measured at the Cortex-M4 and at twelve models is held
+on every push. Predicate analysis decides little above `core/`: four of the
+bitset's eighteen claims, none of the vector's or of the queue's. CBMC holds
+them all.
+
+**Closed.**
 
 ---
 
