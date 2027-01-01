@@ -79,7 +79,7 @@ at FreeBSD since VERIFY-155:
 | RISC-V 32, picolibc's headers | build, 56 of 63, pinned |
 | bare-metal PowerPC 32 (`ppc-eabi`), with newlib | run, 58 of 63, pinned: the five use what newlib on bare metal or GDB's simulator does not have, or print `%ls` on big-endian data |
 | big-endian 32-bit Arm Linux (`armeb-linux`), with glibc | run, 63 of 63 |
-| macOS on Apple silicon and Intel (`aarch64-macos`, `x86_64-macos`) | run, 62 of 63 at Intel (with a header given to CompCert first, `architectures.md` says which and why), pinned: one test needs POSIX barriers, which macOS does not have; at Apple silicon, 42 of 63 under CompCert 3.18, pinned: 20 tests stop on a CompCert 3.18 bug, fixed upstream after the release (VERIFY-148, VERIFY-149) |
+| macOS on Apple silicon and Intel (`aarch64-macos`, `x86_64-macos`) | run, 62 of 63 at Intel (with a header given to CompCert first, `architectures.md` says which and why), pinned: one test needs POSIX barriers, which macOS does not have; at Apple silicon, 41 of 63 under CompCert 3.18, pinned: 21 tests stop on a CompCert 3.18 bug, fixed upstream after the release (VERIFY-148, VERIFY-149) |
 | Windows under Cygwin (`x86_64-cygwin`), with newlib | run, 63 of 63 (with a header given to CompCert first, `architectures.md` says which and why) |
 | FreeBSD (`x86_64-bsd`), its own C library | run, 63 of 63 (with a header given to CompCert first, `architectures.md` says which and why) |
 | FreeBSD at 32 bits (`x86_32-bsd`), on 64-bit FreeBSD's 32-bit libraries | run, 63 of 63 (with a header given to CompCert first, `architectures.md` says which and why) |

@@ -873,15 +873,15 @@ static inline void mem_swap(void* a, void* b, usize size) {
         (void)memcpy(a,   b,   size);
         (void)memcpy(b,   tmp, size);
     } else {
-        /* by char, in which the contract speaks of the bytes */
+        /* by char, in which the contract speaks; E-ACSL misreads LoopEntry */
         char* x = (char*)a;
-        char* y = (char*)b;
+        char* y = (char*)b;     /*@ ghost before: ; */
         /*@
           loop invariant 0 <= k <= size;
-          loop invariant went_x: \forall integer m; 0 <= m < k ==> x[m] == \at(y[m], LoopEntry);
-          loop invariant went_y: \forall integer m; 0 <= m < k ==> y[m] == \at(x[m], LoopEntry);
-          loop invariant x_rest: \forall integer m; k <= m < size ==> x[m] == \at(x[m], LoopEntry);
-          loop invariant y_rest: \forall integer m; k <= m < size ==> y[m] == \at(y[m], LoopEntry);
+          loop invariant went_x: \forall integer m; 0 <= m < k ==> x[m] == \at(y[m], before);
+          loop invariant went_y: \forall integer m; 0 <= m < k ==> y[m] == \at(x[m], before);
+          loop invariant x_rest: \forall integer m; k <= m < size ==> x[m] == \at(x[m], before);
+          loop invariant y_rest: \forall integer m; k <= m < size ==> y[m] == \at(y[m], before);
           loop assigns k, x[0 .. size - 1], y[0 .. size - 1];
           loop variant size - k;
         */

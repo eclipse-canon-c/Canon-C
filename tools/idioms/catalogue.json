@@ -140,7 +140,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 49
+   "features": 50
   },
   {
    "job": "frama-c-arena",
@@ -157,7 +157,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 49
+   "features": 50
   },
   {
    "job": "frama-c-pool",
@@ -174,7 +174,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 49
+   "features": 50
   },
   {
    "job": "frama-c-region",
@@ -191,7 +191,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 51
+   "features": 52
   },
   {
    "job": "frama-c-arena-32",
@@ -208,7 +208,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 49
+   "features": 50
   },
   {
    "job": "frama-c-lifetime",
@@ -341,7 +341,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 60
+   "features": 61
   },
   {
    "job": "frama-c-deque",
@@ -383,7 +383,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 56
+   "features": 57
   },
   {
    "job": "frama-c-priority-queue",
@@ -447,7 +447,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 60
+   "features": 61
   },
   {
    "job": "frama-c-vec-fmt",
@@ -469,7 +469,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 58
+   "features": 59
   },
   {
    "job": "frama-c-stringbuf",
@@ -488,7 +488,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 52
+   "features": 53
   },
   {
    "job": "frama-c-stack",
@@ -510,7 +510,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 59
+   "features": 60
   },
   {
    "job": "frama-c-array",
@@ -1270,8 +1270,19 @@
    "frama-c-vec-range"
   ],
   "acsl-clause:ghost": [
+   "frama-c-arena",
+   "frama-c-arena-32",
+   "frama-c-bitset",
    "frama-c-hashmap",
-   "frama-c-priority-queue"
+   "frama-c-memory",
+   "frama-c-pool",
+   "frama-c-priority-queue",
+   "frama-c-region",
+   "frama-c-stack",
+   "frama-c-stringbuf",
+   "frama-c-vec",
+   "frama-c-vec-fmt",
+   "frama-c-vec-range"
   ],
   "acsl-clause:lemma": [
    "frama-c-hashmap",

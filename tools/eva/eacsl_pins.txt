@@ -28,8 +28,10 @@
 # What a call that works leaves (VERIFY-413) is new in eleven programs, and the
 # hash map's contracts are new (VERIFY-414): the twelve as VERIFY-412's push gave
 # them (VERIFY-421), and the bitset, whose contracts say more since VERIFY-422, as
-# VERIFY-419's did (VERIFY-427). The priority queue's are new: measured once
-# (VERIFY-427).
+# VERIFY-419's did (VERIFY-427). The priority queue's are new: it stops, as
+# VERIFY-434's push gave it; and memory's failed there, mem_swap's new loop
+# having its invariants at LoopEntry, which E-ACSL takes for the present: at a
+# label of the C it says that it leaves them out (VERIFY-436).
 program         result
 algo            stops: does not finish
 arena           stops: mkBinOp
@@ -48,7 +50,7 @@ lifetime        runs
 memory          runs
 option          stops: does not finish
 pool            stops: mkBinOp
-priority_queue  measured VERIFY-427
+priority_queue  stops: mkBinOp
 ptr             runs
 range           stops: does not finish
 region          stops: does not finish

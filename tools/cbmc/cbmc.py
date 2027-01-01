@@ -163,7 +163,8 @@ function every path of its unit leaves out has none. The record must name
 the function.
 
 A harness passes when CBMC says "VERIFICATION SUCCESSFUL", within TIMEOUT
-seconds. Each unit's control_false_claim, a false claim, must fail on
+seconds (by MiniSat, at the second of two tries at the latest: FIRST, below).
+Each unit's control_false_claim, a false claim, must fail on
 each path, with its one property: a run where CBMC finds nothing wrong
 there means nothing. Every function of a header must have its harness,
 and every harness a function: a macro's, DEFINE_SLICE's, DEFINE_OWNED's
@@ -231,6 +232,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = 'cbmc_out'
 TIMEOUT = 600         # seconds a harness
+# MiniSat is quick or slow on a formula by the order of its parts: a change in a
+# header that a harness does not speak of took one from 75 s to over 600. What
+# it has not decided in FIRST seconds it is given again in another form, the
+# parts that no claim depends on left out, or not, for TIMEOUT (VERIFY-436).
+FIRST = 300
+SLICE = '--slice-formula'
 CBMC = 'cbmc'
 # compare.h includes "core/primitives/types.h", from the repository's root.
 INCLUDES = ['-I', os.path.join(ROOT, 'core', 'primitives'), '-I', os.path.join(ROOT, 'core'),
@@ -368,7 +375,9 @@ UNITS = {
                 'collect_keys', 'collect_values', 'to_stringbuf')],
         'paths': {'default': []},
         'unwind': '9',      # no loop here turns more often
-        'flags': ['--object-bits', '12'],
+        # get took over 10 minutes once without SLICE, and 5 seconds with it
+        # (VERIFY-436).
+        'flags': ['--object-bits', '12', SLICE],
     },
     # The priority queue's order, whatever the comparator: which element is in
     # front, and that no call loses one (VERIFY-416).
@@ -736,22 +745,31 @@ def problems_of(unit):
 
 def run_one(unit, path, name):
     """One harness on one path: (verified, failed and total properties,
-    failing properties, seconds), its output written to OUT. With
-    properties set aside, verified when exactly those fail."""
+    failing properties, seconds, how it was solved), its output written to
+    OUT. With properties set aside, verified when exactly those fail."""
     start = time.time()
-    cmd = [CBMC, *INCLUDES, *UNITS[unit]['paths'][path], *flags_of(unit),
-           *SOLVERS.get((unit, path, name), []), '--function', name, os.path.join(ROOT, unit)]
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                         errors='replace', start_new_session=True)
-    try:
-        text, timed_out = ''.join(p.communicate(timeout=TIMEOUT)), False
-    except subprocess.TimeoutExpired:
-        os.killpg(p.pid, signal.SIGKILL)    # Z3, which CBMC starts, with it
-        text, timed_out = ''.join(p.communicate()), True
-    seconds = round(time.time() - start, 1)
+    flags, solver = flags_of(unit), SOLVERS.get((unit, path, name), [])
+    ways = [(flags + solver, TIMEOUT)]
+    if not solver:
+        other = [f for f in flags if f != SLICE] if SLICE in flags else flags + [SLICE]
+        ways = [(flags, FIRST), (other, TIMEOUT)]
     stem = os.path.splitext(os.path.basename(unit))[0]
     with open(os.path.join(OUT, f'{stem}-{path}-{name}.log'), 'w', encoding='utf-8') as f:
-        f.write(' '.join(cmd) + '\n\n' + text)
+        for tries, (way, limit) in enumerate(ways, 1):
+            cmd = [CBMC, *INCLUDES, *UNITS[unit]['paths'][path], *way, '--function', name,
+                   os.path.join(ROOT, unit)]
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                 errors='replace', start_new_session=True)
+            try:
+                text, timed_out = ''.join(p.communicate(timeout=limit)), False
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid, signal.SIGKILL)    # Z3, which CBMC starts, with it
+                text, timed_out = ''.join(p.communicate()), True
+            f.write(' '.join(cmd) + '\n\n' + text + '\n')
+            if not timed_out:
+                break
+    seconds = round(time.time() - start, 1)
+    how = (' '.join(solver) or 'MiniSat') + (' at its second try' if tries == 2 else '')
     counts = COUNT.findall(text)
     failed, total = (int(counts[-1][0]), int(counts[-1][1])) if counts else (None, None)
     aside = SET_ASIDE.get((unit, path, name), {})
@@ -766,10 +784,10 @@ def run_one(unit, path, name):
         verified = not timed_out and 'VERIFICATION SUCCESSFUL' in text and failed == 0
         failing = [f'{p}: {d}' for p, d in failures]
     if timed_out:
-        failing.append(f'stopped at {TIMEOUT} s')
+        failing.append('stopped at ' + ', then at '.join(f'{limit} s' for _, limit in ways))
     elif not counts:
         failing.append('no result: ' + (text.strip().splitlines() or ['no output'])[-1])
-    return verified, failed, total, failing, seconds
+    return verified, failed, total, failing, seconds, how
 
 
 def run(unit):
@@ -808,15 +826,14 @@ def run(unit):
                 undecided.append(name)
                 print(f'{path} {name}: not run, undecided ({UNDECIDED[(unit, path, name)]})')
                 continue
-            ok, failed, total, failing, seconds = run_one(unit, path, name)
-            solver = ' '.join(SOLVERS.get((unit, path, name), [])) or 'MiniSat'
+            ok, failed, total, failing, seconds, how = run_one(unit, path, name)
             with_z3 += (unit, path, name) in SOLVERS
             verified += ok
             rows.append((name, ok, seconds))
             props = SET_ASIDE.get((unit, path, name), {})
             print(f'{path} {name}: {"VERIFIED" if ok else "NOT VERIFIED"}'
                   f'{f" but for {len(props)} set aside" if props else ""}, '
-                  f'{failed} of {total} properties failed, {solver}, {seconds} s')
+                  f'{failed} of {total} properties failed, {how}, {seconds} s')
             for prop, rid in props.items():
                 print(f'    set aside: {prop}, CBMC\'s false report ({rid})')
                 if ok:
@@ -827,7 +844,7 @@ def run(unit):
                 problems.append(f'{path}: {name} not verified' + (f' ({failing[0]})' if failing else ''))
         refuted = []
         for name in controls:
-            ok, failed, total, failing, seconds = run_one(unit, path, name)
+            ok, failed, total, failing, seconds, how = run_one(unit, path, name)
             print(f'{path} {name}: {"VERIFIED" if ok else "refuted"}, '
                   f'{failed} of {total} properties failed, {seconds} s')
             if not ok and failed == 1:

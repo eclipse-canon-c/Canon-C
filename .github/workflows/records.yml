@@ -157,6 +157,11 @@ jobs:
         # and statements (VERIFY-248); its rows must be "header function
         # cyclomatic statements", and its headers exist.
         run: python3 tools/metrics/metrics.py check
+      - name: "Each lemma is proved by a job (VERIFY-436)"
+        # WP takes a lemma as known in every goal of the file that states it,
+        # and proves the lemma itself only where a run asks for it: on a whole
+        # file, or by -wp-prop. One that no job asks for would be an axiom.
+        run: python3 tools/lemmas.py check
       - name: "The coverage's pins are well formed, and each miss has a record (VERIFY-382)"
         run: python3 tools/coverage/coverage.py check
       - name: "The documents' tables are the pins' (VERIFY-381)"

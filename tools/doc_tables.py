@@ -330,6 +330,18 @@ def checks_said(lines):
         same(page, f'the checks of {name}.c', sorted(said.get(name, ())), sorted(lines.get(name, ())))
 
 
+def compcert():
+    """analysis.yml's pins of CompCert's tests: target -> [(built, run)], in
+    the order of its jobs; of a target that links nothing, run is ''."""
+    out, target = collections.defaultdict(list), None
+    for line in read('.github/workflows/analysis.yml').split('\n'):
+        target = (re.search(r'\btarget: ([\w-]+)$', line) or [None, target])[1]
+        m = re.match(r'\s+pin: "(\d+) / \d+ (?:compiled|built)(?:, (\d+) ran)?', line)
+        if m:
+            out[target].append((m[1], m[2] or ''))
+    return out
+
+
 def facts(func, fam):
     """What other pages say in a sentence: (page, pattern, its groups)."""
     free = [ln.split() for ln in read('tools/freestanding/pins.txt').split('\n')
@@ -373,6 +385,10 @@ def facts(func, fam):
                if spec['header'].startswith('util/'))
     said = sum(len(fam[f][1]) for fs in UTIL.values() for f in fs)
     whole, proved, other = str(util), str(said), str(util - said)
+    pins = compcert()
+    apple, intel, arm = pins['aarch64-macos'][0], pins['x86_64-macos'][0], pins['aarch64-linux'][1]
+    bare = tuple(sorted({n for t, ps in pins.items() if 'eabi' in t for _, n in ps}))
+    stop = str(int(apple[0]) - int(apple[1]))
     out = [
         ('README.md', r'those of `util/`, but for (\d+) of its (\d+), which', (other, whole)),
         ('RELEASES.md', r"those that (\d+) of `util/`'s (\d+) functions have", (proved, whole)),
@@ -424,6 +440,17 @@ def facts(func, fam):
         *((page, of_tests, (tests,)) for page in (
             'README.md', 'docs/status.md', 'docs/architectures.md', 'tools/arc/README.md',
             'tools/renesas/README.md', 'tools/tricore/README.md')),
+        ('docs/status.md', r'run, (\d+) of \d+ at Intel .*?; at Apple silicon, (\d+) of \d+ under CompCert 3\.18, pinned: (\d+) tests stop',
+         (intel[1], apple[1], stop)),
+        ('docs/architectures.md', r'at `aarch64-macos` under 3\.18, (\d+), held since VERIFY-149: (\d+) stop', (apple[1], stop)),
+        ('docs/verification.md', r'at `aarch64-macos` under 3\.18, (\d+) of \d+, held since VERIFY-149, (\d+) tests stopping', (apple[1], stop)),
+        ('docs/status.md', r'AArch64 also on an Arm processor .*?: there (\d+) of', (arm[1],)),
+        ('docs/architectures.md', r'At AArch64 also natively since VERIFY-150, on an Arm processor: (\d+) of', (arm[1],)),
+        ('docs/verification.md', r'at AArch64 on an Arm processor, (\d+) of', (arm[1],)),
+        ('docs/status.md', r"CompCert's Armv7-R code \(since VERIFY-203\) \| run, (\d+) of", bare),
+        ('docs/verification.md', r'pass the tests there, on six cores, (\d+) of', bare),
+        ('docs/status.md', r"RISC-V 32, picolibc's headers \| build, (\d+) of", (pins['rv32-linux'][0][0],)),
+        ('docs/verification.md', r'and (\d+) of \d+ compile at a sixth, RISC-V 32', (pins['rv32-linux'][0][0],)),
         ('docs/misra-campaign.md', r'\*\*Current count: (\d+)\*\*, and (\d+) as a 32-bit platform',
          (str(sum(int(p[2]) for p in misra if len(p) == 4 or p[4] == 'unix64')),
           str(sum(int(p[2]) for p in misra if len(p) == 4 or p[4] == 'unix32')))),

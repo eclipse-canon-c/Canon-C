@@ -349,18 +349,8 @@ jobs:
             echo "      The instrument is not measuring what it claims to; stop."
             exit 1
           fi
-          # The families that ask for lemmas ask for all there are (VERIFY-388,
-          # VERIFY-390): each file here that states one is included by a
-          # *_lemmas_verify.h, or such a family reads it itself (VERIFY-413).
-          if [ -n "${{ matrix.prop }}" ]; then
-            for F in $(grep -lE '\blemma [a-z_0-9]+(\{[^}]*\})?:' vmacros/vdrivers/*.h); do
-              if ! grep -qF "#include \"${F}\"" vmacros/vdrivers/*_lemmas_verify.h \
-                 && ! grep -qE "driver: ${F##*/}, .* prop: \"@lemma\"" .github/workflows/proofs-cc.yml; then
-                echo "FAIL: ${F} states a lemma, and no family that asks for lemmas reads it."
-                exit 1
-              fi
-            done
-          fi
+          # That each lemma is proved by a family or a unit, `8 · Records` asks
+          # (tools/lemmas.py, VERIFY-436).
           echo "CONTROL ESTABLISHED — the comparison below is meaningful."
 
       - name: "WP under -CC: ${{ matrix.family }} (macro-body contracts, bare driver)"

@@ -129,6 +129,12 @@ not decide in five (VERIFY-219); and of `util/`'s, four of `random.c`'s and six
 of `stopwatch.c`'s on each path, where a claim has the header's own
 multiplication or division on its other side: one term to Z3, and two circuits
 to MiniSat (VERIFY-389).
+MiniSat is quick or slow on the same claims by the order of a formula's parts: a
+change in a header that `hashmap_typed.c`'s `harness_hashmap_get` does not speak
+of took it from 75 seconds to over ten minutes. What it has not decided in five
+minutes is given to it again in another form, `--slice-formula`, without the
+parts that no claim depends on (`hashmap_typed.c`'s have it from the start), and
+then it has ten (VERIFY-436).
 Six runs of `checked.c`, `UNDECIDED`, are not run: no solver tried, MiniSat, Z3
 or CVC5, decides them in minutes (VERIFY-215 says which and how long), and WP
 and the tests hold them: the 64-bit fallback's overflow check by

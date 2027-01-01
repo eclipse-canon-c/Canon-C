@@ -3844,16 +3844,16 @@ jobs:
           # (VERIFY-123, diagnosed by VERIFY-124), the test step's header
           # answers.
           #
-          # At Apple silicon under CompCert 3.18, all but 23 run (21 until
-          # VERIFY-411, 20 until VERIFY-384), held since VERIFY-149: 22 stop
-          # with a bus error, CompCert 3.18's own. Its
+          # At Apple silicon under CompCert 3.18, all but 22 run (23 until
+          # VERIFY-428, 21 until VERIFY-411, 20 until VERIFY-384), held since
+          # VERIFY-149: 21 stop with a bus error, CompCert 3.18's own. Its
           # AArch64 prelude stores the back link and the return address
           # through a stack pointer 8 mod 16 where the frame's
           # outgoing-argument area is 8 mod 16, as Apple's ABI makes it for
           # a variadic call with one argument on the stack: CompCert's issue
           # #614, fixed on its master by #617 (2026-11-24), in no release
           # (VERIFY-148). The record that moves to a release with the fix
-          # gives this leg the 22 back. The prelude steps below say which
+          # gives this leg the 21 back. The prelude steps below say which
           # functions store so. VERIFY-311 predicts that its saturating_test
           # runs: its main's largest variadic call passes three values, an
           # outgoing-argument area of 24 bytes, but the rest of its frame is
@@ -3866,10 +3866,11 @@ jobs:
           # separate_compilation_test joined the 20 with VERIFY-384, whose
           # new checks took its main's frame to 920 bytes, past the 512;
           # slice_test (main) and diag_test (three_frames) with VERIFY-402
-          # and VERIFY-403, in the same way: 40 run (VERIFY-411).
+          # and VERIFY-403, in the same way: 40 ran (VERIFY-411). reverse_test
+          # left them with VERIFY-428, mem_swap's buffer being 64 bytes: 41.
           - target: aarch64-macos
             runner: macos-latest
-            pin: "62 / 63 compiled, 40 ran; not compiled: lifetime_token_test; did not run: reverse_test sort_test memory_test lifetime_test region_test slice_test array_test smallvec_test deque_test hashmap_multi_test hashmap_test priority_queue_test stringbuf_test vec_test const_correctness_test impl_defined_test separate_compilation_test diag_test option_test file_test intern_test log_test"
+            pin: "62 / 63 compiled, 41 ran; not compiled: lifetime_token_test; did not run: sort_test memory_test lifetime_test region_test slice_test array_test smallvec_test deque_test hashmap_multi_test hashmap_test priority_queue_test stringbuf_test vec_test const_correctness_test impl_defined_test separate_compilation_test diag_test option_test file_test intern_test log_test"
           - target: x86_64-macos
             runner: macos-15-intel
             pin: "62 / 63 compiled, 62 ran; not compiled: lifetime_token_test"
