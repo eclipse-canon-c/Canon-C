@@ -89754,3 +89754,86 @@ decided little of `util/`, nothing of `algo/`, and is not asked again
 (VERIFY-437).
 
 **Closed.**
+
+---
+
+## VERIFY-435: Pre-registration — What Twelve Functions Answer, in Their Headers; a Vector without a Buffer, Cut at 0; and What the Headers Said of Their Own Proofs
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-435 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-427 to VERIFY-434 and with VERIFY-436, VERIFY-437, VERIFY-438; none has run in CI. |
+| **Baseline**   | VERIFY-434's push, a3790228: all twenty-three workflows, 878 jobs, nine of them red in `3`, `7`, `14` and `18` (VERIFY-436). |
+| **Scope**      | `core/primitives/ptr.h`, `core/arena.h`, `core/pool.h` and `semantics/borrow.h`: contracts. `data/vec/vec_impl.h`: one question more where a view is cut. Six other headers: comments alone. The vector's tests, its driver and its coverage program; four callers in `7`; the pins of every proof that reads one of them, of sizes, statements and coverage; three pages. |
+| **Category**   | What VERIFY-430 found; VERIFY-018's finding F2, closed; measured by VERIFY-432. |
+
+### What changes
+
+**Twelve contracts say what their functions answer**, which a program that
+proves its own code can go by from now on:
+
+- **`pool.h`**: which slot `pool_get_const` gives; how many bytes are in use
+  and in all; and that the four views of bytes are those.
+- **`arena.h`**: where the free bytes start, in both forms.
+- **`borrow.h`**: what a cut of a borrowed string is.
+- **`ptr.h`**: what `ptr_is_aligned` answers of a pointer that is not NULL, and
+  what `ptr_diff` gives.
+
+**Two contracts ask for less.** `ptr_diff` and `ptr_span` take a pointer one
+past the end of its object, as C does and as their comments show first.
+
+**A vector without a buffer can be cut at 0.** `vec_T_slice_init(v, 0, 0)`
+added 0 to NULL there, which C leaves undefined, and the contract left the call
+out since VERIFY-018 (F2). The function asks for the buffer now, and gives the
+empty view that it gave before.
+
+### What the headers said of themselves
+
+Each header says in a comment how it is verified. Ten said what was so when
+they were written, and a reader of the header has no other page beside it:
+
+| header | said | now |
+|--------|------|-----|
+| `slice.h`, `borrow.h` | the functions that their macros make are not proved, for the preprocessor strips their contracts | WP proves them under `-CC`, since VERIFY-025 |
+| `arena.h`, `memory.h` | a macro that allocates is not proved, by `slice.h`'s precedent | it is an expression, which has no contract; what it calls has one |
+| `pool.h` | what goals the first run would leave | that each function asks for a live pool and gives one back |
+| `checked.h` | that the divisions are expected to be proved | every goal is |
+| `diag.h` | that the contract handler's two goals are left | none is, since VERIFY-039 |
+| `memops.h` | CPAchecker's answers on `memory.h` and `slice.h` are not held | they are, of its predicate analysis |
+| `ptr.h`, `bitset.h` | that tests alone vouch for what a contract does not say | CBMC checks it |
+
+No line of these moves, so that no machine code and no pin does.
+
+### Measured
+
+- **WP**, by VERIFY-432's cases in this push's baseline: each goal of the
+  fourteen functions and of the four callers proved, at x86-64 and at the
+  Cortex-M4, no smoke test failed, and how many goals each job gets.
+- **The tests** in nine builds, here; the vector's cut of a vector without a
+  buffer and of none is new among them.
+- **Sizes**: the vector's 2 to 8 bytes more on each processor. On the
+  Cortex-M0+ four other headers move by 4 or 8 bytes, for a contract that fails
+  names its line.
+- **MC/DC**: `vec_cover.c` 160 of 162, 158 of 160 before.
+- **935 small wrong changes** to the five headers: 854 are noticed, as before.
+  One of the new question was not at first, and a test was written for it.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **`4`** to **`6`**, each name that is left as before: `ptr` 984 of 988, `memory` 2108 of 2137, `arena` 2865 of 2896, `pool` 3426 of 3457, `region` 3048 of 3082, `borrow` 1614 of 1626, `vec` 5050 of 5141, `bitset` 4322 of 4395, `priority-queue` 4213 of 4249, `vec-range` 4603 of 4646, `vec-fmt` 4686 of 4731, `stringbuf` 4234 of 4269, `stack` 5300 of 5367. | another line or name | H: measured |
+| X2 | **`7`**: `borrow` 1958 of 1970, `vec` 5099 of 5166, `vec_struct` 5097 of 5164, `callers` 400 of 400. | another line or name | H: measured |
+| X3 | **`10`** and **`11`**: as many goals more at their models, and no name more. | another name | M–H: five of the cases measured at the Cortex-M4 |
+| X4 | **`13`**: each prover alone leaves what is pinned. | another name | M: from the probe's run alone |
+| X5 | **`14`** to **`16`**: Eva, MetAcsl's rules and the smoke tests as pinned. | another line | H at three models |
+| X6 | **`1`, `2`, `18`, `21`**: green; **`3`**: sizes, statements and coverage as pinned. | a test that fails, another figure | H for what runs here |
+| X7 | **All else** as VERIFY-436 to VERIFY-438 say. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+What is left to CBMC of these headers: what a mask or a count of bits comes to,
+and that a block is aligned (VERIFY-438).
