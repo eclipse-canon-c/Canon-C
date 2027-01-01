@@ -89503,6 +89503,7 @@ Two of three. The nine answers are checked on every push that touches them.
 | **ID**         | VERIFY-432 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-425 and VERIFY-426 and with VERIFY-427 to VERIFY-431; none has run in CI. |
+| **Status update** | 2027-01-01 — Scored: U1 to U4 MATCH; U5 and U6 MISS. CLOSED: four of six ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-431's change, pushed with it. |
 | **Scope**      | `tools/probes/change/`: one diff and nineteen cases. No header changes. |
 | **Category**   | What VERIFY-430 found; and VERIFY-018's finding F2. |
@@ -89555,6 +89556,27 @@ of each caller at least is not.
 The change, with the figures that these cases give. What is left to CBMC then:
 what a mask or a count of bits comes to, that a block is aligned, and what goes
 through a pointer to `volatile`.
+
+### Scored (2027-01-01)
+
+The push is eighteen commits, a3790228 the last. It started all twenty-three
+workflows, by the last commit alone: 878 jobs. Nine were red: six families of
+lemmas in `7`, `compcert (aarch64-macos)` in `3`, E-ACSL's job in `14`, and the
+hash map's sixteen functions in `18`. VERIFY-436 says why, and repairs them.
+
+| # | scored |
+|---|--------|
+| U1 | **MATCH.** 23, 48, 191, 13 and 29 goals, and the vector's 29 twice, none left. |
+| U2 | **MATCH.** None left in the five. |
+| U3 | **MATCH.** 62 of 62. |
+| U4 | **MATCH.** 88 smoke tests, none failed. |
+| U5 | **MISS.** The tree's own count is the pin's in 41 of 41. But of those 41, which all read one of the five headers, twenty-four have no more: families that prove functions of their own alone. |
+| U6 | **MISS.** With VERIFY-428's O8. |
+
+Four of six, and every contract proved. They are in the headers with this push,
+with the pins that `says-count` gave (VERIFY-435).
+
+**Closed.**
 
 ---
 
