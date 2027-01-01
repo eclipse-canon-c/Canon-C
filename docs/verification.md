@@ -1827,7 +1827,7 @@ Its own that are left:
 | goals | in | why they are true, and why no prover finds it | argued in |
 |--:|:--|:--|:--|
 | 15 | `bitset_as_borrowed_bytes`, `bitset_as_bytes`, `bitset_as_cbytes`, `bitset_clear_all` 4, `bitset_init` 5, `bitset_set_all` 3 | the bytes of an object that is there can be read and written as `char`: WP's memory model keeps objects and bytes apart | VERIFY-017 |
-| 5 | `bitset_clear`, `bitset_clear_padding` 2, `bitset_set`, `bitset_toggle` | no bit is set past the end of a bitset's last word: the provers do not know the masks. CBMC checks it | VERIFY-039 |
+| 5 | `bitset_clear`, `bitset_clear_padding` 2, `bitset_set`, `bitset_toggle` | ? | VERIFY-444 |
 | 2 | `bitset_find_next`, `bitset_find_next_option` | a bound that the code keeps, and that the contract of a function it calls does not say | VERIFY-039 |
 
 <!-- trace.py: end -->
@@ -2019,7 +2019,7 @@ Its own that are left:
 |--:|:--|:--|:--|
 | 6 | `option_hashmap_val_t_and_then`, `option_hashmap_val_t_combine_with`, `option_hashmap_val_t_eq`, `option_hashmap_val_t_filter`, `option_hashmap_val_t_map`, `option_hashmap_val_t_or_else` | what a caller passes to an Option's combinator is a function: `\valid_function` again | VERIFY-014 |
 | 6 | `result_hashmap_val_t_Error_and_then`, `result_hashmap_val_t_Error_eq` 2, `result_hashmap_val_t_Error_map`, `result_hashmap_val_t_Error_map_err`, `result_hashmap_val_t_Error_or_else` | what a caller passes to a Result's combinator is a function: `\valid_function` again | VERIFY-015 |
-| 1 | `hm_home` | sums, shifts and masks of 32 or 64 bits, stated of unbounded integers. Coq proves those of `bits.h` | VERIFY-039 |
+| 1 | `hm_home` | ? | VERIFY-444 |
 
 <!-- trace.py: end -->
 

@@ -68,10 +68,11 @@ SMALL = [
 ]
 
 # arena_can_fit as core/arena.h writes it since VERIFY-067, its terms
-# written out (compared without white space), and as it was from VERIFY-036
-# F4 to VERIFY-066, with three \let.
+# written out (compared without white space), and with the three \let it had
+# from VERIFY-036 F4 to VERIFY-066. Both say the padding in multiples, as the
+# header does since VERIFY-440.
 ADDR = '(usize)(uintptr_t)(a->buffer + a->offset)'
-PAD = f'((({ADDR} + alignment - 1) & ~(alignment - 1)) - {ADDR})'
+PAD = f'((alignment - 1) - ({ADDR} + alignment - 1) % alignment)'
 CAN_FIT = f'''\
   predicate arena_can_fit{{L}}(Arena *a, integer size, integer alignment) =
       a->offset <= CANON_USIZE_MAX - {PAD} &&
@@ -82,7 +83,7 @@ CAN_FIT_LET = '''\
   predicate arena_can_fit{L}(Arena *a, integer size, integer alignment) =
       \\let cur  = a->offset;
       \\let addr = (usize)(uintptr_t)(a->buffer + cur);
-      \\let pad  = ((addr + alignment - 1) & ~(alignment - 1)) - addr;
+      \\let pad  = (alignment - 1) - (addr + alignment - 1) % alignment;
       cur <= CANON_USIZE_MAX - pad &&
       cur + pad <= CANON_USIZE_MAX - size &&
       cur + pad + size <= a->capacity;

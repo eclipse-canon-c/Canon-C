@@ -440,8 +440,8 @@ static inline usize align_down(usize n, usize align) {
     requires align > 0;
     requires (align & (align - 1)) == 0;
     assigns  \nothing;
-    ensures  exact: \result == (align - 1) - (n + align - 1) % align;
     ensures  least: \result < align;
+    ensures  exact: \result == (align - 1) - (n + align - 1) % align;
     ensures  multiple: (n + \result) % align == 0;
  */
 static inline usize align_padding(usize n, usize align) {

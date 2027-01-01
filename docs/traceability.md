@@ -268,7 +268,7 @@ driver's, and 22 goals of masks and shifts that no prover finds are proved in Co
 | diag.h | 13 | 3090 | 3090 (100.00%) | 0 | — | — |
 | vec | 37 | 5177 | 5088 (98.28%) | 89 | 48 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-440 |
 | deque | 24 | 1850 | 1838 (99.35%) | 12 | 0 | VERIFY-014, VERIFY-015 |
-| bitset | 32 | 4405 | 4334 (98.39%) | 71 | 22 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440 |
+| bitset | 32 | 4405 | 4334 (98.39%) | 71 | 22 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440, VERIFY-444 |
 | priority_queue.h | 24 | 4259 | 4225 (99.20%) | 34 | 1 | VERIFY-008, VERIFY-015, VERIFY-039, VERIFY-440 |
 | range.h | 15 | 1677 | 1671 (99.64%) | 6 | 6 | VERIFY-014 |
 | stringbuf.h | 29 | 4305 | 4272 (99.23%) | 33 | 0 | VERIFY-008, VERIFY-017, VERIFY-440 |
@@ -276,7 +276,7 @@ driver's, and 22 goals of masks and shifts that no prover finds are proved in Co
 | vec_fmt.h | 2 | 4767 | 4724 (99.10%) | 43 | 4 | VERIFY-008, VERIFY-015, VERIFY-017, VERIFY-042, VERIFY-440 |
 | stack.h | 14 | 5403 | 5338 (98.80%) | 65 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
 | array.h | 20 | 2038 | 2018 (99.02%) | 20 | 6 | VERIFY-008, VERIFY-014, VERIFY-017 |
-| hashmap | 24 | 3535 | 3495 (98.87%) | 40 | 13 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-039 |
+| hashmap | 24 | 3535 | 3495 (98.87%) | 40 | 13 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-039, VERIFY-444 |
 | **all** | 534 | 66471 | 65848 (99.06%) | 623 |  |  |
 
 <!-- trace.py: end -->
@@ -330,9 +330,9 @@ stand on.
 | `intern` | 8 | 351 | 348 (99.15%) | 3 | VERIFY-406 |
 | `intern_alike` | 1 | 15 | 15 (100.00%) | 0 | — |
 | `intern_alike_lemma` | — | 2 | 2 (100.00%) | 0 | — |
-| `crc` | 31 | 328 | 327 (99.70%) | 1 | VERIFY-394 |
+| `crc` | 31 | 328 | 327 (99.70%) | 1 | VERIFY-444 |
 | `parse` | 6 | 439 | 436 (99.32%) | 3 | VERIFY-394 |
-| `random` | 8 | 133 | 128 (96.24%) | 5 | VERIFY-394 |
+| `random` | 8 | 133 | 128 (96.24%) | 5 | VERIFY-394, VERIFY-444 |
 | `stopwatch` | 7 | 59 | 59 (100.00%) | 0 | — |
 | `util_lemmas` | — | 49 | 46 (93.88%) | 3 | VERIFY-394 |
 
@@ -342,7 +342,7 @@ stand on.
 
 <!-- trace.py: arguments -->
 
-263 goals, by name, are left in all, and each has one of these 27 arguments:
+263 goals, by name, are left in all, and each has one of these 28 arguments:
 
 | why it is true, and why no prover finds it | record | goals | in the units and families |
 |:--|:--|--:|:--|

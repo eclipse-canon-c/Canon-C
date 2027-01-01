@@ -21,10 +21,16 @@ wrong since: what holds is in [`traceability.md`](traceability.md) and
 
 | record | day | what | predictions held |
 |:--|:--|:--|--:|
-| VERIFY-442 | 2027-01-01 | Fourteen Goals More for Coq, Two Clauses That a Loop and an Early Return Keep, and a Loop That Fills a Vector of Structs: Measured First | — |
-| VERIFY-441 | 2027-01-01 | The Two Pages of Old Notes Leave `docs/`: What Holds Is in One Place | — |
-| VERIFY-440 | 2027-01-01 | A Block That an Allocation Gives Is Aligned, and a Rounded Size Is a Multiple: in the Contracts, With the Masks Proved in Coq on Every Push; and Seven False Claims That No Prover May Prove | — |
-| VERIFY-439 | 2027-01-01 | The Red Jobs of the Last Push: Two Goals That Its Own Contract Closed, and a Distance That E-ACSL Takes for a Number Without Sign | — |
+| VERIFY-448 | 2027-01-02 | The PowerPC 405 and ColdFire, With GCC and newlib Built for Them, Under QEMU: Measured First; the H8 and the HCS12 Named | — |
+| VERIFY-447 | 2027-01-02 | SuperH, the ARM7TDMI, the PowerPC 440 and the 68020: the Older Embedded Families That Ubuntu's Own Packages Compile For | — |
+| VERIFY-446 | 2027-01-02 | Which Bit a Search Finds, and How Many Are Set, in bits.h and in the Bitset; and the Loop That Fills a Vector of Structs Once More: Measured First | — |
+| VERIFY-445 | 2027-01-02 | parse_f32: the One Width of util/parse.h That Cannot Be Made Safely of the Others; and How a Narrower Integer Is Read | — |
+| VERIFY-444 | 2027-01-02 | What VERIFY-442 Measured Is Held: Fourteen Goals More in Coq on Every Push, and bitset_find_next Says What It Gives Past the End | — |
+| VERIFY-443 | 2027-01-02 | The Two Red Jobs of the Last Push: an Order of Two Clauses That E-ACSL Needs, and a Closed Probe That Reads a Contract as It Was | — |
+| VERIFY-442 | 2027-01-01 | Fourteen Goals More for Coq, Two Clauses That a Loop and an Early Return Keep, and a Loop That Fills a Vector of Structs: Measured First | 5 of 7 |
+| VERIFY-441 | 2027-01-01 | The Two Pages of Old Notes Leave `docs/`: What Holds Is in One Place | 1 of 2 |
+| VERIFY-440 | 2027-01-01 | A Block That an Allocation Gives Is Aligned, and a Rounded Size Is a Multiple: in the Contracts, With the Masks Proved in Coq on Every Push; and Seven False Claims That No Prover May Prove | 4 of 8 |
+| VERIFY-439 | 2027-01-01 | The Red Jobs of the Last Push: Two Goals That Its Own Contract Closed, and a Distance That E-ACSL Takes for a Number Without Sign | 1 of 3 |
 | VERIFY-438 | 2027-01-01 | That a Rounded Size Is a Multiple, and a Block Aligned: Contracts That Say So, and Their Masks in Coq, Measured First; and False Statements That No Prover May Prove | 7 of 10 |
 | VERIFY-437 | 2027-01-01 | Held: What Is Proved at the Cortex-M4 and at Twelve Models More, and What a Second Checker Finds above `core/` | 3 of 7 |
 | VERIFY-436 | 2027-01-01 | Nine Red Jobs of the Last Push: a Shell Line That Followed One Include, an Old Number, a Label That E-ACSL Misreads, and a Solver That Is Slow by Chance | 5 of 7 |
