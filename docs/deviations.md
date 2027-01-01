@@ -88856,3 +88856,98 @@ VERIFY-426's matter.
 ### What follows
 
 The swap's buffer: VERIFY-426 measures one of 64 bytes, as the author chose.
+
+---
+
+## VERIFY-426: Pre-registration — The Two Changes to Come, Measured Together: One Swap for Elements of Any Size, and the Priority Queue's Unit Whole
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-426 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-424 and with VERIFY-425; none has run in CI. |
+| **Baseline**   | VERIFY-425's change, pushed with it. |
+| **Scope**      | `tools/probes/change/`: two diffs and twelve cases; its page. No line of the library's. |
+| **Category**   | A measurement before two changes. |
+
+### One swap, of any size
+
+VERIFY-425 found that eighteen functions need more than 256 bytes of stack for
+one reason: `mem_swap` keeps a buffer of that size, whatever it swaps. And it
+refuses an element that is larger, so that the sorts, `algo_reverse` and the
+priority queue each have a loop beside it. VERIFY-424 measured a faster swap
+for the first two. The change goes further:
+
+- **Any size.** `mem_swap` takes the loop itself: up to `CANON_MEM_SWAP_MAX`
+  bytes through its buffer, more byte by byte. No call that works today fails
+  then.
+- **The three places** call it, and nothing else. Two loops over pieces go,
+  with the 36 assertions that their proof needed, and the queue's swap has one
+  way where it had two.
+- **64 bytes, not 256,** unless the program says otherwise. Which it should be
+  was the author's choice, for it has two sides.
+
+| on a Cortex-M4, `-Os`, as shipped | stack today | then |
+|-----------------------------------|-------------|------|
+| a push on the priority queue | 416 | 224 |
+| `algo_sort` | 448 | 232 |
+| `algo_reverse` | 328 | 128 |
+
+Nanoseconds an element, GCC 13 at `-O2` on x86-64:
+
+| element | 8 bytes | 64 bytes | 200 bytes | 600 bytes |
+|---------|---------|----------|-----------|-----------|
+| `algo_sort`, today | 460 | 264 | 275 | 733 |
+| then | 165 | 132 | 722 | 2120 |
+| `algo_reverse`, today | 34 | 16 | 16 | 49 |
+| then | 7 | 4 | 61 | 184 |
+
+An element of more than 64 bytes takes up to four times as long there. Clang,
+and GCC at `-O3`, are as fast as today or faster at each of these sizes.
+
+On a Cortex-M4 at `-Os` a program that sorts, reverses or has a queue has as
+much code as today, within six bytes. At `-O2`, where GCC puts the swap into
+each function that calls it, the three headers have 88 to 370 bytes more, as
+shipped.
+
+### The queue's unit, whole
+
+VERIFY-424's run has the queue's own functions. But WP gives each lemma of a
+file to every goal of it, those of the headers that it includes too. In
+VERIFY-414 the hash map's lemmas cost one goal of `bits.h` its only prover,
+which VERIFY-421 had to repair. So `beside-memory`, `beside-rest` and, at the
+Cortex-M4, `beside-m4` run the unit's 157 other functions beside the queue's
+lemmas. Here, with the older provers, two goals of 2459 are lost, that
+`bytes_equal` and `mem_equal_bytes` find equal what is equal; facts on products
+of two numbers do it. Ten on the products of `checked.h` are found that were
+not.
+
+### One diff
+
+The queue's order, as VERIFY-424 measured it, and the swap are one diff, so
+that `one-swap-count` gives each proof job's goals as they will be: `mem_swap`
+is in every unit that includes `core/memory.h`. The sorts are measured in two
+forms: with a name of their own for the swap, whose contract speaks in the
+words of their proof, and without one, which is simpler to read.
+
+Here, with the older provers, every goal is proved of `mem_swap`, at 64 and at
+32 bits, of the queue's swap and of `algo_reverse`. Of the insertion sort
+without the name three are not, beyond those that they never find.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **`9`, `one-swap` and `one-swap-m4`**: each goal proved. | one left | M–H: so here at 64 and 32 bits |
+| Q2 | **`9`, `one-swap-queue`, `one-swap-queue-m4`, `one-swap-reverse`, `one-swap-sort`**: each goal proved. | one left | M–H: so here at x86_64 |
+| Q3 | **`9`, `one-swap-sort-direct`**: the comparator's goal left, which is pinned, and no other. | another left | L–M: three are left here |
+| Q4 | **`9`, `one-swap-smoke`**: WP fails the smoke tests of `mem_swap` that it fails today, and no other. | another | M |
+| Q5 | **`9`, `one-swap-count`**: each unit that reads `core/memory.h` moves by the same number of goals, but the queue's; `sort` and `reverse` have fewer. | a unit that moves by another number | M: a unit under another memory model may split them otherwise |
+| Q6 | **`9`, `beside-memory` and `beside-rest`**: together they leave the 35 goals that the queue's job pins of other headers; so does `beside-m4`. | another goal left | M: two more are left here; CI's provers are newer, and in the hash map's unit two of them still find the one of `bytes_equal` |
+
+**Not predicted**: how many goals each has; which prover finds what.
+
+### What follows
+
+Both changes are made in the push after, with their pins, tests of elements of
+any size, and a row in `RELEASES.md` for the smaller buffer.
