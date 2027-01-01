@@ -90252,6 +90252,7 @@ So VERIFY-440 leaves `align_up` its own mask, and Coq two goals more.
 | **ID**         | VERIFY-439 |
 | **Date**       | 2027-01-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-435 to VERIFY-438 and with VERIFY-440, VERIFY-441, VERIFY-442; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: B1 MATCH; B2 and B3 MISS. CLOSED: one of three ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-438's push, 7fd422f0: all twenty-three workflows, 873 jobs, 81 of them red in `4`, `6`, `7`, `9`, `10`, `11`, `13` and `14`. |
 | **Scope**      | `core/primitives/ptr.h`, one clause; the pins of each proof job that reads `core/memory.h`, in `4` to `7`, `9`, `10`, `11` and `13`; `docs/deviations.md`, one table. No code. |
 | **Category**   | Two repairs: of pins, and of a clause's wording. |
@@ -90304,6 +90305,26 @@ for a distance backwards. WP, Eva and CBMC read it as C does.
 
 What a contract newly says is looked for in the record's retirements before the
 pins are written.
+
+### Scored (2027-01-02)
+
+The push is twelve commits, a405785f the last. It started every workflow but
+`23`, by the last commit alone: twenty-two, 850 jobs. Three were red: E-ACSL's
+in `14` and `evaerror-probe` in `9`, which VERIFY-443 explains and repairs, and
+in `11` the pool's at `tricore_tc39xx`, whose runner GitHub shut down 27
+minutes after WP had begun. That job has no result.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** No job leaves one of the two. The one that GitHub stopped has printed neither, and did not end. |
+| B2 | **MISS.** Ten run, and none of their annotations fails; nine stop on `mkBinOp`, `ptr` and `memory` with the seven. VERIFY-440 wrote their contracts anew, in an order of clauses that E-ACSL cannot translate. |
+| B3 | **MISS.** With VERIFY-440's C6. |
+
+One of three. The two goals are proved and are in no pin. `ptr_diff`'s distance
+says the same the other way round, which E-ACSL reads right, but the two
+programs did not get as far.
+
+**Closed.**
 
 ---
 
