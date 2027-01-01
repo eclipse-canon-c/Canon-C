@@ -89837,3 +89837,81 @@ No line of these moves, so that no machine code and no pin does.
 
 What is left to CBMC of these headers: what a mask or a count of bits comes to,
 and that a block is aligned (VERIFY-438).
+
+---
+
+## VERIFY-436: Pre-registration — Nine Red Jobs of the Last Push: a Shell Line That Followed One Include, an Old Number, a Label That E-ACSL Misreads, and a Solver That Is Slow by Chance
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-436 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-427 to VERIFY-434 and with VERIFY-435, VERIFY-437, VERIFY-438; none has run in CI. |
+| **Baseline**   | VERIFY-434's push, a3790228: nine jobs red, in `3`, `7`, `14` and `18`, and everything else green. |
+| **Scope**      | `tools/lemmas.py`, new, in `8`, and the line of `proofs-cc.yml` that it takes the place of; `analysis.yml`'s pin of CompCert at Apple silicon; a label in the loop of `core/memory.h`'s `mem_swap`; E-ACSL's pins; `tools/cbmc/cbmc.py`, which tries twice; `tools/doc_tables.py` and three pages. |
+| **Category**   | A repair. No test and no proof of the library failed. |
+
+### What was red, and why
+
+| jobs | what happened |
+|------|---------------|
+| six of **`7`**, the families of lemmas | they stop before WP. A step asks that each file that states a lemma is read by a family that proves it, and looked for the file in the drivers' own includes alone: VERIFY-427's `algo_count_lemmas.h` comes in by way of another file |
+| **`3`**, CompCert at Apple silicon | one test more runs, 41 where 40 were pinned. `reverse_test` no longer stops at the compiler's error, its frame being smaller since VERIFY-428 |
+| **`14`**, E-ACSL | 130 failures of two loop invariants of `mem_swap`, which WP proves |
+| **`18`**, the hash map's sixteen functions | `hashmap_get`'s harness was stopped at ten minutes, where it took 75 seconds before |
+
+My own run of each proof job's gates, which goes before every push, left out
+the step that stopped the six: it does now what the workflow does, and shows
+the same six on that push's tree.
+
+### What changes
+
+**Each lemma is proved by a job: a script asks.** WP takes a lemma as known in
+each goal of the file that states it, and proves the lemma only where a run
+asks for it. `tools/lemmas.py` follows every `#include` from the units of `4`
+to `6` and the families of `7`, and fails where a lemma is proved by none:
+212 lemmas in 22 files, 102 of them proved in a unit and 110 by a family
+alone. It is a step of `8` and takes seconds; `7`'s step asks no more.
+
+**CompCert's pin** is 41 of 63. Three pages said 42, as it was until
+VERIFY-411: their figures are held to the workflow's pins from now on, with
+those of the other targets.
+
+**E-ACSL takes `LoopEntry` for the present.** It warns that it does not know
+the label and then compares with what the memory holds now, so that an
+invariant that speaks of the values at the loop's start fails where it holds. A
+program that has E-ACSL check it would have stopped there. The loop's four
+invariants name a label of its own now, written as ghost code just before it.
+Of such a label E-ACSL says that it leaves the invariant out. WP gives the same
+goals, 69 of 69 here. `diag.h` has two invariants at `LoopEntry`, of whole
+structs, which E-ACSL leaves out as they are.
+
+**MiniSat may be slow by chance.** The harness does not speak of what
+VERIFY-428 changed, but the formula has other numbers for the same things, and
+here the solver takes seconds or more than ten minutes by that alone. `cbmc.py`
+gives what is not decided in five minutes to it a second time, in another form,
+with the parts that no claim depends on left out (`--slice-formula`), and ten
+minutes. The hash map's harnesses have that form from the start: the sixteen
+take four minutes here, and `hashmap_get`'s three seconds.
+
+The priority queue's line of E-ACSL, measured since VERIFY-427, is held:
+E-ACSL stops on a term that mixes two kinds of integers, as it does on six
+other programs.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Y1 | **`7`**: every family green; `lemmas` 79 of 81, `util_lemmas` 46 of 49, `data_lemmas` 52 of 54, and the other three whole. | another line | H: they are so at the Cortex-M4 in the last push |
+| Y2 | **`8`**: green, with one step more: 212 lemmas, 102 and 110, 0 problems. | a problem | H: run here |
+| Y3 | **`3`**: CompCert at Apple silicon as pinned, 41 run. | another test | M–H: the vector's test has grown, and does not run there as it is |
+| Y4 | **`14`**: E-ACSL: 12 programs run, `memory` among them, no annotation failing; 7 stop on `mkBinOp`. | another line | M–H: the older E-ACSL here leaves the four out |
+| Y5 | **`18`**: the hash map's sixteen harnesses verified, and every other unit. | another verdict, or one stopped | H: run here |
+| Y6 | **`4`** to **`7`**, **`10`**, **`11`**, **`13`**: the label moves no goal. | a goal that moves | H: the same 69 here |
+| Y7 | **All else** as VERIFY-435, VERIFY-437 and VERIFY-438 say. | another outcome | H |
+
+**Not predicted**: how long each harness takes.
+
+### What follows
+
+None of this is left open.
