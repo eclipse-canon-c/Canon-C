@@ -43,6 +43,9 @@ on:
       - 'vmacros/vdrivers/result_verify.h'
       - 'vmacros/vdrivers/hashmap_verify.h'
       - 'vmacros/vdrivers/hashmap_lemmas.h'
+      - 'vmacros/vdrivers/priority_queue_*.h'
+      - 'vmacros/vdrivers/algo_*_lemmas.h'
+      - 'vmacros/vdrivers/algo_lemmas.h'
       - 'vmacros/vdrivers/vec_verify.h'
       - 'vmacros/vdrivers/deque_verify.h'
       - 'vmacros/vdrivers/bitset_verify.h'
@@ -312,7 +315,7 @@ jobs:
           - { name: vec,            file: vmacros/vdrivers/vec_verify.h,       incs: "-I core/primitives -I core -I semantics -I data -I .",     wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 240 }
           - { name: deque,          file: vmacros/vdrivers/deque_verify.h,     incs: "-I core/primitives -I core -I semantics -I data -I .",     wp_model: "-wp-model Typed",      extra: "",                         minutes: 240 }
           - { name: bitset,         file: vmacros/vdrivers/bitset_verify.h,    incs: "-I core/primitives -I core -I semantics -I data -I .",     wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 300 }
-          - { name: priority-queue, file: data/priority_queue.h,               incs: "-I data -I core -I core/primitives -I semantics -I .",     wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 330 }
+          - { name: priority-queue, file: vmacros/vdrivers/priority_queue_verify.h, incs: "-I data -I core -I core/primitives -I semantics -I .",     wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 330 }
           - { name: range,          file: vmacros/vdrivers/range_verify.h,     incs: "-I core/primitives -I core -I semantics -I data -I .",     wp_model: "-wp-model Typed",      extra: "",                         minutes: 120 }
           - { name: vec-range,      file: vmacros/vdrivers/vec_range_verify.h, incs: "-CC -I core/primitives -I core -I semantics -I data -I .", wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 240 }
           - { name: vec-fmt,        file: vmacros/vdrivers/vec_fmt_verify.h,   incs: "-CC -I core/primitives -I core -I semantics -I data -I .", wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 240 }

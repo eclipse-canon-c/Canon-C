@@ -22,7 +22,8 @@ VERIFY-372, VERIFY-391). Each:
   generic container includes the driver its proof instantiates, such as
   `vmacros/vdrivers/vec_verify.h` for `vec_int`; the hash map's makes the
   same instance itself, with a hash function that runs, for its proof has one
-  without a body, `OWN_INSTANCES` in `eva.py`, VERIFY-414);
+  without a body, `OWN_INSTANCES` in `eva.py`, VERIFY-414; and the priority
+  queue's includes the header, for the same reason, VERIFY-427);
 - calls the unit's functions as a user would, with values the contracts
   allow, and with the values the functions are written to refuse (a full
   container, an index out of range, an overflow);

@@ -117,45 +117,13 @@
  * asks. algo_shuffled: each value is there as many times as before. algo_tally
  * counts a value in the first n elements, algo_count in a run of them. */
 #if defined(__FRAMAC__)
-/*@ axiomatic AlgoSorting {
-      type algo_elem;
-      logic algo_elem algo_value{L}(char* at, integer size) reads at[0 .. size - 1];
-      axiom algo_value_reads{L1, L2}: \forall char* a, char* b, integer size;
-        algo_copied{L1, L2}(a, b, size) ==> algo_value{L2}(b, size) == algo_value{L1}(a, size);
-      axiom algo_any_size_some: algo_any_size > 0;
-      logic integer algo_rank(algo_cmp_fn cmp, algo_elem a, algo_elem b, char* ctx);
-      axiom algo_order_rank{L}: \forall algo_cmp_fn cmp, char* a, char* b, char* ctx;
-        algo_order{L}(cmp, a, b, ctx) ==
-        algo_rank(cmp, algo_value{L}(a, algo_any_size), algo_value{L}(b, algo_any_size), ctx);
-      axiom algo_rank_turned: \forall algo_cmp_fn cmp, algo_elem a, algo_elem b, char* ctx;
-        algo_rank(cmp, a, b, ctx) > 0 ==> algo_rank(cmp, b, a, ctx) <= 0;
-    }
-    // the value of the j-th element
-    logic algo_elem algo_nth{L}(char* base, integer j, integer size) = algo_value{L}(algo_at(base, j, size), size);
-    // 1 where an element has the value, 0 where it has not
-    logic integer algo_one(algo_elem a, algo_elem v) = a == v ? 1 : 0;
-    axiomatic AlgoCounting {
-      // how many of the first n elements have the value
-      logic integer algo_tally{L}(char* base, integer n, integer size, algo_elem v) reads base[0 .. n * size - 1];
-      axiom algo_tally_none{L}: \forall char* base, integer size, algo_elem v; algo_tally{L}(base, 0, size, v) == 0;
-      axiom algo_tally_next{L}: \forall char* base, integer n, size, algo_elem v; 0 <= n ==>
-        algo_tally{L}(base, n + 1, size, v) == algo_tally{L}(base, n, size, v) + algo_one(algo_nth{L}(base, n, size), v);
-    }
-    // and of elements lo to hi - 1
-    logic integer algo_count{L}(char* base, integer lo, integer hi, integer size, algo_elem v) =
-      algo_tally{L}(base, hi, size, v) - algo_tally{L}(base, lo, size, v);
-    // elements lo to hi - 1 have the values they had in the first state
-    predicate algo_held{L1, L2}(char* base, integer lo, integer hi, integer size) =
-      \forall integer j; lo <= j < hi ==> algo_nth{L2}(base, j, size) == algo_nth{L1}(base, j, size);
+/*@
     // j is the index after i
     predicate algo_after(integer i, integer j) = j == i + 1;
     // they are in order: none comes after the next
     predicate algo_ordered{L}(algo_cmp_fn cmp, char* base, integer lo, integer hi, integer size, char* ctx) =
       \forall integer i, j; lo <= i && algo_after(i, j) && j < hi ==>
         algo_rank(cmp, algo_nth{L}(base, i, size), algo_nth{L}(base, j, size), ctx) <= 0;
-    // they are those of the first state, each as many times, in any order
-    predicate algo_shuffled{L1, L2}(char* base, integer lo, integer hi, integer size) =
-      \forall algo_elem v; algo_count{L2}(base, lo, hi, size, v) == algo_count{L1}(base, lo, hi, size, v);
     // a count taken in four: the elements before j - 1, it, j, and those after j
     predicate algo_count_parts{L}(char* base, integer lo, integer j, integer hi, integer size, algo_elem v) =
       algo_count{L}(base, lo, hi, size, v) ==

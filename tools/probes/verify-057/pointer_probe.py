@@ -51,7 +51,7 @@ UNITS = {
     'frama-c-vec': ('vmacros/vdrivers/vec_verify.h', 'Typed+Cast', '-I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG'),
     'frama-c-deque': ('vmacros/vdrivers/deque_verify.h', 'Typed', '-I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG'),
     'frama-c-bitset': ('vmacros/vdrivers/bitset_verify.h', 'Typed+Cast', '-I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG'),
-    'frama-c-priority-queue': ('data/priority_queue.h', 'Typed+Cast', '-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG'),
+    'frama-c-priority-queue': ('vmacros/vdrivers/priority_queue_verify.h', 'Typed+Cast', '-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG'),
     'frama-c-range': ('vmacros/vdrivers/range_verify.h', 'Typed', '-I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG'),
     'frama-c-vec-range': ('vmacros/vdrivers/vec_range_verify.h', 'Typed+Cast', '-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG'),
     'frama-c-vec-fmt': ('vmacros/vdrivers/vec_fmt_verify.h', 'Typed+Cast', '-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG'),

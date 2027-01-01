@@ -218,7 +218,15 @@ jobs:
           # and frama-c-priority-queue, and give their contracts here. No
           # driver job: these contracts are stated in the macro alone.
           - { family: vec_slice, driver: vec_slice_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "83 / 84", unproved: 1, fct: "vec_int_as_slice,vec_int_as_slice_full,vec_int_as_bytes" }
-          - { family: pq, driver: pq_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "231 / 239", unproved: 8, fct: "pq_int_init,pq_int_heapify,pq_int_push_result,pq_int_pop_option,pq_int_peek_option,pq_int_remove_at_result,pq_int_push,pq_int_pop,pq_int_peek,pq_int_remove_at,pq_int_len,pq_int_capacity,pq_int_remaining,pq_int_is_empty,pq_int_is_full,pq_int_as_bytes,pq_int_as_cbytes" }
+          - { family: pq, driver: pq_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "238 / 246", unproved: 8, fct: "pq_int_init,pq_int_heapify,pq_int_push_result,pq_int_pop_option,pq_int_peek_option,pq_int_remove_at_result,pq_int_push,pq_int_pop,pq_int_peek,pq_int_remove_at,pq_int_len,pq_int_capacity,pq_int_remaining,pq_int_is_empty,pq_int_is_full,pq_int_as_bytes,pq_int_as_cbytes" }
+          # pq_facts (VERIFY-427): what the queue's callers take as axioms, for each
+          # needs an induction, by loops, in two functions that nothing calls.
+          # pq_callers: three that use a queue, proved from its contracts alone, and
+          # pq_callers_lemmas the three steps that lead there. As VERIFY-423
+          # measured. The queue's own lemmas are proved in its unit, 6's.
+          - { family: pq_facts, driver: priority_queue_facts_verify.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "31 / 31", unproved: 0, fct: "pq_front_first_by_steps,algo_count_there_by_steps" }
+          - { family: pq_callers, driver: priority_queue_callers_verify.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "49 / 49", unproved: 0, fct: "caller_pops_twice,caller_pushes_and_pops,caller_heapifies" }
+          - { family: pq_callers_lemmas, driver: priority_queue_callers_verify.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "4 / 4", unproved: 0, prop: "algo_count_of,pq_front_first_of,pq_front_copied" }
           # queue (VERIFY-413): the queue's fourteen functions, whose contracts
           # speak of a queue, first in, first out, proved from the deque's,
           # which the family deque proves; as VERIFY-408 measured.

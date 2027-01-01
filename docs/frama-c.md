@@ -257,8 +257,8 @@ WP-verified in this baseline" and "validated by testing and fuzzing
 only", which its own "Verification scope" contradicts;
 `semantics/borrow.h`'s, "deliberately outside the verified surface";
 `core/memory.h`'s and `core/arena.h`'s on their typed macros, which give
-the stripping as the reason; and the comments of `5`'s borrow job and
-`6`'s priority queue job.
+the stripping as the reason; and the comments of `5`'s borrow job. (`6`'s
+priority queue job, named here too, has new ones since VERIFY-427.)
 
 **Pointers to a list that did not hold them.** `verification.md`'s card
 of range.h parks `RANGE_FOR` "per `docs/vmacros.md`", and `6`'s priority

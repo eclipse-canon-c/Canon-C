@@ -1395,7 +1395,10 @@ configuration not listed in these documents is not checked.
   with the job that shows it, and which are not supported and why:
   [`docs/architectures.md`](docs/architectures.md).
 - **Formal verification**: Frama-C/WP on every verified unit, the ten core/
-  units at ten machine models; each of compare.h's 24 comparators proved a
+  units at ten machine models, and with memory safety that the hash map finds
+  what was stored in it (VERIFY-414) and that no element of a priority queue
+  comes before its front, by any comparator that is an order (VERIFY-427);
+  each of compare.h's 24 comparators proved a
   total order, of its code (VERIFY-084); Coq for the twelve goals of bits.h
   the provers leave; CBMC on core/primitives/'s functions, bits.h's
   eighteen, checked.h's thirty-five, saturating.h's thirty but its four 64-bit

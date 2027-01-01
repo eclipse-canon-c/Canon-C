@@ -1,8 +1,8 @@
 /*
  * priority_queue.h: a min-queue of u32 over a buffer, with compare.h's
- * comparator as its proof requires: pushed until full, peeked, popped in
- * order, an element removed by index, a buffer heapified in place; and the
- * calls it refuses.
+ * comparator: pushed until full, peeked, popped in order, an element removed
+ * by index, a buffer heapified in place; and the calls it refuses. (Its proof
+ * is for any comparator that writes nothing, which has no body to run.)
  */
 #define CANON_CONTRACT_IMPL
 #include "data/priority_queue.h"

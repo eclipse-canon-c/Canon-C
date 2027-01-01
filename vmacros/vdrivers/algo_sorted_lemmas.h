@@ -1,26 +1,12 @@
 /* algo_sorted_lemmas.h -- elements in order, and each as many times as before,
  * for sort's driver. The predicates are sort_impl.h's; every lemma is proved.
  */
-/* Equal elements are counted alike, whatever else changed. By induction on how
- * many, which the provers do not find: algo_counted_verify.h proves it, by a
- * loop, without this axiom. */
-/*@ axiomatic AlgoCountedAlike {
-      axiom algo_count_reads{L1, L2}: \forall char* a, char* b, integer x, xe, y, ye, size, algo_elem v;
-        0 <= x <= xe && 0 <= y && xe - x == ye - y &&
-        (\forall integer j; y <= j < ye ==> algo_nth{L2}(b, j, size) == algo_nth{L1}(a, j - y + x, size)) ==>
-        algo_count{L2}(b, y, ye, size, v) == algo_count{L1}(a, x, xe, size, v);
-    } */
+#include "vmacros/vdrivers/algo_count_lemmas.h"
 /*@ // where elements lie, in bytes: by a name, which the provers find, where a product they find only as it is written
     lemma algo_within_of: \forall integer lo, i, hi, size; lo <= i < hi && 0 < size ==> algo_within(lo, i, hi, size);
     lemma algo_between_of: \forall integer lo, i, j, hi, size; lo <= i && j <= hi && 0 <= size ==> algo_between(lo, i, j, hi, size);
  */
 /*@
-    // a count: none of no elements, one more or as many with the next, and of two runs side by side the sum
-    lemma algo_count_none{L}: \forall char* base, integer lo, size, algo_elem v; algo_count{L}(base, lo, lo, size, v) == 0;
-    lemma algo_count_next{L}: \forall char* base, integer lo, hi, size, algo_elem v; 0 <= hi ==>
-      algo_count{L}(base, lo, hi + 1, size, v) == algo_count{L}(base, lo, hi, size, v) + algo_one(algo_nth{L}(base, hi, size), v);
-    lemma algo_count_sum{L}: \forall char* base, integer lo, mid, hi, size, algo_elem v;
-      algo_count{L}(base, lo, hi, size, v) == algo_count{L}(base, lo, mid, size, v) + algo_count{L}(base, mid, hi, size, v);
     lemma algo_still_run{L1, L2}: \forall char* base, integer from, to, t, m;
       algo_still{L1, L2}(base, from, to) && from <= t && t + m <= to ==>
       algo_place(base + t, base, t) && algo_copied{L1, L2}(base + t, base + t, m);
@@ -47,9 +33,6 @@
 /*@ lemma algo_held_bytes{L1, L2}: \forall char* base, integer lo, hi, size;
       0 < size && algo_unchanged{L1, L2}(base, lo * size, hi * size) ==>
       algo_held{L1, L2}(base, lo, hi, size);
-    lemma algo_count_held{L1, L2}: \forall char* base, integer lo, hi, size, algo_elem v;
-      0 <= lo <= hi && algo_held{L1, L2}(base, lo, hi, size) ==>
-      algo_count{L2}(base, lo, hi, size, v) == algo_count{L1}(base, lo, hi, size, v);
     lemma algo_count_pair{L}: \forall char* base, integer lo, j, hi, size, algo_elem v;
       0 <= lo < j < hi ==> algo_count_parts{L}(base, lo, j, hi, size, v);
     // two neighbours exchanged
@@ -59,9 +42,6 @@
       algo_nth{L2}(base, j - 1, size) == algo_nth{L1}(base, j, size) &&
       algo_nth{L2}(base, j, size) == algo_nth{L1}(base, j - 1, size) ==>
       algo_count{L2}(base, lo, hi, size, v) == algo_count{L1}(base, lo, hi, size, v);
-    lemma algo_shuffled_then{L1, L2, L3}: \forall char* base, integer lo, hi, size;
-      algo_shuffled{L1, L2}(base, lo, hi, size) && algo_shuffled{L2, L3}(base, lo, hi, size) ==>
-      algo_shuffled{L1, L3}(base, lo, hi, size);
     // a run of elements copied: its bytes in runs of any size, then element by element
     lemma algo_carried_of{L1, L2}: \forall char* a, char* b, char* q, integer y, n;
       algo_place(q, b, y) && algo_copied{L1, L2}(a, q, n) ==> algo_carried{L1, L2}(a, b, y, n);

@@ -460,7 +460,8 @@ its own, or document-only per the existing macro-disposition rule):
   VERIFY-369 their contracts are in the macro body and proved at `int` under
   `-CC` (the `-CC` workflow, family pq), every goal but eight, that an `int`'s
   bytes are valid or apart from the queue's, in six functions CBMC checks
-  (`tools/cbmc/pq_typed.c`)
+  (`tools/cbmc/pq_typed.c`); since VERIFY-427 they say that the queue stays in
+  order
 - `RANGE_FOR` in `data/range.h` — a call-site loop macro beside the 15
   functions verified in place (VERIFY-028 to VERIFY-030)
 - `DIAG_PUSH` / `DIAG_PUSH_FMT` / `DIAG_RETURN_IF` / `DIAG_PROPAGATE`

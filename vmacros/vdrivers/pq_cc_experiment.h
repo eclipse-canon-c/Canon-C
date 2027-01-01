@@ -1,3 +1,8 @@
+/* The typed priority queue, at int. The comparator is any that writes nothing
+ * (compare.h), and the heap's order is claimed as the queue's own functions
+ * claim it (VERIFY-427). */
+#define CANON_WP_ALGO
+
 #include "semantics/option/option_defn.h"
 DEFINE_OPTION_STRUCT(int)
 DEFINE_OPTION_FUNCTIONS(static inline, int)

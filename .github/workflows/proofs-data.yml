@@ -1530,37 +1530,26 @@ jobs:
           done
 
   # -------------------------------------------------------------------------
-  # data/priority_queue.h — ENFORCED (VERIFY-022; runs 0-7 at CI #1281-#1289,
-  # run 6 = 7 own; commit 7 closes the last one that was pq's, run 7 pending)
+  # data/priority_queue.h — ENFORCED (VERIFY-022, since CI #1289)
   #
-  # Shape: verified IN PLACE, no cover TU and no driver. The 40 non-macro
-  # functions carry the contracts; DEFINE_PRIORITY_QUEUE's 17 typed wrappers
-  # are PARKED, on the borrow.h and diag.h precedent (docs/vmacros.md).
+  # Shape: the functions carry their contracts in place. Since VERIFY-427 the
+  # job's file is a driver, vmacros/vdrivers/priority_queue_verify.h, which
+  # brings the lemmas and says what the comparator is: any that writes nothing
+  # (compare.h's algo_any_cmp). DEFINE_PRIORITY_QUEUE's 17 typed functions are
+  # 7's family pq.
   #
-  # SCOPE, declared before the run rather than discovered in the residuals:
-  # the STRUCTURAL invariant only — validity, bounds, len <= capacity, exact
-  # accessor results, and the len arithmetic of push/pop/remove.
+  # SCOPE: the structural invariant, which is validity, bounds, len <=
+  # capacity, exact accessor results, and what push, pop and remove do to len;
+  # and since VERIFY-427 what a queue is for: no element comes before the
+  # front, and no call loses an element or makes one up.
   #
-  # HEAP ORDER IS NOT CLAIMED AND CANNOT BE. pq_sift_up_ and pq_sift_down_
-  # decide every swap by calling pq->cmp(a, b, ctx), an indirect call through
-  # a caller-supplied function pointer. WP follows an indirect call only
-  # through a `calls` clause listing its targets, a caller-supplied comparator
-  # has no finite list to write, and \valid_function is unimplemented, so
-  # "parent <= child" would be a statement about an uninterpreted function.
-  # (The verified configuration's `calls` clause over compare.h's 24
-  # comparators, VERIFY-022 commit 5, gives the call's frame, not the order.)
-  # Not a timeout; no budget touches it. option's and result's combinators
-  # meet the same limit: their contracts cannot state the callback's value
-  # either. (Their dispatch residuals, 32 and 28 when this was written, were
-  # taken for it; VERIFY-039 G11 found them to be run-time checks on the
-  # pointer, unproved for want of \valid_function, and claims false for some
-  # callbacks.) The limit is met here for the first time in a container whose
-  # CORRECTNESS ARGUMENT depends on it, since vec and deque are ordered by
-  # insertion and never needed the comparator. A priority queue's whole point
-  # is the ordering, and the ordering is the part that cannot be specified.
-  # Heap order is covered by the runtime suite instead: every pop sequence in
-  # priority_queue_test.c asserts ascending order, including through the
-  # byte-wise swap path for elements over CANON_MEM_SWAP_MAX.
+  # Until then this place said that the heap's order "is not claimed and cannot
+  # be", for a comparator that a caller supplies has no finite list to write in
+  # a `calls` clause. It needs none. algo_any_cmp is declared with a contract
+  # and no body, so that it stands for every comparator that keeps the
+  # contract; and what it answers is a logic function of the two elements'
+  # bytes and of the context, so that the order can be stated. algo/'s proofs
+  # had both first (VERIFY-370 to VERIFY-376).
   #
   # RUN-0 PREDICTIONS, scored at CI #1281/#1282 — kept as the record. The
   # RUN-1/RUN-2 arms are the ones in the WP step below.
@@ -1599,7 +1588,7 @@ jobs:
           gcc -std=c99 -I data -I core -I core/primitives -I semantics -I . \
               -D__FRAMAC__ -DCANON_NO_REQUIRE -DNDEBUG -E -C \
               -o /tmp/pq_pp.i - <<'PROBE'
-          #include "data/priority_queue.h"
+          #include "vmacros/vdrivers/priority_queue_verify.h"
           int main(void) { return 0; }
           PROBE
           # Backslash-free probes on purpose: grep reads the \r in
@@ -1607,7 +1596,8 @@ jobs:
           # CORRECTLY contracted header. Caught locally, before this job ran.
           for clause in "predicate pq_wf" "requires pq_wf(pq)" \
                         "behavior accepted" "complete behaviors" \
-                        "loop invariant pq_wf(pq)"; do
+                        "loop invariant pq_wf(pq)" \
+                        "ensures heap:" "lemma pq_whole"; do
             if ! grep -q "$clause" /tmp/pq_pp.i; then
               echo "FAIL: '$clause' is absent from the preprocessed unit."
               echo "      The __FRAMAC__ gate did not open, so WP would"
@@ -1616,7 +1606,7 @@ jobs:
               exit 1
             fi
           done
-          echo "  contracts present in preprocessed unit (5 probes)."
+          echo "  contracts present in preprocessed unit (7 probes)."
       - name: "WP: data/priority_queue.h (VERIFY-022, enforced, Typed+Cast)"
         run: |
           eval $(opam env --switch=frama-c)
@@ -1645,7 +1635,7 @@ jobs:
               -I . \
               -DCANON_NO_REQUIRE \
               -DNDEBUG" \
-            data/priority_queue.h 2>&1 | tee wp_pq_output.txt
+            vmacros/vdrivers/priority_queue_verify.h 2>&1 | tee wp_pq_output.txt
           WP_EXIT=${PIPESTATUS[0]}
           set -e
           echo ""
@@ -1835,18 +1825,14 @@ jobs:
           # below, and the tally is printed per function so any function that
           # does not reach the class it should is visible by name:
           #
-          #   CEILING (the verified-configuration shape, lifetime.h precedent):
-          #     pq_cmp_*                       -- the comparator boundary. A
-          #        `calls` clause names compare.h's 24 built-in comparators
-          #        (VERIFY-005, 268/268, all `assigns \\nothing`), and pq_wf
-          #        requires pq->cmp to be one of them, so the wrapper's frame
-          #        and termination are THEOREMS, not a trusted axiom. The
-          #        verified claim narrows to the built-in family; a caller-
-          #        supplied comparator is outside it. Expected residual: 1 --
+          #   CEILING:
+          #     pq_cmp_*                       -- the comparator boundary. The
+          #        `calls` clause names algo_any_cmp, any comparator that
+          #        writes nothing (compare.h's 24 until VERIFY-427), and pq_wf
+          #        says that pq->cmp is one. Expected residual: 1 --
           #        assert_rte_function_pointer, \\valid_function being
           #        unimplemented in Frama-C 29. If assigns or terminates ALSO
-          #        appear here, the calls clause did not take and the axiom
-          #        alternative (documented in the header) is the fallback.
+          #        appear here, the calls clause did not take.
           #   PROVER LIMIT:
           #     pq_swap__call_mem_swap_requires_2 -- two element ranges are
           #        disjoint because a != b, lifted through elem_size:
@@ -1894,7 +1880,7 @@ jobs:
           # assertion of its slot's step before the copy, as at G21.
           MULT_N=$(grep -cE '^typed_cast_pq_(swap__call_mem_swap_requires|remove_at_result_call_mem_copy_requires|push_result_call_mem_copy_requires|pop_raw_call_mem_copy_requires|peek_call_mem_copy_requires)' /tmp/pq_resid.txt || true)
           REST_N=$((OWN_N - CEIL_N - MULT_N))
-          echo "    comparator boundary (pq_cmp_):     ${CEIL_N}   (expected 1: \\valid_function only -- calls clause over the 24 built-ins)"
+          echo "    comparator boundary (pq_cmp_):     ${CEIL_N}   (expected 1: \\valid_function only -- calls clause over any comparator)"
           echo "    regions_overlap at the copies:     ${MULT_N}   (expected 0: stated by \\separated since VERIFY-040 round 2; 3 until then, pointer order across bases, VERIFY-039 batch 2; the 2 products with elem_size closed by G21's assertions)"
           echo "    everything else:                   ${REST_N}   (expected 0 -- anything here is a contract to read)"
           if [ "${REST_N}" -eq 0 ]; then
@@ -1988,7 +1974,7 @@ jobs:
             # that attempt and not in the re-run, a goal at the 120 s
             # limit. VERIFY-039 G21.)
             # ===============================================================
-            EXPECTED_PROVED="4021 / 4057"   # VERIFY-413: +45 goals, +45 proved, what a call that works leaves, as VERIFY-408 measured (3976 / 4012 before); VERIFY-407: +44 goals, +44 proved, what a refused call leaves, as VERIFY-405 measured (3932 / 3968 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (3811 / 3847 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (4796 / 4834 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (4758 / 4796 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (4754 / 4792 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (4742 / 4780 before), VERIFY-365 predicted: +20 goals, the exact results of the four at f32 and f64, all proved (4722 / 4760 before); VERIFY-362 predicted: +40 goals, the exact results of compare.h's 20 comparators at integer types, all proved (4682 / 4720 before), as VERIFY-360's probe measured them; VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (4680 / 4718 before); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4668 / 4706 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +23 goals, ptr.h's two in_object calls and the queue's fifteen calls, in 21 goals as WP 25 splits them, all proved (4645 / 4683 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved (4651 / 4689 before); VERIFY-040 round 2 predicted: regions_overlap stated by \\separated, the three copies' preconditions prove, and push_result's assertion of its slot's step is added and proved (VERIFY-039 G21 predicted: three assertions added and proved, and the two slot goals prove: 4647 / 4688; G18 predicted: memory.h's two frames prove, no goal added or removed, as in memory.h's unit: 4642 / 4685; G14 to G17 predicted: 22 goals removed and 11 added: 4640 / 4685; G11 (Bool, Error) predicted: 4636 / 4696, 56 goals added, all proved, and 14 closed; G12: 4566 / 4640; G3, CI #1344: 4526 / 4602; VERIFY-036 F4: 4523 / 4599; VERIFY-036 F1: 4521 / 4597)
+            EXPECTED_PROVED="4219 / 4255"   # VERIFY-427: +198 goals, +198 proved, the order of the queue's elements, and that no call loses one, for any comparator, as VERIFY-424 measured (4021 / 4057 before); VERIFY-413: +45 goals, +45 proved, what a call that works leaves, as VERIFY-408 measured (3976 / 4012 before); VERIFY-407: +44 goals, +44 proved, what a refused call leaves, as VERIFY-405 measured (3932 / 3968 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (3811 / 3847 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (4796 / 4834 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (4758 / 4796 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (4754 / 4792 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (4742 / 4780 before), VERIFY-365 predicted: +20 goals, the exact results of the four at f32 and f64, all proved (4722 / 4760 before); VERIFY-362 predicted: +40 goals, the exact results of compare.h's 20 comparators at integer types, all proved (4682 / 4720 before), as VERIFY-360's probe measured them; VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (4680 / 4718 before); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4668 / 4706 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +23 goals, ptr.h's two in_object calls and the queue's fifteen calls, in 21 goals as WP 25 splits them, all proved (4645 / 4683 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved (4651 / 4689 before); VERIFY-040 round 2 predicted: regions_overlap stated by \\separated, the three copies' preconditions prove, and push_result's assertion of its slot's step is added and proved (VERIFY-039 G21 predicted: three assertions added and proved, and the two slot goals prove: 4647 / 4688; G18 predicted: memory.h's two frames prove, no goal added or removed, as in memory.h's unit: 4642 / 4685; G14 to G17 predicted: 22 goals removed and 11 added: 4640 / 4685; G11 (Bool, Error) predicted: 4636 / 4696, 56 goals added, all proved, and 14 closed; G12: 4566 / 4640; G3, CI #1344: 4526 / 4602; VERIFY-036 F4: 4523 / 4599; VERIFY-036 F1: 4521 / 4597)
             EXPECTED_UNPROVED=36   # VERIFY-399: 38 -> 36, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-040 round 2 predicted: 41 -> 38 (VERIFY-039 G21 predicted: 43 -> 41; G18 predicted: 45 -> 43; G14 to G17 predicted: 60 -> 45; G11 (Bool, Error) predicted: 74 -> 60; G12: 76 -> 74; VERIFY-036 F1 ratchet, CI #1326: 76, was 77))
             PIN_NAMES=(
             "typed_cast_result_Bool_Error_and_then_assert_rte_function_pointer"

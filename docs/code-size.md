@@ -310,7 +310,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `data/hashmap/hashmap.h` | 57 | 3,124 | 3,254 | 3,416 | 2,272 | 4,236 | 10,264 |
 | `data/hashmap/hashmap_fmt.h` | 1 | 256 | 244 | 344 | 188 | 460 | 19,274 |
 | `data/hashmap/hashmap_range.h` | 2 | 268 | 276 | 294 | 198 | 316 | 25,964 |
-| `data/priority_queue.h` | 26 | 1,512 | 1,412 | 1,864 | 842 | 2,342 | 12,533 |
+| `data/priority_queue.h` | 26 | 1,512 | 1,412 | 1,864 | 842 | 2,342 | 12,539 |
 | `data/queue.h` | 14 | 156 | 128 | 180 | 94 | 712 | 4,623 |
 | `data/range.h` | 31 | 1,100 | 1,134 | 1,272 | 864 | 1,398 | 4,826 |
 | `data/stack.h` | 14 | 284 | 252 | 354 | 142 | 588 | 14,726 |

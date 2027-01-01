@@ -13,9 +13,15 @@ Combined verification status across all annotated headers:
 |----------------------|--------------------------------------------------------------------------------|
 | **Headers verified** | 26 (checked.h, saturating.h, bits.h, compare.h, ptr.h, slice.h, memory.h, arena.h, pool.h, region.h, error.h, option, result, borrow.h, diag.h, vec, deque, bitset, priority_queue.h, range.h, stringbuf.h, vec_range.h, vec_fmt.h, stack.h, array.h, hashmap) — lifetime.h is a 27th unit of narrower scope, see VERIFY-021; and `algo/`'s nine modules are proved in families of `7`, counted apart (the roadmap's "algo/", at the end) |
 | **Functions**        | 533 annotated and verified: those of `docs/traceability.md`'s proof table, but lifetime.h's 1, counted separately |
-| **Total obligations**| 65599 (summed over the 26 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
-| **Proved automatic** | 64958 (99.02%)                                                                 |
+| **Total obligations**| 65797 (summed over the 26 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
+| **Proved automatic** | 65156 (99.03%)                                                                 |
 | **Unproved**         | 641 (each filed by name in `docs/deviations.md`; see per-header sections)      |
+
+*Recomputed 2027-01-01 (VERIFY-427, as VERIFY-424's probe measured).* The priority queue says which element is in front. The
+order of its elements is stated and kept by each call, for any comparator that
+is an order, and each value is there as many times as before, but for the one
+that comes or goes. +198 obligations, +198 proved, +0 unproved. The card
+previously read 26 / 533 / 65599 / 64958 / 641.
 
 *Recomputed 2026-12-31 (VERIFY-422, as VERIFY-417's probe measured).* `bitset_and`,
 `bitset_or` and `bitset_xor` say which bits they leave, and
@@ -1106,9 +1112,10 @@ proof admits.
 - **priority_queue.h:** the queue instantiates `result__Bool_Error` from the
   same three macros a build's `CANON_RESULT(_Bool, Error)` expands to, with
   contracted prototypes of the type's ten functions placed before their
-  definitions; it calls three of them. A `calls` clause names compare.h's
-  24 comparators: the queue is proved for those, and a comparator of the
-  caller's own is outside the proof. Its function contracts are gated on
+  definitions; it calls three of them. A `calls` clause names `algo_any_cmp`,
+  any comparator that writes nothing (compare.h's 24 until VERIFY-427), and
+  what the contracts say of the order is said to WP alone, by
+  `CANON_WP_SAYS_`. Its function contracts are gated on
   `__FRAMAC__` too, which changes nothing for a compiler.
 - **diag.h, stringbuf.h:** the three trusted declarations above.
 - **lifetime.h:** one postcondition, at level 4 only.
@@ -1173,9 +1180,10 @@ A macro-generated type is proved at the types its drivers instantiate:
   vec_struct);
 - result at `int` with a test error type, and at `bool` with `Error`;
 - the hash map with `u64` keys and `int` values, its option and result
-  types, and the driver's `hash_u64` and `eq_u64`; a hash or equality
-  function of the caller's own is outside the proof, as for the queue's
-  comparators;
+  types, and `==` for the keys, with any hash function that writes nothing
+  (since VERIFY-414);
+- the priority queue's functions with elements of any size, and any comparator
+  that writes nothing (since VERIFY-427);
 - vec at a two-field struct of 16 bytes (-CC's vec_struct);
 - vec's three views and the priority queue's typed functions at `int` (-CC's
   vec_slice and pq);
@@ -1234,17 +1242,16 @@ them do, and since VERIFY-422 the eleventh's:
 | `memory.h` | the bytes that `mem_set`, `mem_swap_buf` and the four that take a view leave; what `mem_is_all` and `mem_is_zero` found |
 | `slice.h` | how much a typed view's `take` takes, and where the bytes of a view start |
 | `stringbuf.h` | `append_n` takes a text that fits |
-| `priority_queue.h` | `pop` and `peek` give the front element |
+| `priority_queue.h` | `pop` and `peek` give the front element; no element comes before it, for a comparator that is an order; and no call loses an element or makes one up (VERIFY-427) |
 | `vec_impl.h` | what `remove_option` leaves, as `remove` does |
 | `borrow.h` | what `borrowed_str_from_cstr` views |
 
 The eighteen are proved on every push, from the contracts alone, in 7's family
 `callers`, beside the five of the refused calls. What a caller still cannot take
-from a contract: that the front element of a priority queue is the least, whose
-proof VERIFY-420 measures; how many bits `bitset_count` counted, that
-`bitset_set_all` sets each, and which one `bitset_find_next` found, which CBMC
-checks; and that `mem_secure_zero` leaves zeros, which it writes through a
-pointer to volatile, whose contents WP does not follow.
+from a contract: how many bits `bitset_count` counted, that `bitset_set_all` sets
+each, and which one `bitset_find_next` found, which CBMC checks; and that
+`mem_secure_zero` leaves zeros, which it writes through a pointer to volatile,
+whose contents WP does not follow.
 
 ### Machine models
 
@@ -6277,21 +6284,22 @@ coverage-stream record.
 
 ---
 
-## data/priority_queue.h (in-place contracts, calls-clause comparator)
+## data/priority_queue.h (in-place contracts, for any comparator)
 
 ### Summary
 
 | Property               | Value                                          |
 |------------------------|-------------------------------------------------|
-| **Status**             | Verified (with documented residuals)            |
+| **Status**             | Verified, which element is in front included, since VERIFY-427; 1 own residual, by name |
 | **Baseline commit**    | bfd1202 (Canon-C CI #1289, run 7, first measurement at the final contract state) → enforced 63d6705 (CI #1290), name-identical |
 | **Functions**          | 24 contracted and proved in place, including `pq_cmp_`; `DEFINE_PRIORITY_QUEUE`'s 17 typed functions are proved at `int` by the `-CC` family `pq` since VERIFY-369 (this row said 41 in place until VERIFY-381, the 17 counted with them) |
-| **Proof obligations**  | 4513 / 4584 discharged automatically (98.45%)   |
-| **Unproved**           | 71 (43 memory.h substrate + 22 result(bool, Error) + 6 own; VERIFY-022; **0 Failed, 0 Invalid, 0 Stepout**) |
+| **Proof obligations**  | 4219 / 4255 discharged automatically (99.15%) since VERIFY-427, 4021 / 4057 (99.11%) since VERIFY-413, 4513 / 4584 (98.45%) at enforcement; the notes below have steps between |
+| **Unproved**           | 36: 29 of memory.h's, result's six at (`Bool`, `Error`) and 1 own, the comparator's `\valid_function`; 71 at enforcement (43 + 22 + 6); **0 Failed, 0 Invalid, 0 Stepout** |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast` |
-| **CI enforcement**     | Yes — pinned `4513 / 4584` + zero Failed/Invalid/Stepout + exact count 71 + by-name roll-call (set equality); the 43 memory.h names are read from the memory job's own list at run time |
+| **Driver**             | `vmacros/vdrivers/priority_queue_verify.h`, since VERIFY-427: what the comparator is, and the lemmas (`priority_queue_lemmas.h`, and five files that `algo/`'s proofs share) |
+| **CI enforcement**     | Yes: pinned `4219 / 4255` + zero Failed/Invalid/Stepout + exact count 36 + by-name roll-call (set equality); the 29 memory.h names are read from the memory job's own list at run time |
 | **MC/DC coverage**     | 98.78% (81/82 condition outcomes, 1 justified — see MCDC-014) |
 | **CI artifact**        | `wp-proof-priority-queue`                       |
 | **Job runtime**        | ~2h45m                                          |
@@ -6363,32 +6371,48 @@ run-4 residuals were downstream of it.
 > `region_hook_rule`, a predicate with no definition whose meaning is its
 > comment, as no clause can state it of code behind a pointer.
 
-The comparator is proved as a **verified configuration**, not by a trusted
-axiom. `pq_cmp_` is the single call point; it carries a `calls` clause naming
-compare.h's 24 built-in comparators — all proved 268/268 with `assigns
-\nothing` — and `pq_wf` requires `pq->cmp` to be one of them with an element
-wide enough for it. The wrapper's frame and termination then follow from their
-contracts. A caller-supplied comparator compiles and runs exactly as before;
-it is outside the proof. This is lifetime.h's "verified at level 4 only"
-shape, and it is stronger than diag.h's trusted-axiom shape because nothing
-is assumed.
+**The comparator is any that writes nothing** (VERIFY-427). `pq_cmp_` is the
+single call point. Its `calls` clause names compare.h's `algo_any_cmp`, which has
+a contract and no body, and so stands for each comparator that keeps the
+contract: it reads the two elements and its context, writes nothing, and answers
+by their bytes, so that the same question has the same answer. The elements may
+have any size. From VERIFY-022 until then the clause named compare.h's 24
+comparators, and one of a caller's own was outside the proof. One that writes, or
+answers by something else, still is.
 
-**What is claimed** is the structural invariant `pq_wf` — validity, positive
-`elem_size` and `capacity`, no product wrap, child indices that cannot wrap
-(F-WRAP), `len <= capacity`, a buffer valid and disjoint from the struct, a
-built-in comparator of fitting width — preserved by every mutator and required
-by every query. **Heap order is not claimed**: the built-ins ensure only
-`-1 <= \result <= 1`. The runtime suite is the evidence for ordering.
+**What is claimed** of every call:
 
-> **Note (2026-12-29, VERIFY-381).** The built-ins state their results exactly
-> since VERIFY-362 and VERIFY-365. Heap order is still not claimed: no contract
-> of the queue states it. Beside the tests, CBMC checks it for the typed
-> functions at `int`, on queues of up to 4 elements (VERIFY-369); and since
-> VERIFY-416 for the functions behind them, on up to 7 elements, for any
-> comparator whose answers are those of an order: no element comes before the one
-> that `pop` and `peek` give, and no call loses an element or makes one.
+- **the structure** (`pq_wf`): validity, positive `elem_size` and `capacity`, no
+  product wrap, child indices that cannot wrap (F-WRAP), `len <= capacity`, a
+  buffer valid and disjoint from the struct;
+- **the order** (`pq_heap`): no element comes before the one above it, which for
+  element `j` is element `(j - 1) / 2`. It is claimed of a comparator that is an
+  order (`pq_orders`), as compare.h asks of each, and as its own 24 are proved to
+  be (VERIFY-084);
+- **the elements**: each value is there as many times as before, but for the one
+  that comes or goes; and this whatever the comparator answers.
 
-**The six own residuals**: one `\valid_function(pq->cmp)`, unimplemented in
+| call | what it says |
+|------|--------------|
+| `pq_init` | an empty queue, which is a heap |
+| `pq_heapify` | a heap, of the elements that the buffer held |
+| `pq_push_result` | after `Ok` the element that was given is there once more, and it is a heap still |
+| `pq_pop_raw` | the front; that element is gone, every other is there, and it is a heap still |
+| `pq_remove_at_result` | after `Ok` the element at that index is gone, every other is there, and it is a heap still |
+| `pq_peek_raw` | the front |
+
+`pq_push`, `pq_pop`, `pq_remove_at` and the typed functions pass the order on.
+That no element comes before the front follows by an induction, which the provers
+do not find: a loop proves it, in `7`'s family `pq_facts`. And three programs go
+by the contracts alone, in `pq_callers`: two pops come in order; what a pop gives
+does not come after what was pushed before it; the front of a queue made of any
+elements comes after none of them.
+
+CBMC checks the same by another method, for any comparator that is an order, on
+queues of up to 7 elements (VERIFY-416), and for the typed functions at `int` on up
+to 4 (VERIFY-369); and the tests pop what they pushed and ask that it ascends.
+
+**The six own residuals at enforcement**: one `\valid_function(pq->cmp)`, unimplemented in
 Frama-C 29; five `!regions_overlap` obligations at four `mem_copy` sites and
 one `mem_swap` site, which memory.h states by pointer ordering and which
 `\separated` therefore cannot discharge across bases — a memory.h
@@ -7068,7 +7092,7 @@ discipline) recorded for deque.
 | vec (driver) | ✅ Verified  | 5018/5109 | VERIFY-413's pin (+115 goals, +115 proved: what a call that works leaves); VERIFY-407's pin (+208 goals, +208 proved: what a refused call leaves); VERIFY-400's pin (+121 goals, +121 proved: what a read-only view's five functions do, and three lengths); VERIFY-399's pin (-987 goals, -985 proved: checked.h's at i64 more, at isize fewer, checked_add's two proved); VERIFY-396's pin (+38, what slice.h's and memory.h's comparisons say of the bytes, proved); VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-062's (+8, the pointer NULL exactly when the capacity is 0, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved).  CBMC checks the six functions its 48 own goals are in, `fill`, `insert`, `remove`, `append_array`, `alloc` and `free`, at `int`, on vectors of up to 8 elements, an allocation's of any capacity, against what `vec_impl.h` says each does (VERIFY-259, `tools/cbmc/vec.c`).  Third driver-verified Shape-B module, first data/-layer module, first driver on Typed+Cast (VERIFY-018, enforced CI #1154; ratcheted CI #1202 and CI #1247/43a46b1 for the F4 closure; baseline CI #1152; report-only #1150–#1151): 37 generated functions via the DEFINE_VEC_STRUCTS/FUNCTIONS split (F3); 93 residuals at CI #1375: memory.h's 31 and arena.h's 2, inherited, option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and 48 own, each filed by name (VERIFY-039 batch 1), `swap`'s proved since VERIFY-040 round 1 and `extend`'s frame stated as postconditions since round 2; 94 at CI #1374; 95 at CI #1373; 184 at VERIFY-035 (5337/5521), 196 at CI #1247, each step since in the job's pin comment: 123 inherited byte-identically (largest TU to date; 91 core = arena.h's set verbatim, 32 option mod prefix) + 73 subject-side (53 own across 4 categories incl. the new macro-body-loop class (g) forward-flagged for deque, + 20 fresh result(Bool, Error) instantiation, the F4 pair having been removed by contract at CI #1247 — VERIFY-018 Correction note 2026-07-16 and DEMONSTRATED note 2026-08-17); zero own fn-pointer-dispatch goals; MCDC-010 (155/158 ceiling, U1/U2 WP-corroborated infeasible + U3 heap-environmental; third attribution variant); facade views measured but not yet WP-driven (follow-up); `_range`/`_fmt` extensions deferred |
 | deque (driver) | ✅ Verified  | 1838/1850 | VERIFY-413's pin (+28 goals, +28 proved: what a call that works leaves); VERIFY-407's pin (+155 goals, +155 proved: what a refused call leaves); VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Fourth driver-verified Shape-B module, second data/-layer module, first data/-layer driver on plain **Typed** (VERIFY-019, enforced CI #1238; baseline #1234; name-stable #1237; re-confirmed #1239–#1240): 24 generated functions via the DEFINE_DEQUE_STRUCTS/FUNCTIONS split (VERIFY-018 F3's checklist item, landed CI #1225 with byte-identical expansion verified first); **zero core-substrate inheritance** — the first module whose inherited surface is SMALLER than its predecessor's, composability tested in the converse direction; 12 residuals at CI #1374: option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and no own, `swap`'s five proved since VERIFY-040 round 1; 17 at CI #1373, 5 of them own, `swap`'s, true and filed under VERIFY-039's block on a struct stored from an initialised local; 67 when enforced: 2 handler + 32 option (inheritance) + 28 fresh result(Bool, Error) + 5 own (swap cluster only); class (g) macro-body-loop **withdrawn** before the run (a ring shifts nothing); **memory-model invariant** (VERIFY-019-M); closed VERIFY-018 F4; MCDC-011 (82/82, 100%, zero justification rows) |
 | bitset       | ✅ Verified | 4290/4363 | VERIFY-422's pin (+36 goals, +35 proved: which bits and, or and xor leave); VERIFY-413's pin (+55 goals, +55 proved: what a call that works leaves); VERIFY-400's pin (+122 goals, +122 proved: what a read-only view's five functions do, three lengths, and what borrowed_str_eq compares); VERIFY-399's pin (-987 goals, -985 proved: checked.h's at i64 more, at isize fewer, checked_add's two proved); VERIFY-396's pin (+38, what slice.h's and memory.h's comparisons say of the bytes, proved); VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-386's pin (+23, `bitset_or` clears the padding, proved); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+2, ptr.h's in_object calls, proved).  CBMC checks the twelve functions its 21 own goals are in, against what `bitset.h` says each does, on bitsets of up to 192 bits (VERIFY-261, `tools/cbmc/bitset.c`).  Fifth driver-verified module, third data/-layer module (VERIFY-020; enforced CI #1260, ratcheted CI #1265, gate wired at CI #1285): 32 functions contracted in place behind an interposition driver; 74 residuals at CI #1375: memory.h's 31, bits.h's 12, borrow.h's 4 and option's 6 at `usize`, inherited, + 21 own, each filed by name (VERIFY-039 batch 3), `bitset_init`'s two proved since VERIFY-040 round 1 and `bitset_assign`'s two since round 2; 76 at CI #1374; 78 at CI #1373; 163 when enforced, 71 own, the largest own set among the driver-verified modules then; F4 specification-strength inheritance; MCDC-012 (134/138 since VERIFY-040 round 2, 130/134 before) |
-| priority_queue.h | ✅ Verified | 4021/4057 | VERIFY-413's pin (+45 goals, +45 proved: what a call that works leaves); VERIFY-407's pin (+44 goals, +44 proved: what a refused call leaves); VERIFY-400's pin (+121 goals, +121 proved: what a read-only view's five functions do, and three lengths); VERIFY-399's pin (-987 goals, -985 proved: checked.h's at i64 more, at isize fewer, checked_add's two proved); VERIFY-396's pin (+38, what slice.h's and memory.h's comparisons say of the bytes, proved); VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-365's pin (+20, the comparators' exact results at `f32` and `f64`, proved); VERIFY-362's pin (+40, the integer comparators' exact results, proved); CBMC checks `pq_cmp_`, its one own goal's function, the comparator called once with the two elements and the context (VERIFY-262, `tools/cbmc/priority_queue.c`); its 17 typed functions are proved at `int` by the `-CC` family `pq`, 215 / 223 (VERIFY-369).  VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+23, the in_object calls of ptr.h and the queue, proved).  First in-place (Shape A) data/-layer module; its core operation calls a caller-supplied function pointer from inside its loops. Comparator proved as a **verified configuration**: a `calls` clause over compare.h's 24 built-ins makes `pq_cmp_`'s frame a theorem, not an axiom; caller-supplied comparators are outside the proof. Heap order NOT claimed (built-ins ensure only -1..1). 38 residuals at CI #1375: memory.h's 31 + result's 6, the run-time checks on the callbacks' pointers, + 1 own, the comparator's `\valid_function` check, the three copies between a caller's memory and the buffer proved since VERIFY-040 round 2, `regions_overlap` stated by `\separated`; 41 at CI #1373; 77 at VERIFY-035 (4521/4598); 71 when enforced (43 inherited + 22 result + 6 own), two of the six own being same-buffer slot goals, not pointer order, which VERIFY-039 G21 closed. Enforced at CI #1290, name-identical to #1289 (VERIFY-022). MC/DC 81/82, graduated to the per-line allowlist (MCDC-014). |
+| priority_queue.h | ✅ Verified | 4219/4255 | VERIFY-427's pin (+198 goals, +198 proved: the order of the queue's elements, and that no call loses one, for any comparator); VERIFY-413's pin (+45 goals, +45 proved: what a call that works leaves); VERIFY-407's pin (+44 goals, +44 proved: what a refused call leaves); VERIFY-400's pin (+121 goals, +121 proved: what a read-only view's five functions do, and three lengths); VERIFY-399's pin (-987 goals, -985 proved: checked.h's at i64 more, at isize fewer, checked_add's two proved); VERIFY-396's pin (+38, what slice.h's and memory.h's comparisons say of the bytes, proved); VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-365's pin (+20, the comparators' exact results at `f32` and `f64`, proved); VERIFY-362's pin (+40, the integer comparators' exact results, proved); CBMC checks `pq_cmp_`, its one own goal's function, the comparator called once with the two elements and the context (VERIFY-262, `tools/cbmc/priority_queue.c`); its 17 typed functions are proved at `int` by the `-CC` family `pq`, 215 / 223 (VERIFY-369).  VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+23, the in_object calls of ptr.h and the queue, proved).  First in-place (Shape A) data/-layer module; its core operation calls a caller-supplied function pointer from inside its loops. Comparator proved as a **verified configuration**: a `calls` clause over compare.h's 24 built-ins makes `pq_cmp_`'s frame a theorem, not an axiom; caller-supplied comparators are outside the proof. Heap order NOT claimed (built-ins ensure only -1..1). 38 residuals at CI #1375: memory.h's 31 + result's 6, the run-time checks on the callbacks' pointers, + 1 own, the comparator's `\valid_function` check, the three copies between a caller's memory and the buffer proved since VERIFY-040 round 2, `regions_overlap` stated by `\separated`; 41 at CI #1373; 77 at VERIFY-035 (4521/4598); 71 when enforced (43 inherited + 22 result + 6 own), two of the six own being same-buffer slot goals, not pointer order, which VERIFY-039 G21 closed. Enforced at CI #1290, name-identical to #1289 (VERIFY-022). MC/DC 81/82, graduated to the per-line allowlist (MCDC-014). |
 | range.h      | ✅ Verified | 1671/1677 | VERIFY-407's pin (+12 goals, +12 proved: what a refused call leaves); VERIFY-399's pin (-987 goals, -985 proved: checked.h's at i64 more, at isize fewer, checked_add's two proved); Module 18 and the **first prospective test of the saturation claim** (VERIFY-028 pre-registered, VERIFY-029 scored runs 1–2 and pre-registered run 3, VERIFY-030 enforced at CI #1317, name-identical to #1315/#1316). Shape A in place; thin driver interposes a contracted `option_isize` (F3 guard). Exact `range_count` proved over the whole `isize` domain. 8 residuals at CI #1373, **all inherited** (option's 6 run-time checks + checked.h's 2), **0 own**; 36 when enforced (32 option + 2 handler + 2 checked), VERIFY-039 G11 and G14 closing 28. F1/F2a/F2b/F3/F4 found by reading before the prover ran; **F5** a buffer overflow in `vec_range.h` downstream of F1. P1 (zero new arguments) held; P6 failed at run 2 — closed by a no-wraparound rewrite + two proved lemmas. MC/DC 61/62, 1 justified (MCDC-015). |
 | stringbuf.h  | ✅ Verified | 4202/4237 | VERIFY-413's pin (+120 goals, +120 proved: what a call that works leaves); VERIFY-407's pin (+53 goals, +53 proved: what a refused call leaves); VERIFY-400's pin (+122 goals, +122 proved: what a read-only view's five functions do, three lengths, and what borrowed_str_eq compares); VERIFY-399's pin (-987 goals, -985 proved: checked.h's at i64 more, at isize fewer, checked_add's two proved); VERIFY-396's pin (+67, what the comparisons say of the bytes and the appends of the characters, proved); VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved).  Module 19 and the **second prospective test of the saturation claim** (VERIFY-031 pre-registered; VERIFY-032 scored run 2; VERIFY-033/034 closed A2 through arena.h's frame; VERIFY-035 enforced). 29 functions in place, Typed+Cast, no driver, first module with variadic definitions; 37 inherited at CI #1373 (arena.h 33 + borrow.h 4), **0 own**; 81 when enforced (arena.h 79 + borrow.h 2); zero new argument blocks; third trusted axiom (`vsnprintf`). Defects G1/G2/G3/G5/G6 fixed. MCDC-016 (136/138, two environmental rows). |
 | vec_range.h  | ✅ Verified | 4576/4619 | VERIFY-413's pin (+111 goals, +111 proved: what a call that works leaves); VERIFY-407's pin (+90 goals, +90 proved: what a refused call leaves); VERIFY-400's pin (+121 goals, +121 proved: what a read-only view's five functions do, and three lengths); VERIFY-399's pin (-987 goals, -985 proved: checked.h's at i64 more, at isize fewer, checked_add's two proved); VERIFY-396's pin (+38, what slice.h's and memory.h's comparisons say of the bytes, proved); VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-079's (+4, the assertion `kept`'s four parts, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, proved).  Module 20 (VERIFY-041): in-place contracts under `-CC`, one clause in a driver; 45 unproved, none own. MCDC-017, 38/42. |
@@ -7132,9 +7156,10 @@ bodies of macros, through drivers that use the macro and add no contract
 (VERIFY-025). The first seven prove again, from the macro, what a driver of `4`
 to `6` proves from contracts of its own, or the macro's functions that no other
 job proves; `vec_slice`, `pq` and `queue` run WP on the functions they name alone. The
-others below `queue` hold no function of the library's: `callers` and
-`hashmap_callers` are 29 that use it, `data_lemmas` and `hashmap_facts` what the
-queue's and the hash map's proofs stand on, and the rest belongs to `algo/`'s
+others below `queue` hold no function of the library's: `callers`,
+`hashmap_callers` and `pq_callers` are 32 that use it; `data_lemmas`,
+`hashmap_facts` and `pq_facts` are what the proofs of the queue, of the hash map
+and of the priority queue's callers stand on; and the rest belongs to `algo/`'s
 proofs and `util/`'s. The names left unproved are in `vmacros/vdrivers/cc_pins/`.
 
 | Family | Functions | Proved | What it proves |
@@ -7147,13 +7172,16 @@ proofs and `util/`'s. The names left unproved are in `vmacros/vdrivers/cc_pins/`
 | deque | 24 | 1838/1850 | `DEFINE_DEQUE`'s at `int` |
 | vec_struct | 37 | 5065/5132 | the vector and Option at a struct of 16 bytes (VERIFY-037, VERIFY-038) |
 | vec_slice | 3 | 83/84 | `DEFINE_VEC_SLICE`'s views at `int` (VERIFY-369) |
-| pq | 17 | 231/239 | `DEFINE_PRIORITY_QUEUE`'s typed functions at `int` (VERIFY-369) |
+| pq | 17 | 238/246 | `DEFINE_PRIORITY_QUEUE`'s typed functions at `int` (VERIFY-369), which pass the queue's order on (VERIFY-427) |
 | queue | 14 | 180/180 | `DEFINE_QUEUE`'s at `int`: first in, first out, from the deque's contracts (VERIFY-413) |
 | callers | 23 | 338/338 | what a caller can prove from the contracts alone: five go on after a call that a full container refused (VERIFY-407), seventeen with what a call gave them (VERIFY-413), and one asks two joined bitsets for a bit of each (VERIFY-422) |
 | data_lemmas | none | 52/54 | every lemma that `data/`'s families use, and the hash map's; and that two claims false on purpose are not proved (VERIFY-413, VERIFY-414) |
 | hashmap_facts | 5 | 85/85 | what the hash map's lemmas take as axioms, each by a loop, in functions that nothing calls (VERIFY-414) |
 | hashmap_facts_lemmas | none | 4/4 | the three lemmas that `hashmap_facts` uses, in its driver (VERIFY-414) |
 | hashmap_callers | 6 | 96/96 | what a program can prove of a map it uses, from the contracts alone, for any hash function (VERIFY-414) |
+| pq_facts | 2 | 31/31 | what the priority queue's callers take as axioms, each by a loop, in functions that nothing calls: no element comes before the front, and a value that is counted is some element's (VERIFY-427) |
+| pq_callers | 3 | 49/49 | what a program can prove of a queue it uses, from the contracts alone, for any comparator that is an order: two pops come in order; what a pop gives does not come after what was pushed before it; the front of a queue made of any elements comes after none of them (VERIFY-427) |
+| pq_callers_lemmas | none | 4/4 | the three lemmas that `pq_callers` uses, in its driver (VERIFY-427) |
 | counted | 1 | 16/16 | that equal elements are counted alike, which the sorts' lemmas take as an axiom: by a loop, in a function that nothing calls (VERIFY-388) |
 | lemmas | none | 79/81 | every lemma that `algo/`'s families use; and that two claims false on purpose are not proved (VERIFY-388) |
 | intern_alike | 1 | 15/15 | that texts of the same bytes have the same hash, which the string pool's lemmas take as an axiom: by a loop, in a function that nothing calls (VERIFY-406) |

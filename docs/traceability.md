@@ -1166,7 +1166,7 @@ and after the paragraphs below say where a reading here no longer holds.
 | deque      | 24        |              1850 | 1838 (99.35%) | 12       | VERIFY-019/40/62/173/407/413 |
 | bitset     | 32        |              4363 | 4290 (98.33%) | 73       | VERIFY-020/23/40/58/59/376/385/386/390/396/399/400/413/422 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
-| priority_queue.h | 24  |              4057 | 4021 (99.11%) | 36       | VERIFY-022/40/58/59/173/362/365/376/390/396/399/400/407/413 |
+| priority_queue.h | 24  |              4255 | 4219 (99.15%) | 36       | VERIFY-022/40/58/59/173/362/365/376/390/396/399/400/407/413/427 |
 | range.h    | 15        |              1677 | 1671 (99.64%) | 6        | VERIFY-028/29/30/399/407 |
 | stringbuf.h | 29       |              4237 | 4202 (99.17%) | 35       | VERIFY-031..35, 58, 59, 376, 390, 396, 399, 400, 407, 413 |
 | vec_range.h | 1        |              4619 | 4576 (99.07%) | 43       | VERIFY-041/58/59/62/79/173/376/390/396/399/400/407/413 |
@@ -1174,7 +1174,12 @@ and after the paragraphs below say where a reading here no longer holds.
 | stack.h    | 14        |              5335 | 5268 (98.74%) | 67       | VERIFY-049/58/59/62/173/376/390/396/399/400/407/413 |
 | array.h    | 20        |              2038 | 2018 (99.02%) | 20       | VERIFY-052/87/396/399/400/421 |
 | hashmap    | 24        |              3535 | 3495 (98.87%) | 40       | VERIFY-054/55/56/173/175/176/187/356/396/399/400/414/421 |
-| **Total**  | **534**   | **65603**         | **64962 (99.02%)**| **641**  |              |
+| **Total**  | **534**   | **65801**         | **65160 (99.03%)**| **641**  |              |
+
+*Brought to the pins again 2027-01-01 (VERIFY-427, as VERIFY-424's probe
+measured).* One row moves, priority_queue.h: the order of its elements,
+and that no call loses one. The total is 65801 obligations, 65160
+proved and 641 unproved, from 65603, 64962 and 641.
 
 *Brought to the pins again 2026-12-31 (VERIFY-422, as VERIFY-417's probe measured).* One row moves, bitset: which bits `and`, `or` and `xor` leave. The total is 65603 obligations, 64962
 proved and 641 unproved, from 65567, 64927 and 640.
@@ -1232,14 +1237,16 @@ is 78458 obligations, 77783 proved and 675 unproved, from 78414, 77739
 and 675.
 
 The functions that `7 · Proofs: -CC` alone proves, `algo/`'s nine modules, nine
-headers of `util/`, three macros of `data/` and 29 callers of `data/`'s and
+headers of `util/`, three macros of `data/` and 32 callers of `data/`'s and
 `core/`'s functions, each in a family of its own that runs WP on them and
 takes what they call by its contract. They are not in the total above:
 
 | Family     | Functions | Proof obligations | Proved (auto)     | Unproved | Deviation    |
 |------------|-----------|-------------------|-------------------|----------|--------------|
 | -CC, vec_slice | 3 | 84 | 83 (98.81%) | 1 | VERIFY-369 |
-| -CC, pq | 17 | 239 | 231 (96.65%) | 8 | VERIFY-369/407/413 |
+| -CC, pq | 17 | 246 | 238 (96.75%) | 8 | VERIFY-369/407/413/427 |
+| -CC, pq_callers | 3 | 49 | 49 (100.00%) | 0 | VERIFY-427 |
+| -CC, pq_facts | 2 | 31 | 31 (100.00%) | 0 | VERIFY-427 |
 | -CC, queue | 14 | 180 | 180 (100.00%) | 0 | VERIFY-413/421 |
 | -CC, callers | 23 | 338 | 338 (100.00%) | 0 | VERIFY-407/413/422 |
 | -CC, hashmap_callers | 6 | 96 | 96 (100.00%) | 0 | VERIFY-414 |
@@ -1513,6 +1520,10 @@ memory.h's contract shape (VERIFY-024 candidate). Its comparator claim is a
 **verified configuration**, not a universal one: `pq->cmp` must be one of
 compare.h's 24 built-ins for the proof to apply. The row's 41 functions include
 `pq_cmp_`, the single point at which the queue calls the comparator.
+
+Since VERIFY-427 the claim is of any comparator that writes nothing and answers
+by the bytes of the two elements and by its context; and with it, for one that is
+an order, that no element comes before the front.
 
 > **Correction (2026-10-20, VERIFY-039 batch 2, G11, G12 and G21).** Two of
 > the five `regions_overlap` goals are not memory.h's pointer order:

@@ -141,7 +141,7 @@ bitset @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 i
   alarm: Unknown: data/bitset.h:1214 bitset_or: user assertion: ∀ ℤ j; 0 ≤ j < bs->capacity ⇒ (bitset_bit_set(bs, j) ⇔ \at(bitset_bit_set(bs, j),Pre) ∨ (bitset_word_l(j) < \at(other->word_count,Pre) ∧ \at(bitset_bit_set(other, j),Pre)))
   alarm: Unknown: data/bitset.h:1273 bitset_xor: user assertion: ∀ ℤ j; 0 ≤ j < bs->capacity ⇒ (bitset_bit_set(bs, j) ⇔ \at(bitset_bit_set(bs, j),Pre) ⇔ ¬(bitset_word_l(j) < \at(other->word_count,Pre) ∧ \at(bitset_bit_set(other, j),Pre)))
 
-priority_queue @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 247/0/0; functions 40/184
+priority_queue @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 239/0/0; functions 40/184
 
 range @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 38/0/0; functions 16/69
 

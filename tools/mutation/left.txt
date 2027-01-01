@@ -430,7 +430,7 @@
 1	if never	if (a == b) { return; }
 1	<= -> <	if (es <= CANON_MEM_SWAP_MAX) {
 1	if never	if (es <= CANON_MEM_SWAP_MAX) {
-1	<= -> <	if (pq_cmp_(pq, pe, ie) <= 0) { break; }
+1	<= -> <	if (c <= 0) { break; }
 1	0 -> 1	if (pq_cmp_(pq, le, sl) < 0) { smallest = left; }
 1	< -> <=	if (pq_cmp_(pq, le, sl) < 0) { smallest = left; }
 1	0 -> 1	if (pq_cmp_(pq, re, sl) < 0) { smallest = right; }

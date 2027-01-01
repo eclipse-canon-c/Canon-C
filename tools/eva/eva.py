@@ -128,10 +128,12 @@ OWN_UNITS = {
     'util': ('util/str/str_split.h', None, agreement.DATA),
 }
 
-# A program that makes its header's instance itself. The hash map's proof leaves
-# the two functions of the key without a body, for any that keep their contracts
-# (VERIFY-414); a program must run them.
-OWN_INSTANCES = {'hashmap': 'hashmap_instance.h'}
+# A program that does not include its unit's file, a driver that leaves a function
+# without a body, for any that keeps its contract: the hash map's two of the key
+# (VERIFY-414), of which the program makes its own; and the priority queue's
+# comparator (VERIFY-427), in whose place the program has compare.h's. A program
+# must run them.
+OWN_INSTANCES = {'hashmap': 'hashmap_instance.h', 'priority_queue': 'data/priority_queue.h'}
 
 # The machine models: x86_64, Frama-C's default, at which the proof jobs
 # prove every unit, and the nine at which proofs-machdeps.yml proves core/ (it also does so at
