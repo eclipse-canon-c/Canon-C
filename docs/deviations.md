@@ -90457,3 +90457,59 @@ believed on what it alone proves.
 ### What follows
 
 VERIFY-442, which asks Coq for what other jobs leave of masks.
+
+---
+
+## VERIFY-441: Pre-registration — The Two Pages of Old Notes Leave `docs/`: What Holds Is in One Place
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-441 |
+| **Date**       | 2027-01-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-435 to VERIFY-438 and with VERIFY-439, VERIFY-440, VERIFY-442; none has run in CI. |
+| **Baseline**   | VERIFY-438's push, 7fd422f0, and VERIFY-440. |
+| **Scope**      | `docs/traceability-notes.md` and `docs/verification-notes.md`, deleted; `docs/verification.md`, `docs/traceability.md`, `docs/history.md`, `docs/vmacros.md`, `README.md`, a comment of `proofs-core.yml`. |
+| **Category**   | Documents. The author's decision of 2027-01-01. |
+
+### The question
+
+VERIFY-429 and VERIFY-430 wrote the pages on traceability and verification
+anew, from what CI holds, and kept what they had said until then on two pages
+of notes, 2,196 and 6,369 lines. Each said at its head that it speaks of its
+own day. It was read for today's all the same: a table from November 2026 stood
+where a reader looked for what holds.
+
+The author's rule: the two pages may be long, as long as they are right and the
+one source of what they say.
+
+### The change
+
+- **Both pages are deleted.** Git keeps them, and `docs/history.md` links to
+  their last version.
+- **Read through before**, section by section, against the pages of today. All
+  that still holds was there but for five things, which have gone over: that
+  the contracts of a formatted append do not ask what a `%s` reads; that those
+  of `vec_fmt.h` say nothing of what a caller's formatter does; that
+  `array.h`'s `equal` is proved as `slice.h`'s comparisons are, up to
+  `memcmp`'s call; that `hashmap_range.h` and `hashmap_fmt.h` have no contract;
+  and why gcov's figure for one test is less than the table's.
+- **Four places that pointed there** do not any more. The records do, for they
+  speak of their own day.
+
+### Not claimed
+
+That the two pages of today say everything that the notes did: how a figure
+came to be what it is stands in the records and in git.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **`8`**: green: the tables and figures of the pages as the pins have them. | a difference | H: run here |
+| D2 | **All else** as VERIFY-439, VERIFY-440 and VERIFY-442 say. | another outcome | H |
+
+**Not predicted**: nothing.
+
+### What follows
+
+A table that was true on one day goes into a record, and not onto a page.
