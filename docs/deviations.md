@@ -91597,3 +91597,77 @@ repository's own script runs all 63 tests:
 ### What follows
 
 ColdFire held to its pins, if the job prints what they say.
+
+---
+
+## VERIFY-451: Pre-registration — The Loop That Fills a Vector Speaks of the Vector as It Came: the Cortex-M4's Sixteen Goals Are Proved
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-451 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-443 to VERIFY-448 and with VERIFY-449, VERIFY-450, VERIFY-452, VERIFY-453; none has run in CI. |
+| **Baseline**   | the push of VERIFY-443 to VERIFY-448, b4f6a518; the tree with VERIFY-449 and VERIFY-450. |
+| **Scope**      | `data/vec/vec_impl.h`, the annotations of one loop; the pins of three proof jobs; `tools/machdeps/check_pins.py`. No code. |
+| **Category**   | A change of a proof, as VERIFY-446 measured it. |
+
+### The sixteen
+
+`vec_<T>_fill`'s loop writes a value to each slot from the vector's length on,
+and adds to the length at its end. At the Cortex-M4 the family `vec_struct` of
+`7` left sixteen goals of it where its elements are structs, which VERIFY-437
+argued one by one, and `tools/machdeps/check_pins.py` named.
+
+The struct of that driver has a field of 32 bits, and the vector's length is a
+`usize`, of 32 bits there: one type. WP keeps all objects of a type in one
+memory, and the store to a slot's field could then be a store to the length,
+which each other clause of the loop speaks of. At x86-64 the two are of two
+types, and there the provers found all.
+
+### The change
+
+- **The loop says that the slots lie apart from the vector**, before it begins
+  and at each store, which its contract has asked of the caller all along.
+- **It says what it keeps**, that the length, the items and the capacity are as
+  they came, and where it writes, in the length as it came
+  (`\at(v->len, Pre)`), not as it is.
+
+It is the text that VERIFY-446 had CI measure, letter for letter.
+
+| job | before | with it |
+|-----|--------|---------|
+| `7`, `vec` | 5137 of 5202 | 5145 of 5210 |
+| `7`, `vec_struct` | 5135 of 5200 | 5143 of 5208 |
+| `6`, `frama-c-stack` | 5338 of 5403 | 5346 of 5411 |
+| `7`, `vec` at the Cortex-M4 | 5139 of 5202 | 5147 of 5210 |
+| `7`, `vec_struct` at the Cortex-M4 | 5121 of 5200 | 5145 of 5208 |
+| `10`, `frama-c-stack` at the Cortex-M4 | 5340 of 5403 | 5348 of 5411 |
+
+So the Cortex-M4 leaves no goal of `vec_struct` that x86-64 proves, and two
+fewer, which are of the arena's zeros and need a plain `char` that is unsigned.
+The list of goals that a model leaves and x86-64 proves is shorter by sixteen
+names.
+
+### Measured here
+
+- **The text** against that of `tools/probes/change/fill-pre.diff`: the same.
+- **Eva**, of Frama-C 25, at three models, on the ten programs that use the
+  changed headers: each as pinned, so that Eva decides both new assertions.
+- **The gates of the proof jobs** on the last push's output, moved as the table
+  says: each passes.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| O1 | **`7`**: `vec` 5145 of 5210 and `vec_struct` 5143 of 5208; at the Cortex-M4 5147 of 5210 and 5145 of 5208, none of the sixteen left. | another line or name | H: VERIFY-446's probes |
+| O2 | **`6`** and **`10`**: `frama-c-stack` 5346 of 5411, and 5348 of 5411 at the Cortex-M4. | another line or name | H |
+| O3 | **`13`**: the stack's each-prover-alone goals as pinned. | another name | M–H: the probe gives the class of `int`'s eight, and the unit has more besides |
+| O4 | **`14`** to **`16`**: Eva at the ten models, E-ACSL, MetAcsl and the smoke tests as pinned. | another line | H |
+| O5 | **All else** as VERIFY-449, VERIFY-450, VERIFY-452 and VERIFY-453 say. | another outcome | H |
+
+**Not predicted**: nothing.
+
+### What follows
+
+The goals that the provers find late at the Cortex-M4, VERIFY-449's among them.
