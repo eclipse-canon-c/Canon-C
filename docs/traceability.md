@@ -107,7 +107,7 @@ A row for each header that a program includes. A generic module's files
 | `file.h` | 7 | `file_test` and 2 more | 42 of 44 | — | 7 | sums 3 | — |
 | `log/log.h` | 5 | `log_test` and 1 more | 20 of 20; `callsite_cover` | — | 5 | — | `util` |
 | `log/log_macros.h` | — | `log_test` | `callsite_cover` | — | — | — | — |
-| `parse.h` | 75 | `parse_test` and 1 more | 76 of 76 | `parse` 508 of 512 | 7 | 7 | `util` |
+| `parse.h` | 75 | `parse_test` and 1 more | 76 of 76 | `parse` 511 of 515 | 7 | 7 | `util` |
 | `random.h` | 8 | `random_test` | 28 of 28 | `random` 128 of 133 | 8 | 5, sums 8 | `util` |
 | `stopwatch.h` | 7 | `stopwatch_test` | 2 of 2 | `stopwatch` 59 of 59 | 7 | 5, sums 7 | `util` |
 | `str/intern.h` | 8 | `intern_test` and 1 more | 32 of 32 | `intern` 348 of 351 | 8 | sums 8 | `util` |
@@ -145,9 +145,9 @@ itself, true and false.
 
 | of the library's | covered | of | in per cent |
 |:--|--:|--:|--:|
-| lines | 4,029 | 4,036 | 99.8 |
-| functions | 1,057 | 1,058 | 99.9 |
-| branches | 2,335 | 2,359 | 99.0 |
+| lines | 4,041 | 4,048 | 99.8 |
+| functions | 1,064 | 1,065 | 99.9 |
+| branches | 2,347 | 2,371 | 99.0 |
 | conditions (MC/DC) | 2,863 | 2,892 | 99.0 |
 
 <!-- trace.py: end -->
@@ -333,7 +333,7 @@ stand on.
 | `intern_alike` | 1 | 15 | 15 (100.00%) | 0 | — |
 | `intern_alike_lemma` | — | 2 | 2 (100.00%) | 0 | — |
 | `crc` | 31 | 328 | 327 (99.70%) | 1 | VERIFY-444 |
-| `parse` | 7 | 512 | 508 (99.22%) | 4 | VERIFY-394 |
+| `parse` | 7 | 515 | 511 (99.22%) | 4 | VERIFY-394 |
 | `random` | 8 | 133 | 128 (96.24%) | 5 | VERIFY-394, VERIFY-444 |
 | `stopwatch` | 7 | 59 | 59 (100.00%) | 0 | — |
 | `util_lemmas` | — | 49 | 46 (93.88%) | 3 | VERIFY-394 |

@@ -293,7 +293,10 @@ them as they are.
   sets it, which on underflow may or may not be `ERANGE`; `parse_f32` the same
   of `strtof`. C recommends the nearest value, and does not require it:
   newlib's and picolibc's `strtof` read a `double` and convert it, which rounds
-  twice.
+  twice. An old newlib's, 2.4.0's with TI's GCC for the MSP430, does not set
+  `errno` where the number is too large for a `float` and not for a `double`,
+  which C requires; nor does newlib's where GCC compiles it with finite math, as
+  it does for the RX's FPU (`test/util/parse_test.c`, VERIFY-449).
 - **`printf`'s `%f`**: hashmap's formatting prints the load factor to three
   decimals with the C library's `vsnprintf`, whose rounding C recommends and
   does not require. newlib-nano formats no floating point unless the

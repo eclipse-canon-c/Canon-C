@@ -19,7 +19,7 @@ left.
 |:--|:--|
 | headers proved in units of their own | **27**, of `core/`, `semantics/` and `data/`, with 534 functions; `lifetime.h` in one configuration of four |
 | goals of these units | 66482: **65861 proved (99.07%)**, 621 left, each with its name and its argument |
-| goals of the families | 21643 in 42 families of `7`: 21408 proved (98.91%), 235 left. They prove 129 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
+| goals of the families | 21646 in 42 families of `7`: 21411 proved (98.91%), 235 left. They prove 129 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
 | of the units' goals, those that one prover alone proves | 283, and 917 that two of the three do (`13`) |
 | proved in Coq | 31 goals that the provers leave (`12`), counted as left above: 12 of `bits.h`, 8 of `ptr.h`, 2 of `memory.h`, 5 of `bitset.h`, 1 of the hash map, 2 of `random.h` and 1 of `crc.h`, the units' again in each unit that includes them; and 5 that only the Cortex-M4 or the MSP430 leaves |
 | functions that CBMC checks | 546, by 42 files of harnesses (`18`) |
@@ -454,6 +454,7 @@ is proved. But these goals are left at a model and proved at x86-64. Each is arg
 | `unique` | Cortex-M4 (`7`) | `algo_unique_assert_moved_part1` | VERIFY-444 |
 | `vec_struct` | Cortex-M4 (`7`) | `vec_Rec_fill_assert_rte_mem_access_4_part1`; `vec_Rec_fill_assert_rte_mem_access_4_part2`; `vec_Rec_fill_assigns_part3`; `vec_Rec_fill_assigns_part4`; `vec_Rec_fill_live_assigns_part3`; `vec_Rec_fill_live_assigns_part4`; `vec_Rec_fill_live_ensures_2_part3`; `vec_Rec_fill_live_ensures_2_part4`; `vec_Rec_fill_live_ensures_part3`; `vec_Rec_fill_live_ensures_part4`; `vec_Rec_fill_loop_assigns_part2`; `vec_Rec_fill_loop_assigns_part3`; `vec_Rec_fill_loop_assigns_part4`; `vec_Rec_fill_loop_assigns_part5`; `vec_Rec_fill_loop_invariant_2_preserved_part1`; `vec_Rec_fill_loop_invariant_2_preserved_part2` | VERIFY-437 |
 | `diag` | MSP430X's 16-bit model (`10`) | `diag_push_valid_diag_ensures_push_frames_preserved_part11`; `diag_push_valid_diag_ensures_push_frames_preserved_part12`; `diag_push_valid_diag_ensures_push_shift_semantics_part05` | VERIFY-386 |
+| `hashmap` | Cortex-M4 (`10`) | `hashmap_find_ensures_not_part1`, in one run and not in the next | VERIFY-449 |
 | `hashmap` | Cortex-M4 (`10`) | `hm_home_ensures_home` | VERIFY-444 |
 | `hashmap` | MSP430X's 16-bit model (`10`) | `hm_home_ensures_home` | VERIFY-444 |
 | `vec-range` | Cortex-M4 (`10`) | `vec_int_extend_from_range_loop_invariant_5_preserved_part3` | VERIFY-212 |
@@ -2016,7 +2017,7 @@ functions at `int` on up to four.
 | 24 functions | `hashmap_buffer_size`, `hashmap_capacity`, `hashmap_clear`, `hashmap_contains_key`, `hashmap_empty_`, `hashmap_empty_slots_`, `hashmap_find_`, `hashmap_get`, `hashmap_get_or_null`, `hashmap_init`, `hashmap_insert`, `hashmap_is_empty`, `hashmap_iter_next`, `hashmap_len`, `hashmap_lifetime_open_`, `hashmap_lifetime_restamp_`, `hashmap_load_factor`, `hashmap_put_`, `hashmap_remove`, `hashmap_set_`, `hashmap_take_`, `hm_home`, `hm_normalize_hash`, `hm_wrap` |
 | proved | **3495 of 3535 goals** (98.87%), by `frama-c-hashmap` in `6`, from `vmacros/vdrivers/hashmap_verify.h` with the memory model Typed+Cast, `-CC` |
 | left | 40: **13 of its own**, below, 13 of `bits.h`'s, 8 of `slice.h`'s, 6 of `result.h`'s |
-| at other machine models | at Cortex-M4 in `10` and at MSP430X's, of 16 bits, in `10`: 1 left that x86-64 proves, `hm_home_ensures_home` |
+| at other machine models | at Cortex-M4 in `10` and at MSP430X's, of 16 bits, in `10`: 1 left that x86-64 proves, `hm_home_ensures_home`; `hashmap_find_ensures_not_part1` in one run and not in the next |
 | conditions covered | 75 of 76; `callsite_cover` |
 | checked by CBMC | 14 functions |
 | and by CPAchecker | claims of 1 |
@@ -2172,7 +2173,7 @@ proofs and `util/`'s. The names left unproved are in `vmacros/vdrivers/cc_pins/`
 | file.h | — | — | 42/44 | no | the two misses, and those of `str/`, are explained in `docs/traceability.md` |
 | log/log.h | — | — | 20/20 | no | |
 | log/log_macros.h | — | — | — | no | macros alone, tested with log.h; the conditions of the checked ones are measured in `vmacros/coverage/callsite_cover.c` (VERIFY-382) |
-| parse.h | 7 | 508/512 | 76/76 | yes | which text the C library reads, in which base, where the parser says it came, and that a failure gives no number |
+| parse.h | 7 | 511/515 | 76/76 | yes | which text the C library reads, in which base, where the parser says it came, and that a failure gives no number |
 | random.h | 8 | 128/133 | 28/28 | yes | PCG32's step and its number, and a bound kept; that a float drawn from a range lies in it, CBMC checks; tested against the numbers PCG's author publishes (VERIFY-328) |
 | stopwatch.h | 7 | 59/59 | 2/2 | no | needs an operating system's clock; the ticks' conversion is the exact quotient, for any rate up to 18 GHz |
 | str/intern.h | 8 | 348/351 | 32/32 | yes | the hash is FNV-1a's; and the pool gives one view for each text, a copy of it, and keeps those that it has given (VERIFY-406) |

@@ -21,12 +21,17 @@ wrong since: what holds is in [`traceability.md`](traceability.md) and
 
 | record | day | what | predictions held |
 |:--|:--|:--|--:|
-| VERIFY-448 | 2027-01-02 | The PowerPC 405 and ColdFire, With GCC and newlib Built for Them, Under QEMU: Measured First; the H8 and the HCS12 Named | — |
-| VERIFY-447 | 2027-01-02 | SuperH, the ARM7TDMI, the PowerPC 440 and the 68020: the Older Embedded Families That Ubuntu's Own Packages Compile For | — |
-| VERIFY-446 | 2027-01-02 | Which Bit a Search Finds, and How Many Are Set, in bits.h and in the Bitset; and the Loop That Fills a Vector of Structs Once More: Measured First | — |
-| VERIFY-445 | 2027-01-02 | parse_f32: the One Width of util/parse.h That Cannot Be Made Safely of the Others; and How a Narrower Integer Is Read | — |
-| VERIFY-444 | 2027-01-02 | What VERIFY-442 Measured Is Held: Fourteen Goals More in Coq on Every Push, and bitset_find_next Says What It Gives Past the End | — |
-| VERIFY-443 | 2027-01-02 | The Two Red Jobs of the Last Push: an Order of Two Clauses That E-ACSL Needs, and a Closed Probe That Reads a Contract as It Was | — |
+| VERIFY-453 | 2027-01-02 | Nine Programs on Which E-ACSL Did Not End: a Truth Value in a Struct; and Which Contracts It Must Leave Out | — |
+| VERIFY-452 | 2027-01-02 | Which Bit a Search Finds and How Many Are Set, Measured Again: a Loop for Each Step of a Search, and a Count as a Sum | — |
+| VERIFY-451 | 2027-01-02 | The Loop That Fills a Vector Speaks of the Vector as It Came: the Cortex-M4's Sixteen Goals Are Proved | — |
+| VERIFY-450 | 2027-01-02 | The PowerPC 405 Held to Its Pins, on a Model of QEMU That Has All Its Instructions; and ColdFire's C Library Built Without Its Code for Boards, and with C99's Formats | — |
+| VERIFY-449 | 2027-01-02 | The Red Jobs of the Last Push: the Pins That parse_f32 Moves, the Order of Two Clauses Once More, a Harness, and a Proof That Is Found Late | — |
+| VERIFY-448 | 2027-01-02 | The PowerPC 405 and ColdFire, With GCC and newlib Built for Them, Under QEMU: Measured First; the H8 and the HCS12 Named | 0 of 5 |
+| VERIFY-447 | 2027-01-02 | SuperH, the ARM7TDMI, the PowerPC 440 and the 68020: the Older Embedded Families That Ubuntu's Own Packages Compile For | 4 of 6 |
+| VERIFY-446 | 2027-01-02 | Which Bit a Search Finds, and How Many Are Set, in bits.h and in the Bitset; and the Loop That Fills a Vector of Structs Once More: Measured First | 4 of 7 |
+| VERIFY-445 | 2027-01-02 | parse_f32: the One Width of util/parse.h That Cannot Be Made Safely of the Others; and How a Narrower Integer Is Read | 1 of 5 |
+| VERIFY-444 | 2027-01-02 | What VERIFY-442 Measured Is Held: Fourteen Goals More in Coq on Every Push, and bitset_find_next Says What It Gives Past the End | 4 of 5 |
+| VERIFY-443 | 2027-01-02 | The Two Red Jobs of the Last Push: an Order of Two Clauses That E-ACSL Needs, and a Closed Probe That Reads a Contract as It Was | 1 of 3 |
 | VERIFY-442 | 2027-01-01 | Fourteen Goals More for Coq, Two Clauses That a Loop and an Early Return Keep, and a Loop That Fills a Vector of Structs: Measured First | 5 of 7 |
 | VERIFY-441 | 2027-01-01 | The Two Pages of Old Notes Leave `docs/`: What Holds Is in One Place | 1 of 2 |
 | VERIFY-440 | 2027-01-01 | A Block That an Allocation Gives Is Aligned, and a Rounded Size Is a Multiple: in the Contracts, With the Masks Proved in Coq on Every Push; and Seven False Claims That No Prover May Prove | 4 of 8 |

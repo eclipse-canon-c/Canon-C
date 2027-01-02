@@ -19,5 +19,6 @@ cpp         test/data/vec_fmt_test.c                cpp/stack-address-escape    
 cpp         test/integrations/autosar/autosar_test.c  cpp/unused-static-function          1  VERIFY-353
 cpp         test/semantics/borrow_test.c            cpp/unused-static-function            5  VERIFY-419
 cpp         test/util/file_test.c                   cpp/world-writable-file-creation      2  VERIFY-387
+cpp         test/util/parse_test.c                  cpp/equality-on-floats                1  VERIFY-449
 cpp         test/util/random_test.c                 cpp/equality-on-floats                2  VERIFY-353
 python      tools/tricore/tricore.py                py/overly-permissive-file             1  VERIFY-353

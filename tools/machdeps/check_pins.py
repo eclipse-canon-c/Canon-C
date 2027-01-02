@@ -78,6 +78,7 @@ ARGUED = {
     ('vec-range', CLASS_M4,
      'typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part4'): 'VERIFY-421',
     ('hashmap', CLASS_M4, 'typed_cast_hm_home_ensures_home'): 'VERIFY-444',
+    ('hashmap', CLASS_M4, 'typed_cast_hashmap_find_ensures_not_part1'): 'VERIFY-449',
     ('hashmap', CLASS16, 'typed_cast_hm_home_ensures_home'): 'VERIFY-444',
     ('diag', CLASS16,
      'typed_cast_diag_push_valid_diag_ensures_push_frames_preserved_part11'): 'VERIFY-386',

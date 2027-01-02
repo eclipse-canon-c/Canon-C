@@ -77,6 +77,16 @@ checked_test               small   Debug   not-built
 # that never fires (VERIFY-313).
 checked_test               large   Debug,Release,RelWithDebInfo  not-built
 
+# strtof of 1e39, a number too large for an f32 and not for an f64, is an
+# infinity with ERANGE in errno (C99 7.20.1.3). newlib 2.4.0, which TI's GCC
+# 9.3.1 has, converts strtod's f64 and does not look at the result: errno
+# stays 0 (parse_test.c:708, VERIFY-445's run); 3.3.0 and 4.4.0 set it. At
+# the small model at -O0 the test, with parse_f32's checks, does not fit the
+# one region any more, as checked_test does not.
+parse_test                 small   Release,RelWithDebInfo,MinSizeRel  fails 1
+parse_test                 large   all     fails 1
+parse_test                 small   Debug   not-built
+
 # util/stopwatch.h calls clock_gettime, which newlib declares not under
 # -std=c99 (as Cortex-M's newlib, tools/cortexm/pins.txt).
 stopwatch_test             all     all     not-built

@@ -817,7 +817,7 @@ routing alone.
 | `map_verify.h` | `7`, family `map` | 113 of 117 |
 | `option_cc_experiment.h` | `7`, family `option` | 222 of 228 |
 | `option_verify.h` | `frama-c-option` | 222 of 228 |
-| `parse_verify.h` | `7`, family `parse` | 508 of 512 |
+| `parse_verify.h` | `7`, family `parse` | 511 of 515 |
 | `pq_cc_experiment.h` | `7`, family `pq` | 238 of 246 |
 | `priority_queue_callers_verify.h` | `7`, family `pq_callers`<br>`7`, family `pq_callers_lemmas` | 49 of 49<br>4 of 4 |
 | `priority_queue_facts_verify.h` | `7`, family `pq_facts` | 31 of 31 |

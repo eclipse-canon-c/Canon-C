@@ -30,13 +30,16 @@ stopwatch_test      all       all     not-built
 # the library's and the tests' own, are folded away: algo_cmp_f32 and
 # algo_cmp_f64 order a NaN as a number (compare_test; impl_defined_test,
 # its five NaN lines, 243 to 248); the tests' isinf and isnan are 0
-# (parse_test); random_f32_range and random_f64_range take an infinite
+# (parse_test, six lines of parse_f64's and five of parse_f32's), and so is
+# newlib's own isinf, by which its strtof would see that 1e39 is too large
+# for an f32 and set errno (parse_test's line 708, VERIFY-449);
+# random_f32_range and random_f64_range take an infinite
 # bound for a finite one and loop (random_test, stopped; at -O0 it ends,
 # its two NaN checks failed, 560 and 561). At rx-nofpu, all of them pass.
 # compare.h and random.h refuse finite math since VERIFY-110; rx defines
 # CANON_ALLOW_FINITE_MATH (renesas.py), so that it goes on testing this.
 compare_test        rx        all     fails 12
-parse_test          rx        all     fails 6
+parse_test          rx        all     fails 12
 impl_defined_test   rx        all     fails 9
 random_test         rx        Debug   fails 2
 random_test         rx        Release,RelWithDebInfo,MinSizeRel  times-out

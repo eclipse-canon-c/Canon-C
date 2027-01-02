@@ -511,8 +511,8 @@ static inline usize align_padding(usize n, usize align) {
         ensures \result == \null;
     behavior nonnull:
         assumes p != \null;
-        ensures  nearest: (usize)(uintptr_t)p <= (usize)(uintptr_t)\result < (usize)(uintptr_t)p + align;
         ensures  multiple: (usize)(uintptr_t)\result % align == 0;
+        ensures  nearest: (usize)(uintptr_t)p <= (usize)(uintptr_t)\result < (usize)(uintptr_t)p + align;
     complete behaviors;
     disjoint behaviors;
  */

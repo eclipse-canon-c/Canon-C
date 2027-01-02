@@ -30,8 +30,7 @@ static usize g_read;            /* how far the C library read it */
 static int g_base, g_calls;
 static bool g_range;            /* that the number does not fit */
 static u64 g_number;
-static f64 g_real;
-static f32 g_single;
+static f64 g_real;              /* strtod's, and strtof's, which it holds exactly */
 
 static usize any_place(usize n)
 {
@@ -87,11 +86,14 @@ double strtod(const char* s, char** end)
     return g_real;
 }
 
+/* In an f64: CPAchecker 4.3 stops on a static f32, which begins as 0, in every
+ * harness of the file (VERIFY-445's run: "Expecting an integer value"). */
 float strtof(const char* s, char** end)
 {
+    f32 number = nondet_f32();
     library(s, end, 0);
-    g_single = nondet_f32();
-    return g_single;
+    g_real = number;
+    return number;
 }
 
 static bool white(char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
@@ -186,7 +188,7 @@ void harness_parse_f32(void)
         __CPROVER_assert(result_f32_Error_is_err(r) && result_f32_Error_unwrap_err(r) == ERR_PARSE_FAILED, "no number there");
     } else {
         f32 v = result_f32_Error_unwrap(r);
-        __CPROVER_assert(result_f32_Error_is_ok(r) && (v == g_single || (v != v && g_single != g_single)), "the number read, one that does not fit too");
+        __CPROVER_assert(result_f32_Error_is_ok(r) && ((f64)v == g_real || (v != v && g_real != g_real)), "the number read, one that does not fit too");
         __CPROVER_assert(errno == (g_range ? ERANGE : 0), "and errno tells the one from the other");
     }
     __CPROVER_assert(end == (!asks ? NULL : result_f32_Error_is_ok(r) ? s + g_read : s), "where it ends, or the beginning on failure, if asked");
