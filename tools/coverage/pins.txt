@@ -17,7 +17,7 @@ algo/unique/unique_impl.h                         8         8  -
 core/arena.h                                     64        66  MCDC-003
 core/memory.h                                   130       130  -
 core/pool.h                                      76        76  -
-core/primitives/bits.h                           52        52  -
+core/primitives/bits.h                           40        40  -
 core/primitives/checked.h                        92        92  -
 core/primitives/compare.h                         8         8  -
 core/primitives/contract.h                        4         4  -

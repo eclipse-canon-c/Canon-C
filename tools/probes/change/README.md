@@ -161,4 +161,6 @@ says what it keeps, so that no path goes through two of them. And a count is a s
 64 terms, written out, where it was a recursion, which E-ACSL cannot translate: so
 E-ACSL can check it as the program runs. The bitset's functions proved what run 16
 asked of them, from `bits.h`'s contracts; `bitset-loops.diff` has the same and one
-clause more, that a bitset has no more bits set than its capacity.
+clause more, that a bitset has no more bits set than its capacity. VERIFY-455 makes
+them in the two headers, with three of the six loops of each search, by 16 bits, by 4
+and by one: each keeps what it kept here, word for word.

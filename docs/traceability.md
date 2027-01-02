@@ -30,7 +30,7 @@ A row for each header that a program includes. A generic module's files
 
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
-| `bits.h` | 18 | `bits_test` | 52 of 52 | 745 of 757 | 18 | 18 | `bits` |
+| `bits.h` | 18 | `bits_test` | 40 of 40 | 225 of 244 | 18 | 18 | `bits` |
 | `checked.h` | 35 | `checked_test` and 1 more | 92 of 92; `callsite_cover` | 768 of 768 | 33 | 31 | `checked` |
 | `compare.h` | 24 | `compare_test` and 9 more | 8 of 8 | 268 of 268; their order 3156 of 3156 | 24 | 24 | `compare`, `compare_order` |
 | `contract.h` | 2 | `contract_test` and 45 more | 4 of 4 | — | 3 | 3 | — |
@@ -68,12 +68,12 @@ A row for each header that a program includes. A generic module's files
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
 | `array.h` | 20 | `array_test` and 1 more | 43 of 46; `callsite_cover` | 2018 of 2038 | 5 | 4, sums 5 | `array` |
-| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 4347 of 4416 | 18 | sums 18 | `bitset` |
+| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 3902 of 3984 | 18 | sums 18 | `bitset` |
 | `convenience/dynstring.h` | 23 | `dynstring_test` | 124 of 124 | — | 23 | — | — |
 | `convenience/dynvec.h` | 24 | `dynvec_test` | 120 of 120 | — | 24 | — | — |
 | `convenience/smallvec.h` | 24 | `smallvec_test` | 100 of 100 | — | 24 | — | — |
 | `deque/deque.h` | 24 | `deque_test` and 3 more | 82 of 82 | 1838 of 1850; `deque` 1838 of 1850 | — | — | `deque` |
-| `hashmap/hashmap.h` | 57 | `hashmap_test` and 2 more | 75 of 76; `callsite_cover` | 3495 of 3535 | 14 | 1 | `hashmap` |
+| `hashmap/hashmap.h` | 57 | `hashmap_test` and 2 more | 75 of 76; `callsite_cover` | 2975 of 3022 | 14 | 1 | `hashmap` |
 | `hashmap/hashmap_fmt.h` | 1 | `hashmap_multi_test` and 1 more | 18 of 18 | — | 1 | — | — |
 | `hashmap/hashmap_range.h` | 2 | `hashmap_multi_test` and 1 more | 16 of 16; `callsite_cover` | — | 2 | — | — |
 | `priority_queue.h` | 26 | `priority_queue_test` and 3 more | 77 of 78; `typed_cover` | 4225 of 4259; `pq` 238 of 246 | 16 | 1, sums 7 | `priority_queue` |
@@ -145,10 +145,10 @@ itself, true and false.
 
 | of the library's | covered | of | in per cent |
 |:--|--:|--:|--:|
-| lines | 4,041 | 4,048 | 99.8 |
+| lines | 4,035 | 4,042 | 99.8 |
 | functions | 1,064 | 1,065 | 99.9 |
-| branches | 2,347 | 2,371 | 99.0 |
-| conditions (MC/DC) | 2,863 | 2,892 | 99.0 |
+| branches | 2,335 | 2,359 | 99.0 |
+| conditions (MC/DC) | 2,851 | 2,880 | 99.0 |
 
 <!-- trace.py: end -->
 
@@ -207,7 +207,7 @@ contract. What is left is what no such call can. Each has its argument:
 `algo/find/find_impl.h` (10), `algo/map/map_impl.h` (4),
 `algo/reverse/reverse_impl.h` (10), `algo/search/search_impl.h` (22),
 `algo/sort/sort_impl.h` (38), `algo/unique/unique_impl.h` (8), `core/memory.h`
-(130), `core/pool.h` (76), `core/primitives/bits.h` (52),
+(130), `core/pool.h` (76), `core/primitives/bits.h` (40),
 `core/primitives/checked.h` (92), `core/primitives/compare.h` (8),
 `core/primitives/contract.h` (4), `core/primitives/ptr.h` (42),
 `core/primitives/saturating.h` (190), `core/region.h` (24), `core/slice.h`
@@ -242,10 +242,10 @@ models.
 A unit is a header with all that it includes, so that its goals count those of
 the headers below it again. "Of these its own" are the goals not proved that are
 about its own functions; the rest belong to a header below. `compare.h`'s order is a
-driver's, and 31 goals that no prover finds are proved in Coq (`12`), and stay counted
-here as not proved: `bits.h`'s twelve, `ptr.h`'s eight, two of `memory.h`'s, five of
-`bitset.h`'s, one of the hash map's, and in the families two of `random.h`'s and one of
-`crc.h`'s. So are five that only the Cortex-M4 or the MSP430 leaves.
+driver's, and 44 goals that no prover finds are proved in Coq (`12`), and stay counted
+here as not proved: 19 of `bits.h`, 8 of `ptr.h`, 2 of `memory.h`, 11 of `bitset.h`, one
+of the hash map's, and in the families two of `random.h`'s and one of `crc.h`'s. So are
+five that only the Cortex-M4 or the MSP430 leaves.
 
 <!-- trace.py: units -->
 
@@ -253,7 +253,7 @@ here as not proved: `bits.h`'s twelve, `ptr.h`'s eight, two of `memory.h`'s, fiv
 |:--|--:|--:|--:|--:|--:|:--|
 | checked.h | 35 | 768 | 768 (100.00%) | 0 | — | — |
 | saturating.h | 30 | 963 | 963 (100.00%) | 0 | — | — |
-| bits.h | 18 | 757 | 745 (98.41%) | 12 | 12 | VERIFY-039 |
+| bits.h | 18 | 244 | 225 (92.21%) | 19 | 19 | VERIFY-039, VERIFY-455 |
 | compare.h | 24 | 268 | 268 (100.00%) | 0 | — | — |
 | compare.h's order | — | 3156 | 3156 (100.00%) | 0 | — | — |
 | ptr.h | 21 | 998 | 990 (99.20%) | 8 | 8 | VERIFY-440 |
@@ -270,7 +270,7 @@ here as not proved: `bits.h`'s twelve, `ptr.h`'s eight, two of `memory.h`'s, fiv
 | diag.h | 13 | 3090 | 3090 (100.00%) | 0 | — | — |
 | vec | 37 | 5177 | 5088 (98.28%) | 89 | 48 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-440 |
 | deque | 24 | 1850 | 1838 (99.35%) | 12 | 0 | VERIFY-014, VERIFY-015 |
-| bitset | 32 | 4416 | 4347 (98.44%) | 69 | 20 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440, VERIFY-444, VERIFY-457 |
+| bitset | 32 | 3984 | 3902 (97.94%) | 82 | 26 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440, VERIFY-444, VERIFY-455, VERIFY-457 |
 | priority_queue.h | 24 | 4259 | 4225 (99.20%) | 34 | 1 | VERIFY-008, VERIFY-015, VERIFY-039, VERIFY-440 |
 | range.h | 15 | 1677 | 1671 (99.64%) | 6 | 6 | VERIFY-014 |
 | stringbuf.h | 29 | 4305 | 4272 (99.23%) | 33 | 0 | VERIFY-008, VERIFY-017, VERIFY-440 |
@@ -278,8 +278,8 @@ here as not proved: `bits.h`'s twelve, `ptr.h`'s eight, two of `memory.h`'s, fiv
 | vec_fmt.h | 2 | 4767 | 4724 (99.10%) | 43 | 4 | VERIFY-008, VERIFY-015, VERIFY-017, VERIFY-042, VERIFY-440 |
 | stack.h | 14 | 5411 | 5346 (98.80%) | 65 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
 | array.h | 20 | 2038 | 2018 (99.02%) | 20 | 6 | VERIFY-008, VERIFY-014, VERIFY-017 |
-| hashmap | 24 | 3535 | 3495 (98.87%) | 40 | 13 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-039, VERIFY-444 |
-| **all** | 534 | 66490 | 65869 (99.07%) | 621 |  |  |
+| hashmap | 24 | 3022 | 2975 (98.44%) | 47 | 13 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-039, VERIFY-444, VERIFY-455 |
+| **all** | 534 | 65032 | 64384 (99.00%) | 648 |  |  |
 
 <!-- trace.py: end -->
 
@@ -344,7 +344,7 @@ stand on.
 
 <!-- trace.py: arguments -->
 
-262 goals, by name, are left in all, and each has one of these 26 arguments:
+275 goals, by name, are left in all, and each has one of these 28 arguments:
 
 | why it is true, and why no prover finds it | record | goals | in the units and families |
 |:--|:--|--:|:--|
@@ -373,6 +373,8 @@ stand on.
 | characters hold no address: `memcmp`'s question again | VERIFY-406 | 3 | intern |
 | a mask of bits leaves a multiple of a power of two, and which; and the lowest bit of an address, alone, is a power of two. Coq proves it | VERIFY-440 | 10 | arena, bitset, memory, pool, priority-queue, ptr, region, stringbuf, vec, vec-fmt, vec-range, vec_struct |
 | no bit is set past the end of a bitset's last word; and a mask, a shift or a cast leaves a number within its bound. Coq proves it | VERIFY-444 | 9 | bitset, crc, hashmap, random |
+| the bits that a search has passed are clear, and it holds the rest; and a count made in pairs is the number of the bits. Coq proves it | VERIFY-455 | 7 | bits, bitset, hashmap |
+| the bits of a set are those of its words, counted one by one, and none lies past its end. Coq proves it | VERIFY-455 | 6 | bitset |
 
 <!-- trace.py: end -->
 

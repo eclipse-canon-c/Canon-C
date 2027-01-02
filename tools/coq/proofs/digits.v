@@ -1,5 +1,5 @@
 (* A number as the list of its digits, the lowest first, and a list with its digits added two by two. *)
-Require Import List.
+Require Import Coq.Lists.List.
 pose (VAL := fun (B : Z) (l : list Z) => fold_right (fun d a => (d + B * a)%Z) 0%Z l).
 pose (SUM := fun (l : list Z) => fold_right Z.add 0%Z l).
 pose (pairs := fix pairs (l : list Z) : list Z := match l with cons a (cons b r) => cons (a + b)%Z (pairs r) | _ => nil end).

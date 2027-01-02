@@ -1,20 +1,19 @@
-/* bitset.c -- the bitset's ten functions whose goals WP leaves
- * unproved, and eight whose answer no contract states, under CBMC, each
- * against what data/bitset.h says it does (tools/cbmc/cbmc.py, VERIFY-261,
- * VERIFY-431).
+/* bitset.c -- the bitset's thirteen functions in which WP's provers leave
+ * goals, and five more, under CBMC, each against what data/bitset.h says
+ * it does (tools/cbmc/cbmc.py, VERIFY-261, VERIFY-431).
  *
- * WP's unit frama-c-bitset leaves 20 goals of the bitset's own in ten
- * functions: bitset_init, bitset_clear_padding, bitset_set, bitset_clear,
+ * WP's unit frama-c-bitset leaves 26 goals of the bitset's own in
+ * bitset_init, bitset_clear_padding, bitset_set, bitset_clear,
  * bitset_toggle, bitset_clear_all, bitset_set_all, bitset_as_bytes,
- * bitset_as_cbytes and bitset_as_borrowed_bytes. One harness a function,
- * harness_<function>. cbmc.py's check holds the ten to the goals
- * frama-c-bitset pins. Until VERIFY-444 bitset_find_next and
- * bitset_find_next_option left a goal each.
+ * bitset_as_cbytes, bitset_as_borrowed_bytes, and since VERIFY-455 in
+ * bitset_count, bitset_is_full and bitset_find_last, whose six Coq proves.
+ * One harness a function, harness_<function>. cbmc.py's check holds the
+ * thirteen to the goals frama-c-bitset pins.
  *
- * bits.h gives the range of a count of bits and of a place in a word, and no
- * more. So the contracts of bitset_count, bitset_is_full, bitset_find_first,
- * bitset_find_next and bitset_find_last, and of the three _option forms, cannot
- * say what these answer, though WP proves all that they do say.
+ * The five are bitset_find_first, bitset_find_next and the three _option
+ * forms. What the searches and the counts answer is in their contracts since
+ * VERIFY-455, proved on bits.h's portable code; here the compiler's own
+ * count and searches are checked too.
  *
  * A Bitset is NULL, or one whose words are NULL, a zero-initialised one,
  * which each function but init and clear_padding handles as NULL, or a
@@ -378,7 +377,7 @@ void harness_bitset_as_borrowed_bytes(void)
     __CPROVER_assert(untouched(&a, any_word()), "nothing written");
 }
 
-/* ── Six whose answer no contract states (VERIFY-431) ────────────────── */
+/* ── Six whose answer no contract stated until VERIFY-455 (VERIFY-431) ── */
 
 /* A count is known by two things: it is 0 where no bit is set, and one more
  * where one bit more is. */

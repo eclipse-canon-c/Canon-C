@@ -1,6 +1,6 @@
 (* The sum of a number's bits is what bits_count says, one and one and then eight by eight, and what the code gives. *)
 assert (ONE : forall v k, (0 <= k)%Z -> L_bits_one v k = Z.b2z (Z.testbit v k)).
-{ intros v k Hk. destruct (L_bits_one_def v k) as [HC HS]. cbv zeta in HC, HS. destruct (Z.testbit v k) eqn:T.
+{ intros v k Hk. destruct (L_bits_one'def v k) as [HC HS]. cbv zeta in HC, HS. destruct (Z.testbit v k) eqn:T.
   - apply HS. apply SET; [lia | exact T].
   - apply HC. destruct (Z.eq_dec (land v (lsl 1%Z k)) 0%Z) as [E | N]; [exact E | exfalso].
     apply SET in N; [ | lia]. rewrite T in N. discriminate. }

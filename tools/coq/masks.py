@@ -10,7 +10,7 @@ core/memory.h's mem_get_alignment says that the lowest bit of an address, alone,
 is a power of two. These are ten goals, in five functions. Every other goal that
 speaks of an alignment follows from their contracts, and the provers find it.
 
-This gives the ten to Coq, as tools/coq/replay.sh gives it the twelve of bits.h,
+This gives the ten to Coq, as tools/coq/replay.sh gives it eleven of bits.h,
 where the Frama-C switch has Coq 8.18.0 and Why3's Coq library: at x86_64 and at
 the nine machine models of proofs-machdeps.yml. WP writes a script's theory and
 its goal, and keeps of a script that is there the proof (-wp-interactive

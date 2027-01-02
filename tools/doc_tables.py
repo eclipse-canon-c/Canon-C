@@ -92,9 +92,10 @@ UNITS = {
     'frama-c-hashmap': ('hashmap', 'data/hashmap/hashmap.h', r'hashmap_|hm_'),
 }
 # Goals of a unit's or a family's own that no prover of its job proves and Coq does
-# (`12 · Coq`): tools/coq/replay.sh has the twelve of bits.h, masks.py the others; and
-# those that only another machine model leaves, the Cortex-M4 or the MSP430.
-BY_COQ = {'frama-c-bits': 12, 'frama-c-ptr': 8, 'frama-c-memory': 2, 'frama-c-bitset': 5, 'frama-c-hashmap': 1,
+# (`12 · Coq`): tools/coq/replay.sh has eleven of bits.h, exact.py eight more and
+# six of the bitset, masks.py the others; and those that only another machine
+# model leaves, the Cortex-M4 or the MSP430.
+BY_COQ = {'frama-c-bits': 19, 'frama-c-ptr': 8, 'frama-c-memory': 2, 'frama-c-bitset': 11, 'frama-c-hashmap': 1,
           'cc-random': 2, 'cc-crc': 1}
 BY_COQ_ELSEWHERE = {'frama-c-hashmap': 1, 'cc-filter': 1, 'cc-unique': 1, 'cc-reverse': 2}
 # The files that count the conditions of a module whose own header does not: a
@@ -381,7 +382,8 @@ def facts(func, fam):
     blocks = [len(ex.blocks(h)) for h in ex.headers()]
     examples = (str(sum(blocks)), str(sum(1 for b in blocks if b)))
     shapes = json.loads(read('tools/idioms/catalogue.json'))
-    words = ('no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine')
+    words = ('no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen '
+             'sixteen seventeen eighteen nineteen twenty').split()
     of_tests = r'\d+ of (?:the )?(\d+)(?= at | pass\b| tests\b| \(| \||, |;|\.)'
     # util/'s functions: each has a harness, which cbmc.py's own check holds,
     # and those with a contract stand in a family of the -CC proofs.
@@ -401,12 +403,19 @@ def facts(func, fam):
         ('README.md', r'CVC5 and, for (\d+) goals, Coq\)', (coq,)),
         ('README.md', r'Coq for (\d+) goals that the provers leave', (coq,)),
         ('docs/status.md', r'and Coq for (\d+) goals that they leave', (coq,)),
-        ('docs/architectures.md', r'Coq also proves (\d+) goals of masks and shifts', (str(int(of_bits) + int(of_masks)),)),
+        ('docs/architectures.md', r'Coq also proves (\d+) goals of masks, shifts and counts that the provers leave, and (\d+) more at',
+         (str(int(of_bits) + int(of_masks)), of_more)),
+        ('tools/coq/README.md', r'as WP states it: (\d+) goals, in four jobs', (coq,)),
+        ('tools/coq/README.md', r'\| 11 of `bits\.h`(?s:.*)\| (\d+): (\d+) of `bits\.h`, (\d+) of the bitset',
+         (str(BY_COQ['frama-c-bits'] - 11 + BY_COQ['frama-c-bitset'] - 5), str(BY_COQ['frama-c-bits'] - 11), str(BY_COQ['frama-c-bitset'] - 5))),
+        ('.github/workflows/README.md', r'counts and inductions, (\d+) goals, proved in Coq', (coq,)),
         ('docs/frama-c.md', r"Coq's kernel for (\d+) goals that they leave", (coq,)),
         ('docs/frama-c.md', r"and Coq's (\d+) scripts", (coq,)),
-        ('docs/verification.md', r'\*\*(\d+) goals are proved in Coq\*\*: (\d+) of `bits\.h` \(VERIFY-061\), (\d+) of .*?, and (\d+) of', (coq, of_bits, of_masks, of_more)),
+        ('docs/verification.md', r'\*\*(\d+) goals are proved in Coq\*\*: (\d+) of `bits\.h` \(VERIFY-061, VERIFY-455\), (\d+) of .*?, and (\d+) of', (coq, of_bits, of_masks, of_more)),
         ('docs/verification.md', r'CVC5 \(and, for (\d+) goals, Coq\)', (coq,)),
         ('docs/traceability.md', r'and (\d+) goals that no prover finds are proved in Coq', (str(there),)),
+        ('docs/traceability.md', r'counted here as not proved: (\d+) of `bits\.h`, (\d+) of `ptr\.h`, (\d+) of `memory\.h`, (\d+) of `bitset\.h`',
+         tuple(str(BY_COQ['frama-c-' + u]) for u in ('bits', 'ptr', 'memory', 'bitset'))),
         ('README.md', r'those of `util/`, but for (\d+) of its (\d+), which', (other, whole)),
         ('RELEASES.md', r"those that (\d+) of `util/`'s (\d+) functions have", (proved, whole)),
         ('RELEASES.md', r'CBMC checks all (\d+) \(', (whole,)),

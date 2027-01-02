@@ -14,6 +14,8 @@
 # VERIFY-423: Z3 alone no longer finds the first of bitset_not_live's three, as its other two, since those clauses.
 # VERIFY-428: mem_swap, for regions of any size, as VERIFY-426 found its goals, each prover
 # alone.
+# VERIFY-455: which bit a search finds and how many are set, as CI found the goals in
+# the change probe's cases bits-loops and bitset-loops, each prover alone.
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part04
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part06
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part12
@@ -34,6 +36,14 @@ two Alt-Ergo+CVC5 typed_cast_bitset_and_loop_invariant_3_preserved_part1
 two Alt-Ergo+CVC5 typed_cast_bitset_and_loop_invariant_3_preserved_part2
 two Alt-Ergo+CVC5 typed_cast_bitset_clear_live_ensures_others_part3
 two Alt-Ergo+CVC5 typed_cast_bitset_clear_live_ensures_part3
+two Alt-Ergo+CVC5 typed_cast_bitset_count_ensures_2_part3
+two Alt-Ergo+CVC5 typed_cast_bitset_count_loop_invariant_counted_preserved
+two Alt-Ergo+CVC5 typed_cast_bitset_find_next_assert_word
+two Alt-Ergo+CVC5 typed_cast_bitset_find_next_ensures_3_part7
+two Alt-Ergo+CVC5 typed_cast_bitset_find_next_ensures_found_part5
+two Alt-Ergo+CVC5 typed_cast_bitset_find_next_ensures_found_part7
+two Alt-Ergo+CVC5 typed_cast_bitset_find_next_ensures_next_part5
+two Alt-Ergo+CVC5 typed_cast_bitset_find_next_ensures_next_part6
 two Alt-Ergo+CVC5 typed_cast_bitset_not_live_ensures_2_part3
 two Alt-Ergo+CVC5 typed_cast_bitset_not_live_ensures_3_part3
 two Alt-Ergo+CVC5 typed_cast_bitset_not_live_ensures_part3

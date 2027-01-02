@@ -48,5 +48,5 @@
 # contract of a statement, and one search of six ifs has 64 paths.
 # VERIFY-452: the same of bits.h and the bitset, each step of a search a loop and a
 # count a sum; eight cases.
-alone bits-loops bits-loops-m4 bits-loops-m16 bits-loops-smoke
-bitset-loops bitset-loops-m4 bitset-loops-smoke bitset-loops-count
+# VERIFY-455 makes them, with three loops of each search's six.
+none

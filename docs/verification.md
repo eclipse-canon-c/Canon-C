@@ -18,10 +18,10 @@ left.
 | what | how much |
 |:--|:--|
 | headers proved in units of their own | **27**, of `core/`, `semantics/` and `data/`, with 534 functions; `lifetime.h` in one configuration of four |
-| goals of these units | 66490: **65869 proved (99.07%)**, 621 left, each with its name and its argument |
+| goals of these units | 65032: **64384 proved (99.00%)**, 648 left, each with its name and its argument |
 | goals of the families | 21662 in 42 families of `7`: 21427 proved (98.92%), 235 left. They prove 129 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
-| of the units' goals, those that one prover alone proves | 283, and 917 that two of the three do (`13`) |
-| proved in Coq | 31 goals that the provers leave (`12`), counted as left above: 12 of `bits.h`, 8 of `ptr.h`, 2 of `memory.h`, 5 of `bitset.h`, 1 of the hash map, 2 of `random.h` and 1 of `crc.h`, the units' again in each unit that includes them; and 5 that only the Cortex-M4 or the MSP430 leaves |
+| of the units' goals, those that one prover alone proves | 283, and 925 that two of the three do (`13`) |
+| proved in Coq | 44 goals that the provers leave (`12`), counted as left above: 19 of `bits.h`, 8 of `ptr.h`, 2 of `memory.h`, 11 of `bitset.h`, 1 of the hash map, 2 of `random.h` and 1 of `crc.h`, the units' again in each unit that includes them; and 5 that only the Cortex-M4 or the MSP430 leaves |
 | functions that CBMC checks | 546, by 42 files of harnesses (`18`) |
 | and CPAchecker | the claims of 249 of them, and no signed overflow in 426 (`19`) |
 
@@ -74,18 +74,19 @@ where it differs from the builds that ship. A change to a job's flags, to a
   are not its job's, or when the goals that one or two provers prove are not its
   pins (`tools/agreement/`). A proof that takes a prover over 30 s is left out of
   that comparison, for on another run it can pass the limit.
-- **36 goals are proved in Coq**: 12 of `bits.h` (VERIFY-061), 10 of `ptr.h`
-  and `memory.h` (VERIFY-440), and 14 of the bitset, the hash map, `random.h`,
-  `crc.h` and three functions of `algo/` (VERIFY-444). All but four say what a mask,
-  a shift or a cast leaves of a number; those four, that the bytes that were copied
-  are the element's. By Coq 8.18.0 with Why3's Coq library, why3-coq 1.7.2. `12 · Coq`
-  compiles each proof and has WP accept it for its goal: the first 22 at x86_64 and
-  the nine machine models below, the 14 at x86_64, the Cortex-M4 or the MSP430, where
-  a job leaves them. Coq's kernel checks every step of those proofs. What they
-  prove, though, is the goal as WP generated it and Why3 printed it for Coq, and
-  they rest on WP's axioms for its integers, its bit operations and its memory, which
-  `tools/coq/replay.sh` and `masks.py` check are declared in the scripts
-  themselves.
+- **49 goals are proved in Coq**: 19 of `bits.h` (VERIFY-061, VERIFY-455), 10 of `ptr.h`
+  and `memory.h` (VERIFY-440), and 20 of the bitset (VERIFY-444, VERIFY-455), the hash map,
+  `random.h`, `crc.h` and three functions of `algo/` (VERIFY-444). They say what a
+  mask, a shift or a cast leaves of a number; which bits a search has passed, and how
+  many are set; what an induction over a set's bits gives; and, four of them, that the
+  bytes that were copied are the element's. By Coq 8.18.0 with Why3's Coq library,
+  why3-coq 1.7.2. `12 · Coq` compiles each proof and has WP accept it for its goal: those
+  of the three headers of `core/` at x86_64 and the nine machine models below, the others
+  at x86_64, the Cortex-M4 or the MSP430, where a job leaves them. Coq's kernel checks
+  every step of those proofs. What they prove, though, is the goal as WP generated it and
+  Why3 printed it for Coq, and they rest on WP's axioms for its integers, its bit
+  operations and its memory, which `tools/coq/`'s three tools check are declared in the
+  scripts themselves.
 - **CBMC checks functions by another method**, those that WP proves among them
   (`18 · CBMC`, `tools/cbmc/`): CBMC 5.95.1, Ubuntu 24.04's. It takes a function
   with every input that a harness gives it, bit by bit, and asks whether what the
@@ -162,7 +163,7 @@ SMT solvers over the years. What the project adds on its own side:
   code.
 
 So "proved" on this page means: proved by Frama-C 29's WP with Alt-Ergo,
-Z3 and CVC5 (and, for 36 goals, Coq), in the configuration
+Z3 and CVC5 (and, for 49 goals, Coq), in the configuration
 of this section, with the tools above trusted.
 
 It is said of the C source. A compiler, an assembler and a linker come after
@@ -401,7 +402,7 @@ them do, and since VERIFY-422 the eleventh's:
 |--------|-----------|
 | `queue.h` | first in, first out: `enqueue` puts an element behind the last and leaves the others where they are, `dequeue` gives the first, and each other moves up by one |
 | `deque_impl.h` | a push at either end leaves the other elements as they were; and that a deque does not overlap its own buffer, nor `out` lie in it, is asked of the caller |
-| `bitset.h` | `set`, `clear`, `toggle` and `assign` leave every other bit; what `is_disjoint` found; and which words `and` leaves, which bits `or` and `xor`, from what both bitsets held (VERIFY-422) |
+| `bitset.h` | `set`, `clear`, `toggle` and `assign` leave every other bit; what `is_disjoint` found; and which words `and` leaves, which bits `or` and `xor`, from what both bitsets held (VERIFY-422); how many bits are set, and which one each search finds (VERIFY-455) |
 | `pool.h` | a slot may be written, all of it, and lies at a multiple of the default alignment (VERIFY-440); which slot `pool_get_const` gives, and what the views of bytes hold (VERIFY-435) |
 | `arena.h` | where a block of `arena_try_alloc` lies, and that the arena keeps its buffer; where the free bytes start (VERIFY-435); and that every block lies at a multiple of its alignment (VERIFY-440) |
 | `memory.h` | the bytes that `mem_set`, `mem_swap_buf` and the four that take a view leave; what `mem_is_all` and `mem_is_zero` found |
@@ -414,10 +415,9 @@ them do, and since VERIFY-422 the eleventh's:
 
 The eighteen are proved on every push, from the contracts alone, in 7's family
 `callers`, beside the five of the refused calls and four of VERIFY-435's. What a caller still cannot take
-from a contract: how many bits `bitset_count` counted, that `bitset_set_all` sets
-each, and which one `bitset_find_next` found; that `mem_secure_zero` leaves
-zeros, which it writes through a pointer to volatile, whose contents WP does
-not follow; and what "They do not say" names under each header below.
+from a contract: that `bitset_set_all` sets each bit; that `mem_secure_zero`
+leaves zeros, which it writes through a pointer to volatile, whose contents WP
+does not follow; and what "They do not say" names under each header below.
 
 ### Machine models
 
@@ -1101,10 +1101,10 @@ own reference wrongly, and the pin names the bug (VERIFY-313).
 |  |  |
 |:--|:--|
 | 18 functions | `bits_bswap16`, `bits_bswap32`, `bits_bswap64`, `bits_clear`, `bits_clz`, `bits_ctz`, `bits_extract`, `bits_ffs`, `bits_fls`, `bits_insert`, `bits_is_power_of_two`, `bits_next_power_of_two`, `bits_popcount`, `bits_rotl`, `bits_rotr`, `bits_set`, `bits_test`, `bits_toggle` |
-| proved | **745 of 757 goals** (98.41%), by `frama-c-bits` in `4`, from `core/primitives/bits.h` with the memory model Typed |
-| left | 12: **12 of its own**, below |
+| proved | **225 of 244 goals** (92.21%), by `frama-c-bits` in `4`, from `core/primitives/bits.h` with the memory model Typed |
+| left | 19: **19 of its own**, below |
 | at other machine models | at 11 others in `11` and at MSP430X's, of 16 bits, in `10`: no goal is left that x86-64 proves |
-| conditions covered | 52 of 52 |
+| conditions covered | 40 of 40 |
 | checked by CBMC | 18 functions |
 | and by CPAchecker | claims of 18 |
 | in Eva's programs | `bits` |
@@ -1115,24 +1115,26 @@ Its own that are left:
 | goals | in | why they are true, and why no prover finds it | argued in |
 |--:|:--|:--|:--|
 | 7 | `bits_bswap16`, `bits_bswap32`, `bits_bswap64`, `bits_clear`, `bits_insert`, `bits_rotl`, `bits_rotr` | sums, shifts and masks of 32 or 64 bits, stated of unbounded integers. Coq proves those of `bits.h` | VERIFY-039 |
+| 7 | `bits_clz` 3, `bits_ctz` 3, `bits_popcount` | the bits that a search has passed are clear, and it holds the rest; and a count made in pairs is the number of the bits. Coq proves it | VERIFY-455 |
 | 4 | `bits_next_power_of_two` 4 | the next power of two is a power of two, no less than the value, and the nearest. Coq proves it | VERIFY-039 |
 | 1 | `bits_popcount` | a count of bits is 64 at the most. Coq proves it | VERIFY-039 |
 
 <!-- trace.py: end -->
 
-**Its contracts say** the exact result of every function but five. Of
-`bits_popcount`, `bits_clz`, `bits_ctz`, `bits_ffs` and `bits_fls` they give the
-range, and the exact result for zero: `\result` is between 0 and 64, and no more.
-What uses them can claim no more either: `bitset_count` says at most so many bits
-as its words have.
+**Its contracts say** the exact result of every function. `bits_popcount`'s is
+how many bits are set, as a sum that is written out (`bits_count`). `bits_clz`'s,
+`bits_ctz`'s, `bits_ffs`'s and `bits_fls`'s say of a value that is not 0 which bit
+they found: one that is set, and none above it, or below. Until VERIFY-455 these five
+gave a range and no more, and so did what uses them.
 
 **CBMC** checks what those five count and find, and every other function, for
 every input, on GCC's builtins and on the code that WP proves.
 
-**Coq proves the twelve goals** that the provers leave, as WP states them, at
-x86-64 and nine other models (`12 · Coq: bits.h and the alignments`, `tools/coq/`, VERIFY-061). So
-every goal of this header is proved. The units that include it pin the twelve all
-the same.
+**Coq proves every goal** that the provers leave, as WP states them: eleven at
+x86-64 and nine other models (`12 · Coq: bits.h and the alignments`, `tools/coq/`,
+VERIFY-061), and the loops of the two searches and the count (`tools/coq/exact.py`,
+VERIFY-455). So every goal of this header is proved. The units that include it pin them
+all the same.
 
 ### `core/primitives/compare.h`
 
@@ -1818,8 +1820,8 @@ popped first, and a refused call changes nothing.
 |  |  |
 |:--|:--|
 | 32 functions | `bitset_and`, `bitset_as_borrowed_bytes`, `bitset_as_bytes`, `bitset_as_cbytes`, `bitset_assign`, `bitset_capacity`, `bitset_clear`, `bitset_clear_all`, `bitset_clear_padding`, `bitset_close`, `bitset_count`, `bitset_find_first`, `bitset_find_first_option`, `bitset_find_last`, `bitset_find_last_option`, `bitset_find_next`, `bitset_find_next_option`, `bitset_init`, `bitset_is_disjoint`, `bitset_is_empty`, `bitset_is_full`, `bitset_lifetime_close_`, `bitset_lifetime_open_`, `bitset_mask_of`, `bitset_not`, `bitset_or`, `bitset_set`, `bitset_set_all`, `bitset_test`, `bitset_toggle`, `bitset_word_of`, `bitset_xor` |
-| proved | **4347 of 4416 goals** (98.44%), by `frama-c-bitset` in `6`, from `vmacros/vdrivers/bitset_verify.h` with the memory model Typed+Cast |
-| left | 69: **20 of its own**, below, 12 of `bits.h`'s, 11 of `memory.h`'s, 8 of `ptr.h`'s, 8 of `slice.h`'s, 6 of `option.h`'s, 4 of `borrow.h`'s |
+| proved | **3902 of 3984 goals** (97.94%), by `frama-c-bitset` in `6`, from `vmacros/vdrivers/bitset_verify.h` with the memory model Typed+Cast |
+| left | 82: **26 of its own**, below, 19 of `bits.h`'s, 11 of `memory.h`'s, 8 of `ptr.h`'s, 8 of `slice.h`'s, 6 of `option.h`'s, 4 of `borrow.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 144 of 144; `callsite_cover` |
 | checked by CBMC | 18 functions |
@@ -1832,6 +1834,7 @@ Its own that are left:
 | goals | in | why they are true, and why no prover finds it | argued in |
 |--:|:--|:--|:--|
 | 13 | `bitset_as_borrowed_bytes`, `bitset_as_bytes`, `bitset_as_cbytes`, `bitset_clear_all` 3, `bitset_init` 4, `bitset_set_all` 3 | the bytes of an object that is there can be read and written as `char`: WP's memory model keeps objects and bytes apart | VERIFY-017 |
+| 6 | `bitset_count` 4, `bitset_find_last`, `bitset_is_full` | the bits of a set are those of its words, counted one by one, and none lies past its end. Coq proves it | VERIFY-455 |
 | 5 | `bitset_clear`, `bitset_clear_padding` 2, `bitset_set`, `bitset_toggle` | no bit is set past the end of a bitset's last word; and a mask, a shift or a cast leaves a number within its bound. Coq proves it | VERIFY-444 |
 | 2 | `bitset_clear_all`, `bitset_init` | ? | VERIFY-457 |
 
@@ -1844,24 +1847,28 @@ Its own that are left:
 - which bit `set`, `clear`, `toggle` and `assign` change, and that the others stay;
 - which bits `and`, `or` and `xor` leave, from what both sets held;
 - what `is_disjoint` found;
-- that `find_next` gives a place above the one it was given, or none.
+- how many bits are set, by `count`, and by `is_full` whether all are, where the
+  padding is clear, and that there are no more than the capacity (VERIFY-455);
+- which bit `find_first`, `find_next` and `find_last` found: one that is set, and none
+  before it, or behind; and where they found none, that none is set (VERIFY-455).
 
-**Coq proves five goals** that the provers leave, as WP states them, at x86-64 and at the
-Cortex-M4 (`12`, `tools/coq/masks.py`, VERIFY-444): that no bit is set past the end after
-a bit was set, cleared or toggled, or the padding cleared, which leaves the other bits alone.
+**Coq proves eleven goals** that the provers leave, as WP states them, at x86-64 and at the
+Cortex-M4. Five are in `tools/coq/masks.py` (`12`, VERIFY-444): that no bit is set past the end
+after a bit was set, cleared or toggled, or the padding cleared, which leaves the other bits
+alone. Six are in `tools/coq/exact.py` (VERIFY-455): what the padding means, by which `find_last` and
+`count` know that nothing is set from the capacity on; that a word's bits are in the set as they
+are in the word; and three inductions, over the bits of a set, for `count` and `is_full`.
 The other fifteen of its own ask that the bytes of an object can be read as `char`.
 
-**They do not say** how many bits `count` counted, whether `is_full` is right, that `set_all` sets
-each, nor which bit `find_first`, `find_last` and `find_next` found beyond that it lies below the
-capacity: `bits.h` says no more of the functions that they use. CBMC checks each of them
-(VERIFY-431).
+**They do not say** that `set_all` sets each bit. CBMC checks it, and the counts and the
+searches too (VERIFY-431).
 
 **Do not simplify `bitset_pad`.** It asks `capacity % 64` where `bitset_rem(bs)` would read better:
 with that, a prover has to find the bound of a shift by itself, and took the runner's whole
 memory twice (VERIFY-020).
 
-**CBMC** checks the ten functions in which goals are left, and `count`, `is_full`, `find_first`,
-`find_next` and `find_last` with their `_option` forms, on sets of up to 192 bits.
+**CBMC** checks the thirteen functions in which goals are left, and `find_first`, `find_next` and
+the three `_option` forms, on sets of up to 192 bits.
 
 ### `data/array.h`
 
@@ -2015,8 +2022,8 @@ functions at `int` on up to four.
 |  |  |
 |:--|:--|
 | 24 functions | `hashmap_buffer_size`, `hashmap_capacity`, `hashmap_clear`, `hashmap_contains_key`, `hashmap_empty_`, `hashmap_empty_slots_`, `hashmap_find_`, `hashmap_get`, `hashmap_get_or_null`, `hashmap_init`, `hashmap_insert`, `hashmap_is_empty`, `hashmap_iter_next`, `hashmap_len`, `hashmap_lifetime_open_`, `hashmap_lifetime_restamp_`, `hashmap_load_factor`, `hashmap_put_`, `hashmap_remove`, `hashmap_set_`, `hashmap_take_`, `hm_home`, `hm_normalize_hash`, `hm_wrap` |
-| proved | **3495 of 3535 goals** (98.87%), by `frama-c-hashmap` in `6`, from `vmacros/vdrivers/hashmap_verify.h` with the memory model Typed+Cast, `-CC` |
-| left | 40: **13 of its own**, below, 13 of `bits.h`'s, 8 of `slice.h`'s, 6 of `result.h`'s |
+| proved | **2975 of 3022 goals** (98.44%), by `frama-c-hashmap` in `6`, from `vmacros/vdrivers/hashmap_verify.h` with the memory model Typed+Cast, `-CC` |
+| left | 47: **13 of its own**, below, 20 of `bits.h`'s, 8 of `slice.h`'s, 6 of `result.h`'s |
 | at other machine models | at Cortex-M4 in `10` and at MSP430X's, of 16 bits, in `10`: 1 left that x86-64 proves, `hm_home_ensures_home`; `hashmap_find_ensures_not_part1` in one run and not in the next |
 | conditions covered | 75 of 76; `callsite_cover` |
 | checked by CBMC | 14 functions |

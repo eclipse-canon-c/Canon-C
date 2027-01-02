@@ -482,6 +482,11 @@ bits.h would move it. The distinction from Shape 4 is who is choosing:
 Shape 4 is the entry's own cost comparison, Shape 5 is a cap the entry
 inherits and can only report.
 
+**The cap is gone since VERIFY-455.** `bits.h` says which bit a search finds and
+how many bits are set, with Coq's proofs for the steps that no automatic
+prover finds, and the bitset says it in turn. What follows is the shape as
+VERIFY-020 had it, which no contract of the library has today.
+
 The defining feature is that the entry names the cap's **width**. In
 VERIFY-020 it is exactly one word — "minimality" — and everything else
 about `find_*` is specified: `\result == NPOS || \result < capacity`

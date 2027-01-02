@@ -246,6 +246,13 @@ and correct range bounds. Full functional correctness is verified by
 testing (100% MC/DC, 100% line coverage) and fuzzing. The `bits_ffs`
 and `bits_fls` functions inherit the same range-only specs.
 
+**Closed by VERIFY-455 (2027-01-02).** The three say the whole of it now, and
+so do `bits_ffs` and `bits_fls`: which bit is found, that none lies above it,
+or below, and how many bits are set. The sub-goal for each of 64 results is
+gone: a search is three loops, by 16 bits, by 4 and by one, each of which says
+what it keeps, and the count is a sum that is written out. Coq proves those
+loops and that sum, and the automatic provers the rest.
+
 ---
 
 ## VERIFY-005: WP Memory Model Override (compare.h)
@@ -5115,6 +5122,13 @@ its `null` frame's two parts are proved: they were filed by name under
 VERIFY-039's block on a call framed by the callee's default `assigns`, which
 is retired. bitset's own residuals are 21. `frama-c-bitset` pins `4978 / 5052`
 and 74. See VERIFY-040 round 2.
+
+**Update (2027-01-02, VERIFY-455) — the cap is gone, and the manual proof with
+it.** `bitset_count` says how many bits are set and `bitset_is_full` whether
+all are, and each search which bit it found, for `bits.h` says it of a word
+now. The obligation `bitset_pad ==> bitset_pad_meaning`, left here to a proof
+by hand, is asserted where it is used, in `bitset_count` and
+`bitset_find_last`, and Coq proves it there.
 
 ## VERIFY-021: An Instrument Verified, and a Frame Clause That Cannot Be Written (lifetime.h, ladder level 4 only)
 

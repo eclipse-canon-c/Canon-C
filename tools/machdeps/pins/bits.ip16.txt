@@ -2,15 +2,23 @@
 # pointers have 16 bits: the ip16 class ('18, VERIFY-197).
 # What VERIFY-192's, VERIFY-194's and VERIFY-195's runs (10 #13, #14, #15) gave, alike.
 # The proved line, then each unproved goal (Timeout or Unknown).
-proved 744 / 755
+# VERIFY-455 predicts 18 left where 11 were, of 513 goals fewer (744 / 755 before).
+proved 224 / 242
 typed_bits_bswap32_ensures
 typed_bits_bswap64_ensures
 typed_bits_clear_ensures
+typed_bits_clz_loop_invariant_at16_preserved
+typed_bits_clz_loop_invariant_at1_preserved
+typed_bits_clz_loop_invariant_at4_preserved
+typed_bits_ctz_loop_invariant_at16_preserved
+typed_bits_ctz_loop_invariant_at1_preserved
+typed_bits_ctz_loop_invariant_at4_preserved
 typed_bits_insert_normal_ensures_part3
 typed_bits_next_power_of_two_normal_ensures_2_part3
 typed_bits_next_power_of_two_normal_ensures_3_part3
 typed_bits_next_power_of_two_normal_ensures_4_part3
 typed_bits_next_power_of_two_normal_ensures_part3
 typed_bits_popcount_ensures
+typed_bits_popcount_ensures_exact
 typed_bits_rotl_assert_rte_shift_2
 typed_bits_rotr_assert_rte_shift_2

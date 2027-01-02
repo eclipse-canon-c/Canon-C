@@ -118,8 +118,8 @@ core/primitives/bits.h       bits_bswap16                                   1   
 core/primitives/bits.h       bits_bswap32                                   1          2
 core/primitives/bits.h       bits_bswap64                                   1          2
 core/primitives/bits.h       bits_clear                                     1          2
-core/primitives/bits.h       bits_clz                                       8         25
-core/primitives/bits.h       bits_ctz                                       8         25
+core/primitives/bits.h       bits_clz                                       5         26
+core/primitives/bits.h       bits_ctz                                       5         26
 core/primitives/bits.h       bits_extract                                   3         11
 core/primitives/bits.h       bits_ffs                                       2          7
 core/primitives/bits.h       bits_fls                                       2          7

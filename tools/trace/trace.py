@@ -132,6 +132,10 @@ REASONS = {
                                            'address, alone, is a power of two. Coq proves it'),
     ('VERIFY-444', 'What a mask of ones'): ("no bit is set past the end of a bitset's last word; and a mask, a shift or a cast "
                                             'leaves a number within its bound. Coq proves it'),
+    ('VERIFY-455', 'What a loop of a search'): ('the bits that a search has passed are clear, and it holds the rest; and a count made in pairs '
+                                           'is the number of the bits. Coq proves it'),
+    ('VERIFY-455', 'The bits of a set'): ("the bits of a set are those of its words, counted one by one, and none lies past its end. "
+                                     'Coq proves it'),
     ('VERIFY-394', 'Claims that are false'): 'none of them is: they are false on purpose, and WP must not prove them',
     ('VERIFY-406', 'Two texts of the pool'): "characters hold no address: `memcmp`'s question again",
 }

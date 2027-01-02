@@ -797,7 +797,7 @@ routing alone.
 | `algo_lemmas_verify.h` | `7`, family `lemmas` | 79 of 81 |
 | `any_all_verify.h` | `7`, family `any_all` | 96 of 100 |
 | `array_verify.h` | `frama-c-array` | 2018 of 2038 |
-| `bitset_verify.h` | `frama-c-bitset` | 4347 of 4416 |
+| `bitset_verify.h` | `frama-c-bitset` | 3902 of 3984 |
 | `borrow_cc_experiment.h` | `7`, family `borrow` | 1958 of 1970 |
 | `callers_verify.h` | `7`, family `callers` | 400 of 400 |
 | `compare_order_verify.h` | `frama-c-compare-order` | 3156 of 3156 |
@@ -811,7 +811,7 @@ routing alone.
 | `fold_verify.h` | `7`, family `fold` | 49 of 51 |
 | `hashmap_callers_verify.h` | `7`, family `hashmap_callers` | 96 of 96 |
 | `hashmap_facts_verify.h` | `7`, family `hashmap_facts`<br>`7`, family `hashmap_facts_lemmas` | 85 of 85<br>4 of 4 |
-| `hashmap_verify.h` | `frama-c-hashmap` | 3495 of 3535 |
+| `hashmap_verify.h` | `frama-c-hashmap` | 2975 of 3022 |
 | `intern_alike_verify.h` | `7`, family `intern_alike`<br>`7`, family `intern_alike_lemma` | 15 of 15<br>2 of 2 |
 | `intern_verify.h` | `7`, family `intern` | 348 of 351 |
 | `map_verify.h` | `7`, family `map` | 113 of 117 |

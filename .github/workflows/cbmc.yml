@@ -738,7 +738,7 @@ jobs:
           retention-days: 90
 
   cbmc-bitset:
-    name: "cbmc: bitset.h, the ten functions frama-c-bitset leaves goals in, and eight more (VERIFY-261, enforced)"
+    name: "cbmc: bitset.h, the thirteen functions frama-c-bitset leaves goals in, and five more (VERIFY-261, enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin).
     runs-on: ubuntu-24.04
@@ -753,7 +753,7 @@ jobs:
         with:
           cache-name: cbmc
           packages: cbmc
-      - name: "The bitset's ten functions with goals WP leaves, and eight more, under CBMC, on two paths (VERIFY-261, enforced)"
+      - name: "The bitset's thirteen functions with goals WP leaves, and five more, under CBMC, on two paths (VERIFY-261, enforced)"
         run: python3 tools/cbmc/cbmc.py run tools/cbmc/bitset.c
       - name: Upload each harness's output
         if: always()

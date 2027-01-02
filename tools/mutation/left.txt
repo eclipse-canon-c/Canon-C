@@ -24,12 +24,20 @@
 == core/primitives/bits.h
 # The first two choose between the compiler's own functions and the portable
 # ones. With count 0 the mask is 0 already, and no bit is taken or put.
-# bits_fls(0) is 64 less 64 leading zeros. The power of two after 0 is 0 less
-# 1, filled, and 1 more, which is 0; past 2^63 the 1 more gives 0 too.
+# A loop of a search that never runs leaves its bits to the next, which passes
+# them in more passes. bits_fls(0) is 64 less 64 leading zeros. The power of two
+# after 0 is 0 less 1, filled, and 1 more, which is 0; past 2^63 the 1 more gives
+# 0 too.
 1	1 -> 0	#define CANON_BITS_GNUC 1
 1	0 -> 1	#define CANON_BITS_GNUC 0
 1	if never	if (count == 0u) { return 0u; }
 1	if never	if (count == 0u) { return dst; }
+1	& -> |	while ((v & 0xFFFF000000000000ULL) == 0u) { count += 16u; v <<= 16u; }
+1	0u -> 1u	while ((v & 0xFFFF000000000000ULL) == 0u) { count += 16u; v <<= 16u; }
+1	& -> |	while ((v & 0xF000000000000000ULL) == 0u) { count += 4u; v <<= 4u; }
+1	0u -> 1u	while ((v & 0xF000000000000000ULL) == 0u) { count += 4u; v <<= 4u; }
+1	& -> |	while ((v & 0x000000000000FFFFULL) == 0u) { count += 16u; v >>= 16u; }
+1	& -> |	while ((v & 0x000000000000000FULL) == 0u) { count += 4u; v >>= 4u; }
 2	if never	if (value == 0u) { return 0u; }
 1	if never	if (value > (1ULL << 63)) { return 0; }
 

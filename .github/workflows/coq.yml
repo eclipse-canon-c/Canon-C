@@ -1,37 +1,23 @@
 name: "12 · Coq: bits.h and the alignments"
-# VERIFY-061 (docs/deviations.md): bits.h's twelve residual goals, which the
-# three automatic provers leave at every model (745 / 757 at x86_64),
-# proved in Coq. The job installs Coq 8.18.0, the newest that Why3 1.7.2's
-# Coq library supports (why3-coq: coq >= 8.11 and < 8.19), into the
-# Frama-C switch, in this job only; the cached switch is unchanged. It
-# replays the twelve proof scripts of tools/coq/session: each compiled by
-# Coq as Why3 runs it, resting only on its own script's declarations, then
-# frama-c-bits's command with Coq added, in WP's batch mode, at x86_64 and
-# the nine machine models of proofs-machdeps.yml (tools/coq/replay.sh).
-# Enforced since phase C's run 3: the job fails unless every script passes
-# and all ten models give 100 / 100 with Coq credited with twelve. The
-# automatic provers' pins stay in frama-c-bits (745 / 757) and the
-# machine-model jobs; with this job, bits.h's goals are proved 757 / 757.
-# Phase A's tools/coq/phase_a.sh writes the scripts as WP gives them,
-# without proofs. Runs when its own paths change (bits.h, types.h which it
-# includes, the models), and by hand. Map: .github/workflows/README.md.
-# VERIFY-440: a second job, coq-masks: what a mask of bits leaves, in multiples,
-# ten goals of ptr.h and memory.h that the provers leave at every model, in Coq
-# at the same ten (tools/coq/masks.py). VERIFY-438 measured it at three. It fails
-# unless Coq takes each script as WP left it, each resting on its own
-# declarations, and WP proves every goal of the five functions. So each of the
-# two headers' goals is proved but those that ask what WP does not implement.
-# VERIFY-444: a third, coq-more: fourteen goals of the bitset, of the hash map, of
-# util/'s random.h and crc.h and of algo/, at x86_64, the Cortex-M4 or the MSP430,
-# where a job leaves each (VERIFY-442 measured them). It fails unless Coq takes
-# each script and WP counts the goal proved. So the workflow runs when what those
-# headers include changes too.
-# VERIFY-446: a fourth, coq-exact, measured: in a copy whose bits.h and bitset.h say
-# which bit a search finds and how many are set, the goals that the provers leave, at
-# x86_64 and the Cortex-M4 (tools/coq/exact.py). It fails nothing. Since VERIFY-452
-# the copy has each step of a search as a loop, and a count as a sum
-# (tools/probes/change/bitset-loops.diff): in VERIFY-446's form the provers had not
-# ended with bits.h when the job's time was over.
+# What the three automatic provers leave of masks, shifts and counts, and of what needs
+# an induction, proved in Coq, as WP states it: 49 goals (tools/coq/README.md). Four
+# jobs, each enforced, each with Coq 8.18.0, the newest that Why3 1.7.2's Coq library
+# supports (why3-coq: coq >= 8.11 and < 8.19), installed into the Frama-C switch in the
+# job only; the cached switch is unchanged:
+#   coq-bits   VERIFY-061  eleven goals of bits.h, each a whole script, replayed at x86_64
+#                          and the nine machine models of proofs-machdeps.yml (replay.sh)
+#   coq-masks  VERIFY-440  ten of ptr.h's and memory.h's alignments, at the same ten
+#                          (masks.py), which writes each script's goal anew
+#   coq-more   VERIFY-444  fourteen of the bitset, the hash map, util/'s random.h and crc.h
+#                          and algo/, at x86_64, the Cortex-M4 or the MSP430, where a job
+#                          leaves each (masks.py OUTDIR more)
+#   coq-exact  VERIFY-455  fourteen: which bit a search finds and how many are set, eight
+#                          of bits.h at the ten models and six of the bitset at x86_64
+#                          and the Cortex-M4 (exact.py)
+# Each fails unless Coq takes every script, resting on its own declarations alone, and WP
+# proves every goal of the functions that it asks, or, in coq-more, each of the fourteen.
+# The automatic provers' pins stay in their own jobs. Runs when what these headers
+# include changes, or the tools do, and by hand. Map: .github/workflows/README.md.
 on:
   push:
     branches: [ "master" ]
@@ -60,7 +46,6 @@ on:
       - 'vmacros/vdrivers/*.h'
       - 'tools/machdeps/machdep_*.yaml'
       - 'tools/agreement/agreement.py'
-      - 'tools/probes/change/bitset-loops.diff'
       - '.github/actions/framac-setup/**'
   workflow_dispatch:
 
@@ -91,7 +76,7 @@ jobs:
             why3 config add-prover "${family}" /usr/local/bin/cvc5 cvc5 && break
           done
           why3 config list-provers
-      - name: "bits.h's twelve goals, proved in Coq at x86_64 and the nine machine models (enforced)"
+      - name: "Eleven goals of bits.h, proved in Coq at x86_64 and the nine machine models (enforced)"
         run: |
           eval $(opam env --switch=frama-c)
           tools/coq/replay.sh out
@@ -171,7 +156,7 @@ jobs:
           retention-days: 90
 
   coq-exact:
-    name: "coq: which bit a search finds, and how many are set (VERIFY-452, measured)"
+    name: "coq: which bit a search finds, and how many are set (VERIFY-455, enforced)"
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -193,7 +178,7 @@ jobs:
             why3 config add-prover "${family}" /usr/local/bin/cvc5 cvc5 && break
           done
           why3 config list-provers
-      - name: "The loops of the two searches, the counts and the padding, in Coq, in a copy with the contracts (measured)"
+      - name: "The loops of the two searches, the counts and the padding, in Coq (enforced)"
         run: |
           eval $(opam env --switch=frama-c)
           python3 tools/coq/exact.py out

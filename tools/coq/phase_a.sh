@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tools/coq/phase_a.sh OUTDIR
 #
-# VERIFY-061, phase A: bits.h's twelve residual goals as Coq is given them.
+# VERIFY-061, phase A: the goals of bits.h as Coq is given them.
 # Run from the repository root, with the Frama-C opam switch active, after
 # Coq and Why3's Coq library (why3-coq) are installed and Why3 has detected
 # Coq. It proves nothing, and prints what the proofs will be written
@@ -11,7 +11,7 @@
 #   2. a WP run of bits.h: frama-c-bits's command with Coq added to the
 #      provers, in -wp-interactive update mode, which writes a Coq script
 #      for the goals it gives Coq into the session's interactive directory;
-#   3. every file the session holds, by name, and the twelve goals' scripts
+#   3. every file the session holds, by name, and the goals' scripts
 #      in full: WP names each after its goal without the "typed_" prefix
 #      (session/interactive/bits_clear_ensures.v; phase A's run #1);
 #   4. what the scripts can require: the Coq prover's entry in Why3's
@@ -21,7 +21,7 @@
 #      script (run #2). why3-coq installs it compiled only, in Why3's
 #      libdir/coq (run #2), so the sources come from why3-coq's source
 #      archive: for each compiled module there, the .v of the same path.
-# Exit status: the number of the twelve goals with no script found, plus
+# Exit status: the number of the goals with no script found, plus
 # the number of the library's compiled modules with no source found.
 
 set -u
@@ -38,11 +38,10 @@ GOALS=(
   typed_bits_next_power_of_two_normal_ensures_3_part3
   typed_bits_next_power_of_two_normal_ensures_4_part3
   typed_bits_next_power_of_two_normal_ensures_part3
-  typed_bits_popcount_ensures
   typed_bits_rotl_assert_rte_shift_2
   typed_bits_rotr_assert_rte_shift_2
 )
-FUNCTIONS=bits_bswap16,bits_bswap32,bits_bswap64,bits_clear,bits_insert,bits_next_power_of_two,bits_popcount,bits_rotl,bits_rotr
+FUNCTIONS=bits_bswap16,bits_bswap32,bits_bswap64,bits_clear,bits_insert,bits_next_power_of_two,bits_rotl,bits_rotr
 
 echo "=== 1. Why3's configuration for Coq"
 why3 --version

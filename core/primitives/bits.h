@@ -373,6 +373,30 @@ static inline u64 bits_insert(u64 dst, u64 src, u32 start, u32 count) {
  * Bit Counting Operations
  * ========================================================================= */
 
+/*@ // Bit i of a value is set.
+    predicate bits_is_set(u64 value, integer i) = (value & ((u64)1 << i)) != 0;
+
+    // A search for the lowest set bit has passed the first n bits, all clear,
+    // and v has the rest, one set at the least.
+    predicate bits_passed_low(u64 value, u64 v, integer n) =
+        0 <= n <= 63 && v == (value >> n) && v != 0 &&
+        \forall integer k; 0 <= k < n ==> !bits_is_set(value, k);
+
+    // And one for the highest: the last n bits, and v has the rest at its upper end.
+    predicate bits_passed_high(u64 value, u64 v, integer n) =
+        0 <= n <= 63 && v == (u64)(value << n) && v != 0 &&
+        \forall integer k; 64 - n <= k < 64 ==> !bits_is_set(value, k);
+
+    // How many bits of a value are set: of bit i, of the eight from it on, of all.
+    logic integer bits_one(u64 value, integer i) = (value & ((u64)1 << i)) != 0 ? 1 : 0;
+    logic integer bits_eight(u64 value, integer i) =
+        bits_one(value, i) + bits_one(value, i + 1) + bits_one(value, i + 2) + bits_one(value, i + 3) +
+        bits_one(value, i + 4) + bits_one(value, i + 5) + bits_one(value, i + 6) + bits_one(value, i + 7);
+    logic integer bits_count(u64 value) =
+        bits_eight(value, 0) + bits_eight(value, 8) + bits_eight(value, 16) + bits_eight(value, 24) +
+        bits_eight(value, 32) + bits_eight(value, 40) + bits_eight(value, 48) + bits_eight(value, 56);
+*/
+
 /**
  * @brief Count the number of set bits (population count)
  *
@@ -387,11 +411,10 @@ static inline u64 bits_insert(u64 dst, u64 src, u32 start, u32 count) {
  * @remark Without builtins: ~20 instructions (parallel bit counting)
  *
  * @note The fallback uses the SWAR (SIMD Within A Register) parallel
- *       bit-counting algorithm. The full functional specification
- *       (popcount(v) == number of 1-bits in v) requires an axiomatic
- *       definition beyond current SMT solver capabilities. The contract
- *       specifies provable range and zero properties; full functional
- *       correctness is verified by testing and fuzzing.
+ *       bit-counting algorithm. The contract says that the result is how
+ *       many bits are set, as a sum that is written out (bits_count). Coq
+ *       proves it of the fallback (`12 · Coq`, VERIFY-455); of GCC's builtin
+ *       CBMC checks the same for every value, and the tests for many.
  *
  * Example:
  * ```c
@@ -404,6 +427,7 @@ static inline u64 bits_insert(u64 dst, u64 src, u32 start, u32 count) {
 /*@
     assigns \nothing;
     ensures 0 <= \result <= 64;
+    ensures exact: \result == bits_count(value);
  */
 static inline u32 bits_popcount(u64 value) {
 #if CANON_BITS_GNUC
@@ -434,13 +458,14 @@ static inline u32 bits_popcount(u64 value) {
  * @remark Returns 64 for value == 0 (differs from raw builtin behavior,
  *         which is undefined for 0 on some platforms)
  *
- * @note The fallback uses a binary search algorithm. The full functional
- *       specification (value >= 2^(63-result) && value < 2^(64-result))
- *       generates 64 sub-goals per ensures clause that current SMT solvers
- *       cannot close through the cascading mask-and-shift logic. The
- *       contract specifies the zero behavior exactly and provides range
- *       bounds for nonzero inputs; full functional correctness is verified
- *       by testing (100% MC/DC) and fuzzing.
+ * @note The fallback passes clear bits by sixteens, then by fours, then one
+ *       by one, each at most three times. The contract says which bit the
+ *       result stands for: one that is set, with none set above it. Each
+ *       loop says what it keeps: the bits that it has passed are clear, and
+ *       one of those that are left is set. Coq proves that of the loops, and
+ *       the automatic provers the rest (`12 · Coq`, VERIFY-455); of GCC's
+ *       builtin CBMC checks the same for every value, and the tests (100%
+ *       MC/DC) for many.
  *
  * Example:
  * ```c
@@ -458,6 +483,8 @@ static inline u32 bits_popcount(u64 value) {
     behavior nonzero:
         assumes value != 0;
         ensures 0 <= \result <= 63;
+        ensures found: bits_is_set(value, 63 - \result);
+        ensures highest: \forall integer k; 63 - \result < k < 64 ==> !bits_is_set(value, k);
     complete behaviors;
     disjoint behaviors;
  */
@@ -470,16 +497,20 @@ static inline u32 bits_clz(u64 value) {
     _BitScanReverse64(&index, value);
     return 63u - (u32)index;
 #else
-    /* Binary search for highest set bit.
-     * Each step halves the remaining search range. */
+    /* By sixteens, by fours, then one by one: each loop ends within three
+     * passes, for a bit is set. About as fast as a binary search of six
+     * steps, and smaller (VERIFY-455). */
     u32 count = 0;
     u64 v = value;
-    if ((v & 0xFFFFFFFF00000000ULL) == 0u) { count += 32u; v <<= 32u; }
-    if ((v & 0xFFFF000000000000ULL) == 0u) { count += 16u; v <<= 16u; }
-    if ((v & 0xFF00000000000000ULL) == 0u) { count +=  8u; v <<=  8u; }
-    if ((v & 0xF000000000000000ULL) == 0u) { count +=  4u; v <<=  4u; }
-    if ((v & 0xC000000000000000ULL) == 0u) { count +=  2u; v <<=  2u; }
-    if ((v & 0x8000000000000000ULL) == 0u) { count +=  1u; }
+    /*@ loop invariant at16: bits_passed_high(value, v, count);
+        loop assigns count, v; loop variant 64 - count; */
+    while ((v & 0xFFFF000000000000ULL) == 0u) { count += 16u; v <<= 16u; }
+    /*@ loop invariant at4: bits_passed_high(value, v, count);
+        loop assigns count, v; loop variant 64 - count; */
+    while ((v & 0xF000000000000000ULL) == 0u) { count += 4u; v <<= 4u; }
+    /*@ loop invariant at1: bits_passed_high(value, v, count);
+        loop assigns count, v; loop variant 64 - count; */
+    while ((v & 0x8000000000000000ULL) == 0u) { count += 1u; v <<= 1u; }
     return count;
 #endif
 }
@@ -499,9 +530,9 @@ static inline u32 bits_clz(u64 value) {
  * @remark Returns 64 for value == 0 (differs from raw builtin behavior,
  *         which is undefined for 0 on some platforms)
  *
- * @note The fallback uses a binary search algorithm. See bits_clz for
- *       rationale on the contract strength. Range bounds are proved;
- *       full functional correctness is verified by testing and fuzzing.
+ * @note The fallback passes clear bits as bits_clz's does, from the other
+ *       end. The contract says that the bit is set, and that none below it
+ *       is: see bits_clz for what proves it.
  *
  * Example:
  * ```c
@@ -519,6 +550,8 @@ static inline u32 bits_clz(u64 value) {
     behavior nonzero:
         assumes value != 0;
         ensures 0 <= \result <= 63;
+        ensures found: bits_is_set(value, \result);
+        ensures lowest: \forall integer k; 0 <= k < \result ==> !bits_is_set(value, k);
     complete behaviors;
     disjoint behaviors;
  */
@@ -531,15 +564,18 @@ static inline u32 bits_ctz(u64 value) {
     _BitScanForward64(&index, value);
     return (u32)index;
 #else
-    /* Binary search for lowest set bit. */
+    /* As in bits_clz, from the other end. */
     u32 count = 0;
     u64 v = value;
-    if ((v & 0x00000000FFFFFFFFULL) == 0u) { count += 32u; v >>= 32u; }
-    if ((v & 0x000000000000FFFFULL) == 0u) { count += 16u; v >>= 16u; }
-    if ((v & 0x00000000000000FFULL) == 0u) { count +=  8u; v >>=  8u; }
-    if ((v & 0x000000000000000FULL) == 0u) { count +=  4u; v >>=  4u; }
-    if ((v & 0x0000000000000003ULL) == 0u) { count +=  2u; v >>=  2u; }
-    if ((v & 0x0000000000000001ULL) == 0u) { count +=  1u; }
+    /*@ loop invariant at16: bits_passed_low(value, v, count);
+        loop assigns count, v; loop variant 64 - count; */
+    while ((v & 0x000000000000FFFFULL) == 0u) { count += 16u; v >>= 16u; }
+    /*@ loop invariant at4: bits_passed_low(value, v, count);
+        loop assigns count, v; loop variant 64 - count; */
+    while ((v & 0x000000000000000FULL) == 0u) { count += 4u; v >>= 4u; }
+    /*@ loop invariant at1: bits_passed_low(value, v, count);
+        loop assigns count, v; loop variant 64 - count; */
+    while ((v & 0x0000000000000001ULL) == 0u) { count += 1u; v >>= 1u; }
     return count;
 #endif
 }
@@ -570,6 +606,8 @@ static inline u32 bits_ctz(u64 value) {
     behavior nonzero:
         assumes value != 0;
         ensures 1 <= \result <= 64;
+        ensures found: bits_is_set(value, \result - 1);
+        ensures lowest: \forall integer k; 0 <= k < \result - 1 ==> !bits_is_set(value, k);
     complete behaviors;
     disjoint behaviors;
  */
@@ -604,6 +642,8 @@ static inline u32 bits_ffs(u64 value) {
     behavior nonzero:
         assumes value != 0;
         ensures 1 <= \result <= 64;
+        ensures found: bits_is_set(value, \result - 1);
+        ensures highest: \forall integer k; \result - 1 < k < 64 ==> !bits_is_set(value, k);
     complete behaviors;
     disjoint behaviors;
  */

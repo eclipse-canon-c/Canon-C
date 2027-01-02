@@ -969,13 +969,10 @@ jobs:
         # no dependency on bits.h (word_of, mask_of, clear_padding, init,
         # close, set, clear, toggle, test, assign), with the two lifetime
         # helpers. count / find_first / find_next / find_last and the three
-        # _option wrappers came last: bits_popcount and bits_ctz are
-        # specified at RANGE strength only, by a written decision in
-        # bits.h, so those seven functions are subject to a
-        # SPECIFICATION-STRENGTH CAP that had no precedent in this
-        # campaign. Every prior ceiling was PROVER weakness (timeouts, WP
-        # feature gaps). This one is upstream SPECIFICATION weakness
-        # propagating downward, on record in VERIFY-020.
+        # _option wrappers came last, with no more than the ranges that
+        # bits.h gave then for its searches and its count (VERIFY-020). They
+        # say the whole since VERIFY-455, as bits.h does: which bit is found,
+        # and how many are set.
         #
         # MODEL: Typed+Cast, forced by bitset_as_bytes / bitset_as_cbytes
         # handing bs->words (u64*) to bytes_from / cbytes_from. Goal names
@@ -989,8 +986,8 @@ jobs:
           eval $(opam env --switch=frama-c)
           # ---- ENFORCED as of VERIFY-020, baseline CI #1259 (95526a9) ----
           ENFORCE=1   # 0 at VERIFY-385's push, which measured bitset_or's new contract
-          EXPECTED_UNPROVED=69   # VERIFY-444: 71 -> 69, find_next's two proved; VERIFY-439: 73 -> 71, mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (VERIFY-422: 72 -> 73, which bits and, or and xor leave (VERIFY-399: 74 -> 72, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-040 round 2 predicted: 76 -> 74 (round 1 predicted: 78 -> 76; VERIFY-039 G18 predicted: 80 -> 78; G14 to G17 predicted: 98 -> 80; G13 predicted: 96 -> 98; G11: 122 -> 96; G10: 138 -> 122; G8, CI #1354: 138; entry 3 loop bounds, CI #1353: 139; entry 3 / G6, CI #1352: 149; VERIFY-036 F1 ratchet, CI #1326: 168, was 169))))
-          EXPECTED_PROVED="4347 / 4416"   # VERIFY-444: +11 goals, each proved, and two more, what find_next gives from the capacity on and where its loop begins, as VERIFY-442 measured it (4334 / 4405 before); VERIFY-440: the alignments' contracts in multiples, their masks proved in Coq (+10 goals) (4324 / 4395 before); VERIFY-439: mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (4322 / 4395 before); VERIFY-435: +8 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (4314 / 4387 before); VERIFY-428: +24 goals, +24 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (4290 / 4363 before); VERIFY-422: +36 goals, +35 proved, which bits and, or and xor leave, as VERIFY-417 measured (4255 / 4327 before); VERIFY-413: +55 goals, +55 proved, what a call that works leaves, as VERIFY-408 measured (4200 / 4272 before); VERIFY-400: +122 goals, +122 proved, what a read-only view's five functions do, three lengths, and what borrowed_str_eq compares, as VERIFY-397 measured (4078 / 4150 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (5063 / 5137 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (5025 / 5099 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (5021 / 5095 before); VERIFY-385 measured: +23 goals, bitset_or clears the padding and says so, all proved; pinned by VERIFY-386 (4998 / 5072 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (4986 / 5060 before), VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4974 / 5048 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +2 goals, ptr.h's two in_object calls, all proved (4972 / 5046 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved (4978 / 5052 before); VERIFY-040 round 2 predicted: bitset_assign returns before its calls when bs or its words are null; its null frame's two parts prove, and nine goals are added, all proved, the guard's check and two parts of each of its four postconditions (round 1 predicted: two assertions on bitset_init's word count added and proved, and its two goals on the count prove: 4967 / 5043; VERIFY-039 G18 predicted: memory.h's two frames prove, no goal added or removed: 4963 / 5041; G14 to G17 predicted: 22 goals removed and 12 added: 4961 / 5041; G13 predicted: two goals added, both unproved: 4953 / 5051; G11: 4953 / 5049; G10: 4920 / 5042; G8, CI #1354: 4898 / 5036; entry 3 loop bounds, CI #1353: 4887 / 5026; entry 3 / G6, CI #1352: 4877 / 5026; G3: 4858 / 5026; F4: 4855 / 5023; F1: 4853 / 5021; VERIFY-023: 4853 / 5022)
+          EXPECTED_UNPROVED=82   # VERIFY-455: 76 -> 82, which bit of a bitset its searches find and how many are set; Coq proves the six that are left (VERIFY-455: 69 -> 76, which bit a search finds and how many bits are set, each search three loops; Coq proves what is left of both (VERIFY-444: 71 -> 69, find_next's two proved; VERIFY-439: 73 -> 71, mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (VERIFY-422: 72 -> 73, which bits and, or and xor leave (VERIFY-399: 74 -> 72, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-040 round 2 predicted: 76 -> 74 (round 1 predicted: 78 -> 76; VERIFY-039 G18 predicted: 80 -> 78; G14 to G17 predicted: 98 -> 80; G13 predicted: 96 -> 98; G11: 122 -> 96; G10: 138 -> 122; G8, CI #1354: 138; entry 3 loop bounds, CI #1353: 139; entry 3 / G6, CI #1352: 149; VERIFY-036 F1 ratchet, CI #1326: 168, was 169))))))
+          EXPECTED_PROVED="3902 / 3984"   # VERIFY-455: which bit of a bitset its searches find and how many are set; Coq proves the six that are left (+81 goals) (3827 / 3903 before); VERIFY-455: which bit a search finds and how many bits are set, each search three loops; Coq proves what is left of both (-513 goals) (4347 / 4416 before); VERIFY-444: +11 goals, each proved, and two more, what find_next gives from the capacity on and where its loop begins, as VERIFY-442 measured it (4334 / 4405 before); VERIFY-440: the alignments' contracts in multiples, their masks proved in Coq (+10 goals) (4324 / 4395 before); VERIFY-439: mem_is_aligned's two proved, by what ptr_is_aligned answers since VERIFY-435 (4322 / 4395 before); VERIFY-435: +8 goals, each proved, what twelve functions answer, and a vector without a buffer cut at 0, as VERIFY-432 measured (4314 / 4387 before); VERIFY-428: +24 goals, +24 proved, mem_swap takes two regions of any size, as VERIFY-426 measured (4290 / 4363 before); VERIFY-422: +36 goals, +35 proved, which bits and, or and xor leave, as VERIFY-417 measured (4255 / 4327 before); VERIFY-413: +55 goals, +55 proved, what a call that works leaves, as VERIFY-408 measured (4200 / 4272 before); VERIFY-400: +122 goals, +122 proved, what a read-only view's five functions do, three lengths, and what borrowed_str_eq compares, as VERIFY-397 measured (4078 / 4150 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (5063 / 5137 before); VERIFY-396: +38 goals, what slice.h's and memory.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (5025 / 5099 before); VERIFY-390 predicted: +4 goals, what mem_move's contract says of the bytes, all proved (5021 / 5095 before); VERIFY-385 measured: +23 goals, bitset_or clears the padding and says so, all proved; pinned by VERIFY-386 (4998 / 5072 before); VERIFY-376 predicted: +12 goals, what mem_copy's and mem_swap's contracts say of the bytes, all proved (4986 / 5060 before), VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4974 / 5048 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +2 goals, ptr.h's two in_object calls, all proved (4972 / 5046 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved (4978 / 5052 before); VERIFY-040 round 2 predicted: bitset_assign returns before its calls when bs or its words are null; its null frame's two parts prove, and nine goals are added, all proved, the guard's check and two parts of each of its four postconditions (round 1 predicted: two assertions on bitset_init's word count added and proved, and its two goals on the count prove: 4967 / 5043; VERIFY-039 G18 predicted: memory.h's two frames prove, no goal added or removed: 4963 / 5041; G14 to G17 predicted: 22 goals removed and 12 added: 4961 / 5041; G13 predicted: two goals added, both unproved: 4953 / 5051; G11: 4953 / 5049; G10: 4920 / 5042; G8, CI #1354: 4898 / 5036; entry 3 loop bounds, CI #1353: 4887 / 5026; entry 3 / G6, CI #1352: 4877 / 5026; G3: 4858 / 5026; F4: 4855 / 5023; F1: 4853 / 5021; VERIFY-023: 4853 / 5022)
           WP_MODEL="Typed+Cast"   # forced by as_bytes / as_cbytes
           # ------------------------------------------------------------------
           FAILURES=0
@@ -1123,9 +1120,9 @@ jobs:
               "typed_cast_option_usize_filter_assert_rte_function_pointer"
               "typed_cast_option_usize_combine_with_assert_rte_function_pointer"
               "typed_cast_option_usize_eq_assert_rte_function_pointer_part2"
-              # ARM S — CORE SUBSTRATE, 47, byte-identical to each home module's
-              #         pinned list modulo the typed_cast_ prefix: bits 12,
-              #         memory 17, slice-libc 8, ptr 4, checked 2, borrow 4.
+              # ARM S — CORE SUBSTRATE, 50, byte-identical to each home module's
+              #         pinned list modulo the typed_cast_ prefix: bits 19 since
+              #         VERIFY-455, memory 11, slice-libc 8, ptr 8, borrow 4.
               #         58 when written: VERIFY-026 added ptr's six, and
               #         VERIFY-036 F1 closed one of memory's; 63 until
               #         VERIFY-039 G13 added borrow's two at borrowed_str_eq's
@@ -1135,7 +1132,14 @@ jobs:
               #         until G18 closed memory's two frames.
               "typed_cast_bits_clear_ensures"
               "typed_cast_bits_insert_normal_ensures_part3"
+              "typed_cast_bits_clz_loop_invariant_at16_preserved"
+              "typed_cast_bits_clz_loop_invariant_at1_preserved"
+              "typed_cast_bits_clz_loop_invariant_at4_preserved"
+              "typed_cast_bits_ctz_loop_invariant_at16_preserved"
+              "typed_cast_bits_ctz_loop_invariant_at1_preserved"
+              "typed_cast_bits_ctz_loop_invariant_at4_preserved"
               "typed_cast_bits_popcount_ensures"
+              "typed_cast_bits_popcount_ensures_exact"
               "typed_cast_bits_rotl_assert_rte_shift_2"
               "typed_cast_bits_rotr_assert_rte_shift_2"
               "typed_cast_bits_next_power_of_two_normal_ensures_part3"
@@ -1186,6 +1190,12 @@ jobs:
               #         requiring *bs readable, which their guards read: G10,
               #         not a proof cost).
               "typed_cast_bitset_clear_padding_ensures_part1"
+              "typed_cast_bitset_count_assert_above"
+              "typed_cast_bitset_count_assert_most"
+              "typed_cast_bitset_count_assert_padding"
+              "typed_cast_bitset_count_assert_word"
+              "typed_cast_bitset_find_last_assert_padding"
+              "typed_cast_bitset_is_full_assert_all"
               "typed_cast_bitset_clear_padding_ensures_below_part1"
               "typed_cast_bitset_init_assigns_exit_part5"
               "typed_cast_bitset_init_assigns_normal_part5"
@@ -3146,12 +3156,18 @@ jobs:
         run: |
           eval $(opam env --switch=frama-c)
           ENFORCE=1   # VERIFY-056: enforced from run 3; pins from runs 1 and 2 (8152928, 2bad3cd), identical
-          PIN_PROVED="3495 / 3535"   # VERIFY-421: -13 goals, -14 proved, as many as CI counted, and one inherited goal more that no prover finds here, as VERIFY-412's push gave it (3509 / 3548 before); VERIFY-414: -409 goals, -408 proved, the order of the slots, and which element a call finds, as VERIFY-410 measured (3917 / 3957 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (3796 / 3836 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (4781 / 4823 before); VERIFY-396: +20 goals, what slice.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (4761 / 4803 before); VERIFY-356: insert gives a key the map has its new value at the load limit too, 26 goals more, all proved (hmframe-probe run 4, VERIFY-354); 4735 / 4777 before. VERIFY-187: each probe loop's frame counted at the entry, map->slots[0 .. \at(map->capacity, Pre) - 1], where the loop's own havoc no longer defines it; the four frame goals of insert and remove proved, by Qed, and no goal added (hmframe-probe run 2, VERIFY-185; 4731 / 4777 before, VERIFY-176's, after VERIFY-175's -9)
+          PIN_PROVED="2975 / 3022"   # VERIFY-455: which bit a search finds and how many bits are set, each search three loops; Coq proves what is left of both (-513 goals) (3495 / 3535 before); VERIFY-421: -13 goals, -14 proved, as many as CI counted, and one inherited goal more that no prover finds here, as VERIFY-412's push gave it (3509 / 3548 before); VERIFY-414: -409 goals, -408 proved, the order of the slots, and which element a call finds, as VERIFY-410 measured (3917 / 3957 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (3796 / 3836 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (4781 / 4823 before); VERIFY-396: +20 goals, what slice.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (4761 / 4803 before); VERIFY-356: insert gives a key the map has its new value at the load limit too, 26 goals more, all proved (hmframe-probe run 4, VERIFY-354); 4735 / 4777 before. VERIFY-187: each probe loop's frame counted at the entry, map->slots[0 .. \at(map->capacity, Pre) - 1], where the loop's own havoc no longer defines it; the four frame goals of insert and remove proved, by Qed, and no goal added (hmframe-probe run 2, VERIFY-185; 4731 / 4777 before, VERIFY-176's, after VERIFY-175's -9)
           PIN_NAMES=(
             "typed_cast_bits_bswap16_assert_rte_signed_overflow"
             "typed_cast_bits_bswap32_ensures"
             "typed_cast_bits_bswap64_ensures"
             "typed_cast_bits_clear_ensures"
+            "typed_cast_bits_clz_loop_invariant_at16_preserved"
+            "typed_cast_bits_clz_loop_invariant_at1_preserved"
+            "typed_cast_bits_clz_loop_invariant_at4_preserved"
+            "typed_cast_bits_ctz_loop_invariant_at16_preserved"
+            "typed_cast_bits_ctz_loop_invariant_at1_preserved"
+            "typed_cast_bits_ctz_loop_invariant_at4_preserved"
             "typed_cast_bits_extract_normal_ensures_part3"
             "typed_cast_bits_insert_normal_ensures_part3"
             "typed_cast_bits_next_power_of_two_normal_ensures_2_part3"
@@ -3159,6 +3175,7 @@ jobs:
             "typed_cast_bits_next_power_of_two_normal_ensures_4_part3"
             "typed_cast_bits_next_power_of_two_normal_ensures_part3"
             "typed_cast_bits_popcount_ensures"
+            "typed_cast_bits_popcount_ensures_exact"
             "typed_cast_bits_rotl_assert_rte_shift_2"
             "typed_cast_bits_rotr_assert_rte_shift_2"
             "typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1"

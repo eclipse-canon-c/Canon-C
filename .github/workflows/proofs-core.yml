@@ -303,26 +303,28 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/primitives/bits.h"
-        # WP is expected to leave exactly 12 goals unproven (as Timeout
+        # WP is expected to leave exactly 19 goals unproven (as Timeout
         # or Unknown — WP may classify the same goal differently across
         # runs depending on solver heuristics).
         # These are all WP model limitations on bitwise reasoning — not
         # code defects. Categories:
         #   - Bitwise complement (~) in specs: bits_clear, bits_insert's
         #     normal (2)
-        #   - SWAR popcount magic constants: bits_popcount (1)
+        #   - SWAR popcount magic constants: bits_popcount (2)
+        #   - What each loop of a search keeps: bits_clz, bits_ctz (6,
+        #     VERIFY-455)
         #   - Rotation shift RTE: bits_rotl, bits_rotr (2)
         #   - Minimality through bit-smearing: bits_next_power_of_two (4)
         #   - Byte swap signed overflow + spec: bits_bswap16/32/64 (3)
         # 15 until VERIFY-039 G15: bits_insert's full_width and the two
         # rotations' postconditions shifted past 64 bits, false for some
         # calls; stated as C computes them since, they prove.
-        # The 12 are documented in docs/deviations.md (VERIFY-003, and
-        # VERIFY-039's batch 6 and G15).
+        # The 19 are documented in docs/deviations.md (VERIFY-003,
+        # VERIFY-039's batch 6 and G15, and VERIFY-455).
         # (2026-07-16 retrofit): Failed gated at zero; Proved line pinned
-        # hard. VERIFY-061, phase C: the roll-call names all twelve and is
+        # hard. VERIFY-061, phase C: the roll-call names all of them and is
         # compared with the run's unproved goals by set equality, in place
-        # of the 6-name sample it was. Coq proves the twelve, as WP states
+        # of the 6-name sample it was. Coq proves all of them, as WP states
         # them, at x86_64 and the nine machine models: 12 · Coq: bits.h and the alignments
         # (tools/coq). This job pins what the automatic provers prove.
         run: |
@@ -353,7 +355,7 @@ jobs:
           INVALID_COUNT=$(grep -cE "^\\[wp\\] \\[Invalid\\]" wp_bits_output.txt || true)
           STEPOUT_COUNT=$(grep -cE "^\\[wp\\] \\[Stepout\\]" wp_bits_output.txt || true)
           UNPROVED_COUNT=$((TIMEOUT_COUNT + UNKNOWN_COUNT))
-          EXPECTED_UNPROVED=12   # VERIFY-039 G14 to G17 predicted: 15 -> 12 (G15)
+          EXPECTED_UNPROVED=19   # VERIFY-455: 12 -> 19, which bit a search finds and how many bits are set, each search three loops; Coq proves what is left of both (VERIFY-039 G14 to G17 predicted: 15 -> 12 (G15))
           echo "  Timeouts: ${TIMEOUT_COUNT}"
           echo "  Unknown:  ${UNKNOWN_COUNT}"
           echo "  Failed:   ${FAILED_COUNT}"
@@ -386,8 +388,8 @@ jobs:
           PROVED_COUNT=$(echo "${PROVED_LINE}" | grep -oP '\d+ / \d+' | head -1 || true)
           # VERIFY-039 G14 to G17 predicted: G15's three proved, no goal added
           # or removed (742 / 757 before).
-          if [ "${PROVED_COUNT}" != "745 / 757" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 745 / 757)."
+          if [ "${PROVED_COUNT}" != "225 / 244" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 225 / 244)."
             echo "      The goal surface drifted — reclassify in VERIFY-003/4,"
             echo "      then ratchet this pin and the expected count together"
             echo "      in one acknowledged commit."
@@ -409,22 +411,29 @@ jobs:
             "typed_bits_next_power_of_two_normal_ensures_3_part3"
             "typed_bits_next_power_of_two_normal_ensures_4_part3"
             "typed_bits_next_power_of_two_normal_ensures_part3"
-            "typed_bits_popcount_ensures"
             "typed_bits_rotl_assert_rte_shift_2"
             "typed_bits_rotr_assert_rte_shift_2"
+            "typed_bits_clz_loop_invariant_at16_preserved"
+            "typed_bits_clz_loop_invariant_at1_preserved"
+            "typed_bits_clz_loop_invariant_at4_preserved"
+            "typed_bits_ctz_loop_invariant_at16_preserved"
+            "typed_bits_ctz_loop_invariant_at1_preserved"
+            "typed_bits_ctz_loop_invariant_at4_preserved"
+            "typed_bits_popcount_ensures"
+            "typed_bits_popcount_ensures_exact"
           )
           printf '%s\n' "${CHECKS[@]}" | sort > bits_want_names.txt
           { grep -E "^\[wp\] \[(Timeout|Unknown)\]" wp_bits_output.txt || true; } \
             | sed -E 's/^\[wp\] \[[A-Za-z]+\] (Goal )?([^ ]+).*/\2/' | sort -u > bits_got_names.txt
           if ! diff bits_want_names.txt bits_got_names.txt > bits_names.diff; then
-            echo "FAIL: the unproved goals are not the twelve (< pinned, > this run):"
+            echo "FAIL: the unproved goals are not those pinned (< pinned, > this run):"
             cat bits_names.diff
             exit 1
           fi
-          echo "PASS: WP discharged all goals automatically except the 12"
+          echo "PASS: WP discharged all goals automatically except the 19"
           echo "      documented unproved goals, each by name. See"
-          echo "      docs/verification.md. Coq proves the twelve:"
-          echo "      12 · Coq: bits.h and the alignments (VERIFY-061)."
+          echo "      docs/verification.md. Coq proves all of them:"
+          echo "      12 · Coq: bits.h and the alignments (VERIFY-061, VERIFY-455)."
           echo "==============================================="
       - name: Upload WP proof output (bits.h)
         if: always()

@@ -262,18 +262,15 @@ typedef struct {
    The invariant's INTENT is "no bit at or above capacity is set". That is
    bitset_pad_meaning, and it is the sentence a reader wants. What the code
    actually establishes is a masking equation on the final word, which is
-   bitset_pad. The two are equivalent, but the equivalence is bit-level
-   reasoning the SMT backend is not expected to discharge, so ONLY bitset_pad
-   appears in contracts.
+   bitset_pad. The two are equivalent, by bit-level reasoning that the
+   automatic provers do not find, so ONLY bitset_pad is asked for, and
+   kept, by the contracts.
 
        bitset_pad(bs) ==> bitset_pad_meaning(bs)
 
-   is therefore a MANUAL-PROOF obligation, recorded in VERIFY-020 rather than
-   asserted here by an annotation nothing checks. This is the lifetime.h
-   lesson applied ahead of time: two of the eleven superseded copies of
-   canon_lifetime_next_id_ carried `assigns \nothing` while writing their
-   counter, and the falsehood survived precisely because no verified
-   configuration ever translated it.
+   is asserted where it is needed, in bitset_count and bitset_find_last, and
+   Coq proves it there (`12 · Coq`, VERIFY-455). Until then it was argued by
+   hand (VERIFY-020).
 
    MODEL: Typed+Cast, forced by bitset_as_bytes / bitset_as_cbytes, which
    hand bs->words (u64*) to bytes_from / cbytes_from as a byte view. Goal
@@ -332,6 +329,11 @@ typedef struct {
 
   predicate bitset_bit_set{L}(Bitset* bs, integer i) =
       (bs->words[bitset_word_l(i)] & ((u64)1 << bitset_bitpos_l(i))) != 0;
+
+  // How many of the first n bits are set.
+  logic integer bitset_ones{L}(Bitset* bs, integer n) =
+      n <= 0 ? 0 : bitset_ones(bs, n - 1) +
+          ((bs->words[bitset_word_l(n - 1)] & ((u64)1 << bitset_bitpos_l(n - 1))) != 0 ? 1 : 0);
 
   predicate bitset_view{L}(Bitset* bs) =
       \valid_read(bs)
@@ -1106,13 +1108,11 @@ static inline void bitset_not(borrowed(Bitset*) bs) {
    behaviour that is correct but unverified, and this comment is the record
    of that trade.
 
-   SPECIFICATION-STRENGTH CAP, AGAIN
-   bitset_count cannot claim `\result <= capacity`. bits_popcount is
-   specified at range strength only (0 <= \result <= 64, by a written
-   decision in bits.h), so the best available is
-   `\result <= 64 * word_count`. bitset_is_full delegates to count, and says
-   nothing of its answer; find_first and find_last do not say that theirs is
-   the first and the last. CBMC checks all four exactly (VERIFY-431).
+   THE COUNT AND THE SEARCHES
+   bitset_count says how many bits are set and bitset_is_full whether all
+   are, where the padding is clear; the searches say which bit they find.
+   bits.h says it of a word since VERIFY-455. Until then it gave the range of
+   its results and no more, and these could claim no more than it did.
    ──────────────────────────────────────────────────────────────────────────── */
 
 /*@ requires bs == \null || other == \null || bitset_mut(bs);
@@ -1287,29 +1287,36 @@ static inline void bitset_xor(borrowed(Bitset*) bs, borrowed(const Bitset*) othe
  * Uses bits_popcount from core/primitives/bits.h per word.
  * Performance: O(n/64)
  */
-/* CAPPED BY bits.h. The tight bound `\result <= bs->capacity` is NOT
-   available: it needs a functional popcount, and bits_popcount is specified
-   at range strength only (0 <= \result <= 64) by a written decision in
-   bits.h. `64 * word_count` is the strongest claim the substrate supports.
-   Inherited specification-strength limit, not a gap in bitset. */
+/* Where the padding is clear (bitset_pad), as every function that writes leaves
+   it, this is the number of bits that are set, and no more than the capacity. A
+   bit set above the capacity would be counted too: then `64 * word_count` is all
+   that is sure. bits_popcount says the number of a word (VERIFY-455; until then
+   its range, and this could say no more than that). */
 /*@ requires bs == \null || bs->words == \null || bitset_view(bs);
     requires bs == \null || \valid_read(bs);   // VERIFY-039 G10: the guard
                                                // reads bs->words
     assigns \nothing;
     ensures bs == \null || bs->words == \null ==> \result == 0;
     ensures \result <= 64 * bs->word_count || bs == \null || bs->words == \null;
+    ensures exact: bs != \null && bs->words != \null && bitset_pad(bs) ==> \result == bitset_ones(bs, bs->capacity);
+    ensures at_most: bs != \null && bs->words != \null && bitset_pad(bs) ==> \result <= bs->capacity;
 */
 static inline usize bitset_count(borrowed(const Bitset*) bs) {
     if (!bs || !bs->words) { return 0; }
     usize total = 0;
     /*@ loop invariant 0 <= w <= bs->word_count;
         loop invariant total <= 64 * w;
+        loop invariant counted: total == bitset_ones(bs, 64 * w);
         loop assigns w, total;
         loop variant bs->word_count - w;
     */
     for (usize w = 0; w < bs->word_count; w++) {
+        /*@ assert word: bitset_ones(bs, 64 * (w + 1)) == bitset_ones(bs, 64 * w) + bits_count(bs->words[w]); */
         total += (usize)bits_popcount(bs->words[w]);
     }
+    /*@ assert padding: bitset_pad(bs) ==> bitset_pad_meaning(bs); */
+    /*@ assert above: bitset_pad_meaning(bs) ==> bitset_ones(bs, 64 * bs->word_count) == bitset_ones(bs, bs->capacity); */
+    /*@ assert most: bitset_ones(bs, bs->capacity) <= bs->capacity; */
     return total;
 }
 
@@ -1349,18 +1356,20 @@ static inline bool bitset_is_empty(borrowed(const Bitset*) bs) {
  * NULL bs returns false.
  * Performance: O(n/64)
  */
-/* CAPPED TRANSITIVELY. is_full delegates to bitset_count, whose value is
-   capped by bits_popcount's range-only spec, so no functional postcondition
-   is available here either. Frame and the NULL leg are all that can be
-   claimed honestly. */
+/* Where the padding is clear, the answer is exact: as many bits are set as there
+   are, and so each of them. */
 /*@ requires bs == \null || bs->words == \null || bitset_view(bs);
     requires bs == \null || \valid_read(bs);   // VERIFY-039 G10: the guard
                                                // reads bs->words
     assigns \nothing;
     ensures (bs == \null || bs->words == \null) ==> \result == \false;
+    ensures exact: bs != \null && bs->words != \null && bitset_pad(bs) ==>
+            (\result <==> \forall integer i; 0 <= i < bs->capacity ==> bitset_bit_set(bs, i));
 */
 static inline bool bitset_is_full(borrowed(const Bitset*) bs) {
     if (!bs || !bs->words) { return false; }
+    /*@ assert all: bitset_ones(bs, bs->capacity) == bs->capacity <==>
+          \forall integer i; 0 <= i < bs->capacity ==> bitset_bit_set(bs, i); */
     return bitset_count(bs) == bs->capacity;
 }
 
@@ -1429,34 +1438,18 @@ static inline usize bitset_capacity(borrowed(const Bitset*) bs) {
  *
  * Performance: O(n/64) worst case
  */
-/* ── THE SEARCH FAMILY AND THE MINIMALITY CAP ────────────────────────────────
-   find_first / find_next / find_last are the functions the
-   specification-strength cap bites hardest. bits_ctz and bits_clz are
-   specified at RANGE strength only -- `0 <= \result <= 64`, with a written
-   rationale in bits.h that a functional definition needs an axiomatisation
-   beyond current SMT capability. So:
+/* ── THE SEARCH FAMILY ───────────────────────────────────────────────────────
+   find_first, find_next and find_last say which bit they give: one that is
+   set (found), with none set before it, or behind it (first, next, last).
+   Where they give BITSET_NPOS, none is set where they looked. find_last says
+   it where the padding is clear (bitset_pad), as every function that writes
+   leaves it: it would find a bit that is set above the capacity, and give
+   BITSET_NPOS for it.
 
-     PROVABLE      \result == BITSET_NPOS || \result < bs->capacity
-                   -- straight from the explicit (bit < capacity) guard,
-                      no ctz reasoning involved.
-     PROVABLE      the NULL-ish legs return BITSET_NPOS.
-     NOT PROVABLE  that \result is the FIRST (or LAST) set bit. MINIMALITY is
-                   the whole of what is lost, and it is lost upstream, not
-                   here. A caller gets "in range or NPOS", not "the least
-                   index with a set bit".
-
-   Naming it precisely matters: the cap is one word wide. Everything else
-   about these functions is specifiable, and is specified below.
-
-   HONEST EXPECTATION FOR THIS BATCH: find_* will improve LEAST of the five.
-   find_next computes `w = bitset_word_of(start)` and then indexes
-   bs->words[w]; showing w < word_count requires deriving start/64 <
-   word_count from start < capacity <= word_count*64 -- integer division,
-   which E1/E1a established is expensive here. Its assert_rte_mem_access
-   goals may well survive. find_last uses `while (w-- > 0)` on a usize, an
-   idiom whose loop variant is awkward because w wraps to SIZE_MAX on exit;
-   that variant may not discharge. Both are predicted rather than discovered
-   after the fact.
+   Which bit of a word is the lowest, or the highest, is bits_ctz's and
+   bits_clz's to say. They gave the range of their results and no more until
+   VERIFY-455, and these could claim no more than "in range, or BITSET_NPOS"
+   (VERIFY-020).
    ──────────────────────────────────────────────────────────────────────────── */
 /*@ requires bs == \null || bs->words == \null || bitset_view(bs);
     requires bs == \null || \valid_read(bs);   // VERIFY-039 G10: the guard
@@ -1465,15 +1458,22 @@ static inline usize bitset_capacity(borrowed(const Bitset*) bs) {
     ensures (bs == \null || bs->words == \null) ==> \result == BITSET_NPOS;
     ensures \result == BITSET_NPOS ||
             (bs != \null && bs->words != \null && \result < bs->capacity);
+    ensures found: \result != BITSET_NPOS ==> bitset_bit_set(bs, \result);
+    ensures first: bs != \null && bs->words != \null ==> \forall integer i;
+            0 <= i < bs->capacity && i < \result ==> !bitset_bit_set(bs, i);
 */
 static inline usize bitset_find_first(borrowed(const Bitset*) bs) {
     if (!bs || !bs->words) { return BITSET_NPOS; }
     /*@ loop invariant 0 <= w <= bs->word_count;
-        loop invariant \forall integer k; 0 <= k < w ==> bs->words[k] == 0;
+        loop invariant \forall integer i; 0 <= i < 64 * w ==> !bitset_bit_set(bs, i);
         loop assigns w;
         loop variant bs->word_count - w;
     */
     for (usize w = 0; w < bs->word_count; w++) {
+        /*@ assert place: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
+              bitset_word_l(i) == w && bitset_bitpos_l(i) == i - 64 * w; */
+        /*@ assert word: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
+              (bitset_bit_set(bs, i) <==> bits_is_set(bs->words[w], i - 64 * w)); */
         if (bs->words[w] != 0u) {
             usize bit = w * BITSET_BITS_PER_WORD + (usize)bits_ctz(bs->words[w]);
             return (bit < bs->capacity) ? bit : BITSET_NPOS;
@@ -1513,6 +1513,9 @@ static inline usize bitset_find_first(borrowed(const Bitset*) bs) {
             \result == BITSET_NPOS || \result < bs->capacity;
     ensures \result == BITSET_NPOS || \result > prev;
     ensures past: bs != \null && bs->words != \null && prev >= bs->capacity ==> \result == BITSET_NPOS;
+    ensures found: \result != BITSET_NPOS ==> bitset_bit_set(bs, \result);
+    ensures next: bs != \null && bs->words != \null ==> \forall integer i;
+            prev < i < bs->capacity && i < \result ==> !bitset_bit_set(bs, i);
 */
 static inline usize bitset_find_next(borrowed(const Bitset*) bs, usize prev) {
     if (!bs || !bs->words || (prev >= bs->capacity)) { return BITSET_NPOS; }
@@ -1525,6 +1528,12 @@ static inline usize bitset_find_next(borrowed(const Bitset*) bs, usize prev) {
 
     /* mask off bits before 'start' in the first word */
     u64 word = bs->words[w] >> bit;
+    /*@ assert shifted: \forall integer k; 0 <= k < 64 - bit ==>
+          (bits_is_set(word, k) <==> bits_is_set(bs->words[w], bit + k)); */
+    /*@ assert place: \forall integer i; start <= i < 64 * w + 64 ==>
+          bitset_word_l(i) == w && bitset_bitpos_l(i) == i - 64 * w; */
+    /*@ assert word: \forall integer i; start <= i < 64 * w + 64 ==>
+          (bitset_bit_set(bs, i) <==> bits_is_set(word, i - start)); */
     if (word != 0u) {
         usize found = w * BITSET_BITS_PER_WORD + bit + (usize)bits_ctz(word);
         return (found < bs->capacity) ? found : BITSET_NPOS;
@@ -1532,10 +1541,15 @@ static inline usize bitset_find_next(borrowed(const Bitset*) bs, usize prev) {
 
     /*@ loop invariant w <= bs->word_count;
         loop invariant after: w > start / 64;
+        loop invariant \forall integer i; start <= i < 64 * w ==> !bitset_bit_set(bs, i);
         loop assigns w;
         loop variant bs->word_count - w;
     */
     for (w = w + 1u; w < bs->word_count; w++) {
+        /*@ assert place: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
+              bitset_word_l(i) == w && bitset_bitpos_l(i) == i - 64 * w; */
+        /*@ assert word: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
+              (bitset_bit_set(bs, i) <==> bits_is_set(bs->words[w], i - 64 * w)); */
         if (bs->words[w] != 0u) {
             usize found = w * BITSET_BITS_PER_WORD + (usize)bits_ctz(bs->words[w]);
             return (found < bs->capacity) ? found : BITSET_NPOS;
@@ -1567,18 +1581,28 @@ static inline usize bitset_find_next(borrowed(const Bitset*) bs, usize prev) {
     ensures (bs == \null || bs->words == \null) ==> \result == BITSET_NPOS;
     ensures \result == BITSET_NPOS ||
             (bs != \null && bs->words != \null && \result < bs->capacity);
+    ensures found: \result != BITSET_NPOS ==> bitset_bit_set(bs, \result);
+    ensures last: bs != \null && bs->words != \null && bitset_pad(bs) ==> \forall integer i;
+            0 <= i < bs->capacity && (\result == BITSET_NPOS || \result < i) ==> !bitset_bit_set(bs, i);
 */
 static inline usize bitset_find_last(borrowed(const Bitset*) bs) {
     if (!bs || !bs->words) { return BITSET_NPOS; }
+    /*@ assert padding: bitset_pad(bs) ==> bitset_pad_meaning(bs); */
     usize w = bs->word_count;
     /*@ loop invariant w <= bs->word_count;
+        loop invariant \forall integer i; 64 * w <= i < 64 * bs->word_count ==> !bitset_bit_set(bs, i);
         loop assigns w;
         loop variant w;
     */
     while (w-- > 0) {
+        /*@ assert place: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
+              bitset_word_l(i) == w && bitset_bitpos_l(i) == i - 64 * w; */
+        /*@ assert word: \forall integer i; 64 * w <= i < 64 * w + 64 ==>
+              (bitset_bit_set(bs, i) <==> bits_is_set(bs->words[w], i - 64 * w)); */
         if (bs->words[w] != 0u) {
             usize bit = w * BITSET_BITS_PER_WORD +
                         (BITSET_BITS_PER_WORD - 1u - (usize)bits_clz(bs->words[w]));
+            /*@ assert highest: 64 * w <= bit < 64 * w + 64 && bitset_bit_set(bs, bit); */
             return (bit < bs->capacity) ? bit : BITSET_NPOS;
         }
     }
@@ -1609,15 +1633,8 @@ static inline usize bitset_find_last(borrowed(const Bitset*) bs) {
    subtle -- these three goals exist only because the wrappers had no
    contract at all.
 
-   They also INHERIT THE MINIMALITY CAP transitively. bitset_find_first
-   cannot claim its result is the least set index, so neither can
-   bitset_find_first_option. What IS claimable passes through: None for the
-   NULL-ish cases, and Some(v) ==> v < capacity, straight through at
-   find_first and find_last, and at find_next since its contract says what the
-   code does first, that a prev from the capacity on gives BITSET_NPOS
-   (VERIFY-444). Third place the bits.h range-only decision surfaces in this
-   header, and the reason the cap is worth naming once loudly rather than
-   re-explaining per site.
+   They say what the searches say: of the value, where there is one, and of
+   every bit, where there is none (VERIFY-455).
    ──────────────────────────────────────────────────────────────────────────── */
 /*@ requires bs == \null || bs->words == \null || bitset_view(bs);
     requires bs == \null || \valid_read(bs);   // VERIFY-039 G10:
@@ -1625,6 +1642,9 @@ static inline usize bitset_find_last(borrowed(const Bitset*) bs) {
     assigns \nothing;
     ensures (bs == \null || bs->words == \null) ==> !\result.has_value;
     ensures \result.has_value ==> \result.value < bs->capacity;
+    ensures found: \result.has_value ==> bitset_bit_set(bs, \result.value);
+    ensures first: bs != \null && bs->words != \null ==> \forall integer i;
+            0 <= i < bs->capacity && (!\result.has_value || i < \result.value) ==> !bitset_bit_set(bs, i);
 */
 static inline option_usize bitset_find_first_option(borrowed(const Bitset*) bs) {
     usize raw = bitset_find_first(bs);
@@ -1658,6 +1678,9 @@ static inline option_usize bitset_find_first_option(borrowed(const Bitset*) bs) 
     ensures (bs == \null || bs->words == \null) ==> !\result.has_value;
     ensures \result.has_value ==> \result.value < bs->capacity;
     ensures \result.has_value ==> \result.value > prev;
+    ensures found: \result.has_value ==> bitset_bit_set(bs, \result.value);
+    ensures next: bs != \null && bs->words != \null ==> \forall integer i;
+            prev < i < bs->capacity && (!\result.has_value || i < \result.value) ==> !bitset_bit_set(bs, i);
 */
 static inline option_usize bitset_find_next_option(borrowed(const Bitset*) bs, usize prev) {
     usize raw = bitset_find_next(bs, prev);
@@ -1680,6 +1703,9 @@ static inline option_usize bitset_find_next_option(borrowed(const Bitset*) bs, u
     assigns \nothing;
     ensures (bs == \null || bs->words == \null) ==> !\result.has_value;
     ensures \result.has_value ==> \result.value < bs->capacity;
+    ensures found: \result.has_value ==> bitset_bit_set(bs, \result.value);
+    ensures last: bs != \null && bs->words != \null && bitset_pad(bs) ==> \forall integer i;
+            0 <= i < bs->capacity && (!\result.has_value || \result.value < i) ==> !bitset_bit_set(bs, i);
 */
 static inline option_usize bitset_find_last_option(borrowed(const Bitset*) bs) {
     usize raw = bitset_find_last(bs);

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # tools/coq/replay.sh OUTDIR
 #
-# VERIFY-061: bits.h's twelve residual goals, proved in Coq. Run from the
+# VERIFY-061: eleven goals of bits.h that the provers leave, proved in Coq (the
+# searches and the count have a tool of their own, exact.py, VERIFY-455). Run from the
 # repository root, with the Frama-C opam switch active, after Coq 8.18.0
 # and Why3's Coq library (why3-coq 1.7.2) are installed and Why3 has
-# detected Coq (.github/workflows/coq.yml). The proofs are the twelve
+# detected Coq (.github/workflows/coq.yml). The proofs are the eleven
 # scripts of tools/coq/session/interactive/, one per goal, each the script
 # WP writes for its goal (tools/coq/phase_a.sh) with the proof filled in.
 # It prints:
@@ -18,9 +19,9 @@
 #      provers, in -wp-interactive batch mode, each on its own copy of the
 #      committed session, so that WP gives Coq each script against the goal
 #      it generates there. For each model, WP's summary, the unproved goals
-#      and any script WP changed. A model passes if WP gives 100 / 100 at
-#      the nine functions, credits Coq with twelve goals, leaves no goal
-#      unproved and changes no script.
+#      and any script WP changed. A model passes if WP proves every goal
+#      of the eight functions, credits Coq with eleven, and changes no
+#      script.
 # Exit status: the number of scripts that do not pass at 1, plus the
 # number of models that do not pass at 2.
 
@@ -38,11 +39,10 @@ GOALS=(
   typed_bits_next_power_of_two_normal_ensures_3_part3
   typed_bits_next_power_of_two_normal_ensures_4_part3
   typed_bits_next_power_of_two_normal_ensures_part3
-  typed_bits_popcount_ensures
   typed_bits_rotl_assert_rte_shift_2
   typed_bits_rotr_assert_rte_shift_2
 )
-FUNCTIONS=bits_bswap16,bits_bswap32,bits_bswap64,bits_clear,bits_insert,bits_next_power_of_two,bits_popcount,bits_rotl,bits_rotr
+FUNCTIONS=bits_bswap16,bits_bswap32,bits_bswap64,bits_clear,bits_insert,bits_next_power_of_two,bits_rotl,bits_rotr
 # x86_64 is Frama-C's default; the others as proofs-machdeps.yml gives them.
 MODELS=(
   "x86_64|"
@@ -117,8 +117,9 @@ for m in "${MODELS[@]}"; do
   echo "-- ${name}${args:+ (${args})}: WP exit status ${status}"
   awk '/^\[wp\] Proved goals:/{p=1; print; next} p && /^  /{print; next} {p=0}' "$out"
   fails=""
-  grep -qE "^\[wp\] Proved goals: +100 / 100( |$)" "$out" || fails="${fails} not-100/100"
-  grep -qE "^  Coq [0-9.]+: +12( |$)" "$out" || fails="${fails} Coq-not-12"
+  # every goal: the same number on both sides of the stroke
+  grep -qE "^\[wp\] Proved goals: +([0-9]+) / \1( |$)" "$out" || fails="${fails} goals-left"
+  grep -qE "^  Coq [0-9.]+: +${#GOALS[@]}( |$)" "$out" || fails="${fails} Coq-not-${#GOALS[@]}"
   if grep -E "^\[wp\] \[(Timeout|Unknown|Failed|Failure|Invalid|Stepout)\]" "$out"; then
     fails="${fails} unproved"
   fi

@@ -1,34 +1,38 @@
 #!/usr/bin/env python3
 """tools/coq/exact.py OUTDIR  (run from the repository's root)
 
-VERIFY-452, measured: which bit the searches of bits.h and of the bitset find, and
-how many bits are set.
+VERIFY-455: which bit a search finds, and how many bits are set, proved in Coq.
 
-bits.h says of its four searches, and of its count, how large a result can be, and
-no more, and data/bitset.h's functions say no more for that.
-tools/probes/change/bitset-loops.diff has contracts that say which bit it is, and
-that none lies before it, or behind; that a count is the number of bits that are
-set; and that a bitset has no more of them than its capacity. Each step of the two
-searches is a loop there, which runs once at the most and says what it keeps: WP
-takes no contract of a statement, and a search of six ifs has 64 paths (VERIFY-446
-measured that). The provers find all of it but these, which are for Coq: what each
-of the twelve loops keeps, and that the first of either search begins with it; that
-no bit of a bitset's last word is set from the capacity on; that bits.h's count,
-which adds the bits of 64 in pairs, and the pairs in pairs, is their number, and 64
-at most; and four inductions of the bitset's: over a word, over what lies above the
-capacity, over a set in which every bit is set, and over the capacity.
+core/primitives/bits.h says which bit its four searches find, and that none lies
+before it, or behind; and how many bits of a value are set. data/bitset.h says the
+same of a set. WP's three provers find what follows from that, and leave what it
+rests on, eight goals in bits.h and six in data/bitset.h:
 
-This makes the change in a copy, asks WP which goals the provers leave at x86_64
-and at the Cortex-M4, and gives Coq a proof for each by its name (PROOFS), of the
-pieces in tools/coq/proofs/: what a number is under a mask; a loop of either
-search; the bitset's padding; a number as the list of its digits; a bit more of a
-set. Each begins with what the scripts of bits.h derive first. It prints what WP
-gave, each goal as WP states it, and whether Coq takes the script, and exits with
-0: nothing depends on it until the contracts are in the headers.
+- what each of the six loops of the two searches keeps (bits_ctz, bits_clz);
+- that bits_popcount, which adds the bits of 64 in pairs, and the pairs in pairs,
+  has their number, and 64 at most;
+- that no bit of a bitset's last word is set from the capacity on (bitset_count,
+  bitset_find_last);
+- four inductions: over the bits of a word, over what lies above the capacity, over
+  the capacity, and over a set in which every bit is set (bitset_count,
+  bitset_is_full).
+
+This gives Coq a script for each, in the way of masks.py: WP writes the theory and
+the goal into it, and keeps the proof that is there. A proof is made of pieces, the
+files of tools/coq/proofs/: what a number is under a mask; a loop of either search; a
+bitset's padding; a number as the list of its digits; one bit more of a set. Each
+begins with what the scripts of bits.h derive first. bits.h is asked at x86_64 and at
+the nine machine models of proofs-machdeps.yml, as replay.sh asks it, and the bitset
+at x86_64 and at the Cortex-M4, where a job leaves its goals.
+
+It prints for each model what WP gives for the functions; which provers find each
+goal, whether Coq takes its script as WP left it, and what the proof rests on, which
+must be names of WP's theory; and each goal as WP states it, once for each text. A
+run passes if WP proves every goal of its functions and Coq takes its scripts. Exit
+status: how many scripts and how many of WP's runs do not pass.
 """
 import os
 import re
-import shutil
 import subprocess
 import sys
 
@@ -37,129 +41,113 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'coq'))
 import masks  # noqa: E402  (how a script is made, and given to Coq)
 
-DIFF = os.path.join('tools', 'probes', 'change', 'bitset-loops.diff')
-COPIED = ('core', 'semantics', 'data', 'algo', 'util', 'vmacros', 'tools/machdeps')
-MODELS = (('x86_64', []),
-          ('cortex_m4', ['-machdep', os.path.join('tools', 'machdeps', 'machdep_cortex_m4.yaml'), '-enums', 'gcc-short-enums']))
-RUNS = (('core/primitives/bits.h', 'bits_ctz,bits_clz,bits_ffs,bits_fls,bits_popcount'),
-        ('vmacros/vdrivers/bitset_verify.h', 'bitset_find_first,bitset_find_next,bitset_find_last,'
-         'bitset_find_first_option,bitset_find_next_option,bitset_find_last_option,'
-         'bitset_count,bitset_is_full'))
 # A goal by its name, and the pieces of its proof.
-PROOFS = ((r'bits_ctz_loop_invariant_at\d+_\w+$', ('bits_under_masks', 'passed_low')),
-          (r'bits_clz_loop_invariant_at\d+_\w+$', ('bits_under_masks', 'passed_high')),
-          (r'bitset_(find_last|count)_\w*padding$', ('padding',)),
-          (r'bits_popcount_\w*exact$', ('bits_under_masks', 'digits', 'digits_added', 'popcount_steps', 'popcount_sum')),
-          (r'bits_popcount_ensures(_part\d+)?$', ('bits_under_masks', 'digits', 'digits_added', 'popcount_steps', 'popcount_bound')),
-          (r'bitset_count_\w*word$', ('set_ones', 'ones_of_word')),
-          (r'bitset_count_\w*above$', ('set_ones', 'ones_above')),
-          (r'bitset_count_\w*most$', ('set_ones', 'ones_most')),
-          (r'bitset_is_full_\w*all$', ('set_ones', 'ones_all')))
-LIMIT = 40      # minutes that one run of WP has
+KEPT = ('at16_preserved', 'at4_preserved', 'at1_preserved')
+ADDED = ('bits_under_masks', 'digits', 'digits_added', 'popcount_steps')
+BITS = {**{f'bits_ctz_loop_invariant_{k}': ('bits_under_masks', 'passed_low') for k in KEPT},
+        **{f'bits_clz_loop_invariant_{k}': ('bits_under_masks', 'passed_high') for k in KEPT},
+        'bits_popcount_ensures_exact': (*ADDED, 'popcount_sum'),
+        'bits_popcount_ensures': (*ADDED, 'popcount_bound')}
+BITSET = {'bitset_find_last_assert_padding': ('padding',),
+          'bitset_count_assert_padding': ('padding',),
+          'bitset_count_assert_word': ('set_ones', 'ones_of_word'),
+          'bitset_count_assert_above': ('set_ones', 'ones_above'),
+          'bitset_count_assert_most': ('set_ones', 'ones_most'),
+          'bitset_is_full_assert_all': ('set_ones', 'ones_all')}
+# A file, WP's model of memory, the functions that have the goals, the machine models.
+RUNS = (('core/primitives/bits.h', 'Typed', 'bits_ctz,bits_clz,bits_popcount', masks.MODELS, BITS),
+        ('vmacros/vdrivers/bitset_verify.h', 'Typed+Cast', 'bitset_find_last,bitset_count,bitset_is_full',
+         masks.MODELS[:2], BITSET))
+SECONDS = 20    # that each of the three provers has for a goal: a goal for Coq waits for them
 
 
-def derived():
-    """What each proof begins with: WP's theory of bits, as Coq's own."""
+def proof(pieces):
+    """The pieces, after WP's theory of bits as Coq's own."""
     with open(masks.WHOLE, encoding='utf-8') as f:
-        proof = f.read().split('Proof.\n', 1)[1]
-    return proof[proof.index('assert (P2 :'):proof.index('(* value << 8')]
+        text = f.read().split('Proof.\n', 1)[1]
+    out = text[text.index('assert (P2 :'):text.index('(* value << 8')]
+    for name in pieces:
+        with open(os.path.join(ROOT, 'tools', 'coq', 'proofs', f'{name}.v'), encoding='utf-8') as f:
+            out += f.read()
+    return out
 
 
-def piece(name):
-    with open(os.path.join(ROOT, 'tools', 'coq', 'proofs', f'{name}.v'), encoding='utf-8') as f:
-        return f.read()
+def given(into, goals):
+    """The scripts before WP has put its goals in, written to into: goal -> text."""
+    with open(masks.BITS, encoding='utf-8') as f:
+        theory = f.read().split(masks.GOAL, 1)[0]
+    os.makedirs(into)
+    out = {}
+    for name, pieces in goals.items():
+        out[name] = (theory + masks.GOAL + 'Theorem wp_goal : True.\nProof.\nRequire Import Lia.\n'
+                     + proof(pieces) + 'Qed.\n\n')
+        with open(os.path.join(into, f'{name}.v'), 'w', encoding='utf-8') as f:
+            f.write(out[name])
+    return out
 
 
-def wp(tree, model, machdep, path, functions, report, more):
-    """WP on functions of a file: what it said, and its goals."""
-    cmd = ['frama-c', '-wp', '-wp-rte', *machdep, '-wp-model', 'Typed+Cast', *more, '-wp-fct', functions, '-wp-split',
-           '-wp-report-json', report, f'-cpp-extra-args={masks.FULL}', path]
-    print(f'=== {model}: {path}: {" ".join(more[:2])}', flush=True)
-    try:
-        p = subprocess.run(cmd, cwd=tree, capture_output=True, text=True, errors='replace', timeout=60 * LIMIT)
-    except subprocess.TimeoutExpired:
-        print(f'stopped after {LIMIT} minutes')
-        return {}
+def wp(model, machdep, path, memory, functions, session, report):
+    """WP on the functions, with Coq: whether it proves every goal, and its goals."""
+    p = subprocess.run(['frama-c', '-wp', '-wp-rte', *machdep, '-wp-model', memory,
+                        '-wp-prover', 'alt-ergo,z3,cvc5,coq', '-wp-interactive', 'update', '-wp-session', session,
+                        '-wp-fct', functions, '-wp-timeout', str(SECONDS), '-wp-split', '-wp-report-json', report,
+                        f'-cpp-extra-args={masks.FULL}', path],
+                       cwd=ROOT, capture_output=True, text=True, errors='replace')
+    print(f'=== {model}: {path}: {functions}; exit status {p.returncode}')
     said = re.search(r'^\[wp\] Proved goals: +(\d+) / (\d+).*(?:\n  .*)*', p.stdout, re.M)
-    print(f'exit status {p.returncode}')
     print(said[0] if said else '\n'.join((p.stdout + p.stderr).splitlines()[-25:]))
-    return masks.agreement.load(report)[0] if os.path.exists(report) else {}
-
-
-def copy(out):
-    """A copy with the contracts, or None."""
-    tree = os.path.join(out, 'tree')
-    for d in COPIED:
-        shutil.copytree(os.path.join(ROOT, d), os.path.join(tree, d))
-    with open(os.path.join(ROOT, DIFF), encoding='utf-8') as f:
-        p = subprocess.run(['patch', '-p1', '--batch'], cwd=tree, stdin=f, capture_output=True, text=True)
-    print(p.stdout + p.stderr)
-    return None if p.returncode else tree
+    whole = p.returncode == 0 and said and said[1] == said[2]
+    if not whole:
+        print('   FAIL: WP does not prove every goal here:')
+        print('\n'.join(x for x in p.stdout.splitlines()
+                        if re.match(r'\[wp\] \[(?:Timeout|Unknown|Failed|Failure|Invalid|Stepout)\]', x)
+                        or 'oq' in x and 'Error' in x))
+    return whole, masks.agreement.load(report)[0] if os.path.exists(report) else {}
 
 
 def main(out):
     out = os.path.abspath(out)
     os.makedirs(out, exist_ok=True)
-    tree = copy(out)
-    if tree is None:
-        return 1
     lib = os.path.join(subprocess.run(['why3', '--print-libdir'], capture_output=True, text=True,
                                       check=True).stdout.strip(), 'coq')
-    with open(masks.BITS, encoding='utf-8') as f:
-        bits = f.read()
-    first, theory, counts, shown = derived(), bits[:bits.index(masks.GOAL)], {}, set()
-    for model, machdep in MODELS:
-        for n, (path, functions) in enumerate(RUNS):
-            found = wp(tree, model, machdep, path, functions, os.path.join(out, f'{model}-{n}-provers.json'),
-                       ['-wp-prover', 'alt-ergo,z3,cvc5', '-wp-timeout', '20'])
-            left = [re.sub(r'^typed_(cast_)?', '', g) for g, (ok, _) in found.items() if not ok]
-            session, was = os.path.join(out, f'session_{model}_{n}'), {}
-            os.makedirs(os.path.join(session, 'interactive'))
-            for g in left:
-                how = [pieces for name, pieces in PROOFS if re.match(name, g)]
-                if not how:
-                    counts[model, g] = 'no proof here'
-                    print(f'-- {model}: {g}: the provers leave it in 20 seconds, and no proof here is for it')
-                    continue
-                was[g] = (theory + masks.GOAL + 'Theorem wp_goal : True.\nProof.\nRequire Import Lia.\n' + first
-                          + ''.join(map(piece, how[0])) + 'Qed.\n\n')
-                with open(os.path.join(session, 'interactive', f'{g}.v'), 'w', encoding='utf-8') as f:
-                    f.write(was[g])
-            if not was:
-                continue
-            found = wp(tree, model, machdep, path, functions, os.path.join(out, f'{model}-{n}-coq.json'),
-                       ['-wp-prover', 'alt-ergo,z3,cvc5,coq', '-wp-timeout', '10', '-wp-interactive', 'update',
-                        '-wp-session', session])
-            for g, text in was.items():
-                with open(os.path.join(session, 'interactive', f'{g}.v'), encoding='utf-8') as f:
+    print(subprocess.run(['coqc', '--version'], capture_output=True, text=True).stdout.splitlines()[0])
+    asked = refused = runs = left = 0
+    shown = set()
+    for n, (path, memory, functions, models, goals) in enumerate(RUNS):
+        for model, machdep in models:
+            at = os.path.join(out, f'{model}-{n}')
+            was = given(os.path.join(at, 'session', 'interactive'), goals)
+            whole, found = wp(model, machdep, path, memory, functions, os.path.join(at, 'session'),
+                              os.path.join(at, 'report.json'))
+            runs, left = runs + 1, left + (not whole)
+            for name, text in was.items():
+                asked += 1
+                with open(os.path.join(at, 'session', 'interactive', f'{name}.v'), encoding='utf-8') as f:
                     now = f.read()
                 if now == text:
-                    counts[model, g] = 'WP gave it no goal'
-                    print(f'-- {model}: {g}: WP has put no goal into its script')
+                    refused += 1
+                    print(f'-- {model}: {name}: FAIL: WP has put no goal into its script')
                     continue
-                at = os.path.join(out, f'{model}_{g}.v')
-                with open(at, 'w', encoding='utf-8') as f:
+                with open(os.path.join(at, f'{name}.v'), 'w', encoding='utf-8') as f:
                     f.write(now)
-                taken, foreign, last = masks.coq(at, lib)
-                proved = any(ok for k, (ok, _) in found.items() if re.sub(r'^typed_(cast_)?', '', k) == g)
-                counts[model, g] = 'taken' if taken and not foreign and proved else 'not taken'
-                print(f'-- {model}: {g}: {counts[model, g]}; WP counts it {"proved" if proved else "not proved"}'
-                      + (f'; it rests on {", ".join(foreign)} besides' if foreign else ''))
+                taken, foreign, last = masks.coq(os.path.join(at, f'{name}.v'), lib)
+                proved, by = found.get(f'{memory.lower().replace("+", "_")}_{name}', (False, {}))
+                bad = [] if proved else ['WP does not count it proved']
+                bad += [] if taken else ['Coq does not take its script']
+                bad += [f'its proof rests on names that the script does not declare: {", ".join(foreign)}'] if foreign else []
+                print(f'-- {model}: {name}: ' + (f'FAIL: {"; ".join(bad)}' if bad else
+                                                f'proved by {", ".join(sorted(k.split(":")[0] for k in by)) or "WP"}; Coq takes its script'))
                 if masks.stated(now) not in shown:
                     shown.add(masks.stated(now))
                     print('\n'.join('   ' + x for x in masks.stated(now).splitlines()))
-                    if 'L_bits' in now:       # how WP gives Coq a function of ACSL's
-                        print('\n'.join('   : ' + x for x in re.findall(r'(?m)^(?:Definition|Parameter|Axiom) L_bits.*(?:\n[^\n]+)*', now)))
-                if not taken:
+                if bad:
+                    refused += 1
                     print('\n'.join('   | ' + x for x in last))
-    at = {m: [v for (x, _), v in counts.items() if x == m] for m, _ in MODELS}
-    good = sum(v.count('taken') for v in at.values())
-    line = f'{good} of the {len(counts)} goals that the provers leave taken by Coq: ' + '; '.join(
-        f'{m} {v.count("taken")} of {len(v)}' for m, v in at.items()) + ''.join(
-        f'; {m} {k} {v}' for (m, k), v in counts.items() if v != 'taken')
+    line = (f'which bit a search finds and how many are set, in Coq: {asked - refused} of {asked} scripts taken, '
+            f'of {" and ".join(str(len(x[4])) for x in RUNS)} goals; {left} of WP\'s {runs} runs with a goal left')
     print(f'exact.py: {line}')
-    print(f'::notice title=which bit a search finds and how many are set (measured)::{line}')
-    return 0
+    print(f'::notice title=the searches and the counts in Coq::{line}')
+    return min(refused + left, 125)
 
 
 if __name__ == '__main__':
