@@ -1,9 +1,11 @@
 # tools/renesas/pins.txt -- the tests that do not pass on the variants of
 # tools/renesas/renesas.py under GDB's simulators: Renesas' (VERIFY-101,
-# VERIFY-102), 32-bit PowerPC's (VERIFY-119) and SuperH's (VERIFY-447).
+# VERIFY-102), 32-bit PowerPC's (VERIFY-119) and SuperH's (VERIFY-447), and
+# of the variants under QEMU: the PowerPC 405 (VERIFY-450), and ColdFire's
+# two, which are measured and not held yet.
 # Each line: the test, the
 # variants (all, or a list of rh850, rh850-soft, rx, rx-nofpu, rx-be, ppc,
-# ppc-soft, sh2 and sh2a), the build types (all, or a
+# ppc-soft, sh2, sh2a, ppc405, cf5208 and cf5475), the build types (all, or a
 # list of Debug, Release, RelWithDebInfo and MinSizeRel), and what the
 # test does there: "not-built"; "fails N", N the lines of its output that
 # begin with FAIL, or N-M, from N, where 0 is a pass, to M; or "times-out".
@@ -14,7 +16,7 @@
 # rx-nofpu's and rx-be's again before VERIFY-111's, with the libraries
 # built without the FPU, which they link since, and the same; and the
 # PowerPC lines before VERIFY-119's run 1; and the SuperH lines before
-# VERIFY-447's, with Ubuntu's own packages.
+# VERIFY-447's, with Ubuntu's own packages; and the 405's after VERIFY-448's.
 #
 # TEST              VARIANTS  BUILDS  OUTCOME
 
@@ -110,7 +112,8 @@ impl_defined_test   sh2,sh2a           all  fails 6
 # show, or not, as there.
 option_test         sh2,sh2a           Release,RelWithDebInfo,MinSizeRel  fails 0-1
 
-# rx-be, ppc, ppc-soft, sh2 and sh2a: newlib built without multibyte support
+# rx-be, ppc, ppc-soft, sh2, sh2a, ppc405 and ColdFire's two: newlib built
+# without multibyte support
 # (_MB_CAPABLE undefined, its default) reads the wide string of %ls as a
 # string of char. With big-endian data the first byte of a wide character
 # below 2^24 is 0, so stringbuf_append_fmt's "%ls" of a one-character wide
@@ -118,4 +121,24 @@ option_test         sh2,sh2a           Release,RelWithDebInfo,MinSizeRel  fails 
 # have appended a byte at least (stringbuf_test.c:545). With little-endian
 # data the first byte is the character's low byte, one byte appended, and
 # the test passes.
-stringbuf_test      rx-be,ppc,ppc-soft,sh2,sh2a  all  fails 1
+stringbuf_test      rx-be,ppc,ppc-soft,sh2,sh2a,ppc405,cf5208,cf5475  all  fails 1
+
+# cf5208, a ColdFire V2 without an FPU: the software float of GCC 13.3 for the
+# 68000 family (libgcc/config/m68k). __truncdfsf2, which makes a float of a
+# double, asks for no infinity, NaN or overflow: of an infinity it makes 1.0, of
+# a NaN -2.0, and of 1e39 a number near 0. And __addsf3 finds no overflow where
+# the sum's exponent is 255: FLT_MAX + FLT_MAX is a NaN. So these fail wherever
+# a test needs an f32 that is no number or too large for one: impl_defined_test
+# (263, 267), random_test (576, 581), and parse_test, for newlib's strtof makes
+# a float of what its strtod gives (683, 684, 707, 711). VERIFY-450.
+impl_defined_test   cf5208             all  fails 2
+parse_test          cf5208             all  fails 4
+random_test         cf5208             all  fails 2
+
+# cf5475, a ColdFire V4e with its FPU, where values stay in registers:
+# random_test's line 581 compares with the infinity that FLT_MAX * 2 gives. GCC
+# computes it by fsadd, which rounds to single precision, and says that it keeps
+# no more than that (FLT_EVAL_METHOD 0). QEMU's FPU rounds the digits and keeps
+# the range of its 80-bit registers, so that it is 6.8e38 there, and an infinity
+# once it is stored. What the chip does is not measured (VERIFY-450).
+random_test         cf5475             Release,RelWithDebInfo,MinSizeRel  fails 1

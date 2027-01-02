@@ -57,8 +57,9 @@ exit status through newlib's system calls. The variants:
                 precision.
     ppc405      powerpc-eabi, -mcpu=405: the PowerPC 405, big-endian, with no
                 FPU; ppc-soft's libraries, start file and script; on QEMU's
-                405 (qemu-ppc -cpu 405), psim modelling a 604 and not the
-                instructions that the 4xx cores add; with linux_sys.c,
+                440EP (qemu-ppc -cpu 440ep), which has each instruction of
+                the 405: QEMU's own 405 has no dlmzb, by which GCC finds a
+                string's end, and psim models a 604; with linux_sys.c,
                 newlib's system calls through QEMU's Linux.
     cf5208      m68k-elf, -mcpu=5208: a ColdFire V2, big-endian, with no FPU;
                 on QEMU's m5208 (qemu-m68k), with linux_sys.c and the start
@@ -192,7 +193,7 @@ VARIANTS = {
     'sh2': {**SH, 'flags': '-m2', 'e_flags': 'sh2'},
     'sh2a': {**SH, 'flags': '-m2a', 'e_flags': 'sh2a'},
     'ppc405': {**PPC, 'flags': '-mcpu=405', 'float_abi': 'soft float', 'tmpfile_c': False,
-               'linux_sys': True, 'run': ['qemu-ppc', '-cpu', '405']},
+               'linux_sys': True, 'run': ['qemu-ppc', '-cpu', '440ep']},
     'cf5208': {**CF, 'flags': '-mcpu=5208', 'e_flags': 'cf, isa A+',
                'run': ['qemu-m68k', '-cpu', 'm5208']},
     'cf5475': {**CF, 'flags': '-mcpu=5475', 'e_flags': 'cf, isa B',

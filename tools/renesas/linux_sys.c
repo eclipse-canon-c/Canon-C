@@ -12,7 +12,9 @@
  * both, and _exit with its underscore. open's flags are Linux's own, which
  * newlib numbers otherwise. The heap is a part of the program, as it is on
  * a board. Standard input, output and error are terminals for newlib, which
- * then writes them line by line.
+ * then writes them line by line. rename is Linux's too: newlib leaves it to
+ * the board for the 68000 family, and for PowerPC makes it of link and
+ * unlink, which never replace a file (VERIFY-450).
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -26,8 +28,8 @@
 
 enum {
     LINUX_EXIT = 1, LINUX_READ = 3, LINUX_WRITE = 4, LINUX_OPEN = 5, LINUX_CLOSE = 6,
-    LINUX_LINK = 9, LINUX_UNLINK = 10, LINUX_LSEEK = 19, LINUX_GETPID = 20,
-    LINUX_KILL = 37, LINUX_GETTIMEOFDAY = 78
+    LINUX_UNLINK = 10, LINUX_LSEEK = 19, LINUX_GETPID = 20, LINUX_KILL = 37,
+    LINUX_RENAME = 38, LINUX_GETTIMEOFDAY = 78
 };
 enum {   /* Linux's open flags, on both */
     LINUX_O_CREAT = 0x40, LINUX_O_EXCL = 0x80, LINUX_O_TRUNC = 0x200, LINUX_O_APPEND = 0x400
@@ -43,7 +45,7 @@ int fstat(int fd, struct stat *st);
 int isatty(int fd);
 int open(const char *path, int flags, ...);
 int unlink(const char *path);
-int link(const char *from, const char *to);
+int rename(const char *from, const char *to);
 int kill(pid_t pid, int sig);
 pid_t getpid(void);
 void *sbrk(ptrdiff_t increment);
@@ -158,9 +160,9 @@ int unlink(const char *path)
     return (int)linux_call(LINUX_UNLINK, (long)(uintptr_t)path, 0, 0);
 }
 
-int link(const char *from, const char *to)
+int rename(const char *from, const char *to)
 {
-    return (int)linux_call(LINUX_LINK, (long)(uintptr_t)from, (long)(uintptr_t)to, 0);
+    return (int)linux_call(LINUX_RENAME, (long)(uintptr_t)from, (long)(uintptr_t)to, 0);
 }
 
 int kill(pid_t pid, int sig)

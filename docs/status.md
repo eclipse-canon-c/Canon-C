@@ -51,6 +51,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | PowerPC 440, big-endian | Linux, on QEMU's 440EP (since VERIFY-447) | GCC 13.3, glibc 2.39 | run, all pass | — |
 | PowerPC 64, big- and little-endian | Linux (since VERIFY-264); big-endian also on the e5500, the RAD5545's core (since VERIFY-268) | GCC; for the e5500, GCC 13.3 and glibc 2.39 built for it from Ubuntu's sources | run, all pass | — |
 | PowerPC 32, big-endian, bare metal | with its FPU and without | GCC 13.3, newlib | run, exceptions pinned | — |
+| PowerPC 405, big-endian, bare metal | without an FPU, on QEMU's 440EP (since VERIFY-450) | GCC 13.3, newlib | run, exceptions pinned | — |
 | LoongArch64 | Linux, on QEMU's `la464` (since VERIFY-282) | GCC 13.3 | run, all pass | — |
 | SuperH SH-4, little-endian | Linux, on QEMU's SH7751R (since VERIFY-447) | GCC 13.3, glibc 2.39 | run, all pass | — |
 | SuperH SH-2 and SH-2A, big-endian | bare metal, under GDB's simulator (since VERIFY-447) | GCC 13.2, newlib 3.3 | run, exceptions pinned | — |

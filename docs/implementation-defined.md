@@ -42,6 +42,7 @@ passes. On bare metal the C library or the simulator may have no files, or no
 | Renesas RH850 | passes, `rename` among its checks, linked with the `_open` that newlib's V850 port gets wrong (`tools/renesas/open.c`) |
 | Renesas RX | the simulator has no `link` or `unlink`, of which newlib makes `rename`: it returns 0 and does nothing, and the four checks of what it leaves fail; with the FPU, under the finite math that GCC then compiles with, the five checks of NaN too |
 | 32-bit PowerPC, and ARC's EM and HS | not built: nothing there gives `link`, which newlib's `rename` needs |
+| PowerPC 405 | passes: `tools/renesas/linux_sys.c` gives Linux's `rename`, through QEMU; newlib's own is `link` and `unlink`, which never replace a file |
 | SPARC LEON3 and ERC32 | no file system: the six lines of a file written and renamed fail |
 | MIPS's M4K and R3000 | QEMU 8.2's semihosting has no `link`: the five lines of a rename fail |
 | TriCore 1.6.1 and 1.6.2 | passes: `tools/tricore/sys.c` gives the host's `rename`, through QEMU's GDB stub |
@@ -212,7 +213,13 @@ them, 24 of the 83 it reads (VERIFY-110, `tools/finite_math_check.py`, job
 float comparators then order a NaN as a number, and the float ranges must
 be given finite bounds. MSVC defines no such macro, and is not checked; nor
 does Clang define it for `-fno-honor-nans` alone, which folds `x != x` all the
-same: do not give it that option (VERIFY-385).
+same: do not give it that option (VERIFY-385). **Where GCC falls short**: its
+software float for the 68000 family, which a ColdFire without an FPU uses, makes
+1.0 of a `double`'s infinity, -2.0 of its NaN, and a number near 0 of `1e39`,
+where it converts them to `float`, and a NaN of two large `float`s whose sum
+overflows (GCC 13.3, `libgcc/config/m68k`; VERIFY-450). What fits a `float` is
+right, and so is `double`. There `parse_f32` still sets `errno` to `ERANGE` for a
+number too large, and the number itself means nothing.
 
 ### 8. `#include "..."` looks beside the including file first
 
