@@ -91177,6 +91177,7 @@ need another form, which VERIFY-452 measures.
 | **ID**         | VERIFY-447 |
 | **Date**       | 2027-01-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-443, VERIFY-444, VERIFY-445, VERIFY-446, VERIFY-448; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: K1 to K3 and K5 MATCH; K4 and K6 MISS. CLOSED: four of six ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-442's push, a405785f; the tree with VERIFY-443 to VERIFY-446. |
 | **Scope**      | `.github/workflows/platforms.yml`, three jobs; `tools/cortexr/`, two cores; `tools/renesas/`, two variants; one test function of `ptr_test.c`; four pages. Nothing of the library. |
 | **Category**   | More targets, from the author's table of 2027-01-01. |
@@ -91253,6 +91254,31 @@ Nothing of the library had to change.
 
 Machine models for the proofs: none has the 68000's alignments, and a claim
 that holds at 4 could fail at 2.
+
+### Scored (2027-01-02)
+
+The push is sixteen commits, b4f6a518 the last. It started all twenty-three
+workflows, by the last commit alone: 796 jobs. Fifteen were red. Nine have a
+pin that VERIFY-445's function or its tests move, and that I had not moved:
+`coverage`, CodeQL's two, `renesas (rx)`, the MSP430's two, `parse`'s two in
+`7`, and the mutation test. Six have a reason of their own: E-ACSL's job,
+CPAchecker's of `util/`, ColdFire's toolchain, the hash map's proof at the
+Cortex-M4, and the two that measured the searches of `bits.h`. None found a
+fault in the library.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** Twelve legs, each "100% tests passed, 0 tests failed out of 63". |
+| K2 | **MATCH.** 60, 59, 59 and 59 in both states, as pinned. |
+| K3 | **MATCH.** 59, 58, 58 and 58 at both, as pinned. |
+| K4 | **MISS.** `renesas (rx)` is red, for `parse_test` (VERIFY-445's H4). The rest of the three as before. |
+| K5 | **MATCH.** Green. |
+| K6 | **MISS.** With VERIFY-443's F1 and the others. |
+
+Four of six. SuperH, the ARM7TDMI, the PowerPC 440 and the 68020 run every test
+that their C library can, at the first try and with no change of the library.
+
+**Closed.**
 
 ---
 
