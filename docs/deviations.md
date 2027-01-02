@@ -91766,3 +91766,98 @@ Two proofs, one for each direction, stand for the six that the steps had.
 
 The contracts in the two headers, with `while` for `if` in the two searches, if
 CI proves them.
+
+---
+
+## VERIFY-453: Pre-registration — Nine Programs on Which E-ACSL Did Not End: a Truth Value in a Struct; and Which Contracts It Must Leave Out
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-453 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-443 to VERIFY-448 and with VERIFY-449, VERIFY-450, VERIFY-451, VERIFY-452; none has run in CI. |
+| **Baseline**   | the push of VERIFY-443 to VERIFY-448, b4f6a518; the tree with VERIFY-449 to VERIFY-452. |
+| **Scope**      | `tools/eva/eacsl.py` and its pins; `tools/eva/functions.py`, new, and a job of `14`; three pages. Nothing of the library. |
+| **Category**   | A limit of a tool, understood; what it then gives, measured first. |
+
+### What stood in the way
+
+E-ACSL turns a program's annotations into C that checks them as the program
+runs. It did so for twelve of the thirty programs of `tools/eva/programs/`. On
+nine its stack overflowed, or 300 seconds were not enough. The pins called that
+"does not finish", and nobody knew why (VERIFY-083).
+
+It is one thing. This is enough:
+
+    typedef struct { bool has_value; int value; } opt;
+    /*@ ensures \result <==> o.has_value; */
+    bool is_some(opt o);
+
+For each C value that an annotation reads, E-ACSL has RTE, another part of
+Frama-C, say what could go wrong, and translates that too. Of a `_Bool` that is
+a struct's field RTE says: "it is 0, or it is 1". That reads the same field,
+and E-ACSL asks again, and so on with no end. I found it in E-ACSL's source
+(`analyses/rte.ml` and `code_generator/translate_rtes.ml`, as Ubuntu packages
+it), and by eleven small contracts: each that reads such a field and that
+E-ACSL does not leave out overflows, and no other does.
+
+Options, results and ranges have such fields, and most of the library gives one
+of them back.
+
+### What changes
+
+- **Frama-C's `-no-warn-invalid-bool`**, for E-ACSL alone. It leaves that one
+  question out. Whether a `_Bool` holds 0 or 1 stays Eva's question, at each of
+  the ten models, and the sanitizers'.
+- **`tools/eva/functions.py`**, and a job that runs it, measured. E-ACSL
+  translates a whole program or none of it, and its message names the first
+  contract that stops it, and not by name. The script asks each function of a
+  program alone. Then it takes the program without those that stop, without
+  those whose checks GCC refuses, and without those with a check that fails as
+  the program runs, and says of each why.
+- **The eighteen programs that stop are measured** by the job that holds the
+  other twelve to their pins.
+
+### Measured here
+
+With Frama-C 25, and a stand-in for E-ACSL's script, which is not packaged:
+
+- **Every function asked alone**, 2618 in the eighteen programs: E-ACSL stops
+  on the contracts of sixteen.
+- **Five programs run with every contract**: `algo`, `deque`, `option`, `range`
+  and `result`. Ten more do without those of 25 functions in all. That is
+  12005 checks in fifteen programs, where CI's twelve others have 2703.
+- **Three do not**: `stringbuf`, `util` and `vec_fmt` have functions that take
+  `...`. Frama-C writes those anew, with one `va_list` assigned to another,
+  which GCC refuses. As they are written, two of the three reach their end, no
+  check failing, and E-ACSL says of its own verdicts there that they are "not
+  sound".
+
+Three kinds of check fail there, and none is the library's:
+
+- **A term that is read too early.** Of `\old(a->items[i])` E-ACSL keeps the
+  value at the function's start, whether or not `i` is in range, and then its
+  own check of that read fails. The contract says it only of an `i` in range.
+- **The present for the past.** In the invariant of a loop, `\at(x, Pre)`
+  under a quantifier is taken for `x` as it is (VERIFY-436).
+- **An address for a number.** Of a function of ACSL whose value may not fit an
+  `unsigned long`, E-ACSL 25 writes C that returns the address of the big
+  number: `hm_kept` of the hash map, and `bitset_words_for` of the bitset.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **`14`**, `e-acsl`: the twelve pinned to run do. Of the eighteen others none fails to finish. | one that does not finish | M–H: none does here |
+| Q2 | At least four of the eighteen run to their end with every contract: `option` and `result` among them. | fewer | M–H: five do here, with the older E-ACSL |
+| Q3 | **`e-acsl-functions`** ends in 150 minutes, and at least fourteen of the eighteen run to their end, without the contracts of at most 40 functions in all. | fewer programs, or more functions | M: fifteen do here; the two versions differ in what they can type |
+| Q4 | **`8`**: each script's check and the documents' check: green. | one that is not | H: run here |
+| Q5 | **All else** as VERIFY-449 to VERIFY-452 say. | another outcome | H |
+
+**Not predicted**: how many checks that makes, which was 2703 in twelve
+programs.
+
+### What follows
+
+The order of clauses, where it is enough; and each program held to run, its pin
+naming the functions whose contracts are left out.
