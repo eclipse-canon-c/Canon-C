@@ -91388,6 +91388,7 @@ answers the three.
 | **ID**         | VERIFY-449 |
 | **Date**       | 2027-01-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-443 to VERIFY-448 and with VERIFY-450, VERIFY-451, VERIFY-452, VERIFY-453; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: M1 to M5 MATCH; M6 MISS. CLOSED: five of six ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | the push of VERIFY-443 to VERIFY-448, b4f6a518: all twenty-three workflows, 796 jobs, fifteen of them red, for reasons that this record and VERIFY-450 to VERIFY-452 name. |
 | **Scope**      | Eight files of pins and figures; `core/primitives/ptr.h`, the order of two clauses; `tools/cbmc/parse.c`, a harness; a page's sentence. No code of the library. |
 | **Category**   | Repairs: of pins, of a contract's order, and of a harness. |
@@ -91489,6 +91490,24 @@ by `d - i` slots, one comes to this one, which then is used, with a `psl` of
 
 Before a push, a script of mine lists each pin that names a test which the
 patch changes, and each function that it adds.
+
+### Scored (2027-01-02)
+
+The push is sixteen commits, e7426922 the last. It started all twenty-three
+workflows, by the last commit alone: 793 jobs, and none of them was red.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** 511 of 515 at both models; the coverage green; CodeQL's four jobs as pinned. |
+| M2 | **MATCH.** All as pinned. The mutation test makes 7164 changes in 57 headers, and leaves the 491 that it left. |
+| M3 | **MATCH.** The twelve run, and no annotation of theirs fails. |
+| M4 | **MATCH.** Seven of seven TRUE, and the control FALSE at its claim. |
+| M5 | **MATCH.** 3494 of 3535, and 41 names, each among the 42. |
+| M6 | **MISS.** With VERIFY-452's P3 and VERIFY-453's Q2 and Q3. |
+
+Five of six. Every job that was red is green, at the first try.
+
+**Closed.**
 
 ---
 
