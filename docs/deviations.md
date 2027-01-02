@@ -91743,6 +91743,7 @@ not leave.
 | **ID**         | VERIFY-452 |
 | **Date**       | 2027-01-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-443 to VERIFY-448 and with VERIFY-449, VERIFY-450, VERIFY-451, VERIFY-453; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: P1, P2, P4 and P5 MATCH; P3 and P6 MISS. CLOSED: four of six ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | the push of VERIFY-443 to VERIFY-448, b4f6a518; the tree with VERIFY-449 to VERIFY-451. |
 | **Scope**      | `tools/probes/change/`, two changes and eight cases; `tools/coq/exact.py` and the proofs that it gives to Coq; a job of `12`. Nothing of the library. |
 | **Category**   | VERIFY-446's question, in a form that CI's WP takes. Open since VERIFY-004, of April 2026. |
@@ -91828,6 +91829,31 @@ Two proofs, one for each direction, stand for the six that the steps had.
 
 The contracts in the two headers, with `while` for `if` in the two searches, if
 CI proves them.
+
+### Scored (2027-01-02)
+
+The push is sixteen commits, e7426922 the last. It started all twenty-three
+workflows, by the last commit alone: 793 jobs, and none of them was red.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** 127 of 141 at the three models, in ten minutes at the most. Left are the twelve loops' invariants and the count's two, fourteen of the sixteen names: that the first loop begins with what it keeps, the provers find. What is not left to Coq is found by each of the three provers alone. |
+| P2 | **MATCH.** 334 of 340 at both, and the six. |
+| P3 | **MISS.** 34 of 40 in seventeen minutes: at each model Coq refused the count's two proofs and `bitset_count`'s step over a word. Both reasons are names, and not mathematics. CI's Why3 writes the axiom of a logic function `L_bits_one'def`, where the older one here has `L_bits_one_def`; and `Require Import List` finds a library of that name that Why3 brings with it, before Coq's own. |
+| P4 | **MATCH.** Of 44 and of 69 smoke tests none fails. |
+| P5 | **MATCH.** Green. |
+| P6 | **MISS.** With VERIFY-453's Q2 and Q3. |
+
+Four of six. The form is one that CI proves: VERIFY-455 puts it into the two
+headers, with three loops to a search instead of six, which is faster. The
+proofs name both things so that either version takes them; a stand-in for
+Why3's library gives Coq's message here, and with it all of them pass.
+
+How many goals it makes: `frama-c-bits` 757 to 280, `frama-c-bitset` 4416 to
+4020 and `frama-c-hashmap` 3535 to 3058, for the 64 paths of each search are
+gone.
+
+**Closed.**
 
 ---
 
