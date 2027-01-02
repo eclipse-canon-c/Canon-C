@@ -90718,6 +90718,7 @@ shorter beginning.
 | **ID**         | VERIFY-443 |
 | **Date**       | 2027-01-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-444, VERIFY-445, VERIFY-446, VERIFY-447, VERIFY-448; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: F2 MATCH; F1 and F3 MISS. CLOSED: one of three ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-442's push, a405785f: every workflow but `23`, twenty-two, 850 jobs, three of them red: E-ACSL's in `14`, `evaerror-probe` in `9`, and in `11` `frama-c-pool @ tricore_tc39xx`, which GitHub stopped. |
 | **Scope**      | `core/primitives/ptr.h`, the order of two clauses; `tools/probes/verify-066/eva_error_probe.py`, two texts. No code. |
 | **Category**   | Two repairs: of a contract's order, and of a closed experiment. |
@@ -90776,6 +90777,28 @@ in multiples.
 A header's new contract is given to the E-ACSL that is here, before a push; and
 a probe that reads a header that has changed is run as far as it goes without
 Frama-C.
+
+### Scored (2027-01-02)
+
+The push is sixteen commits, b4f6a518 the last. It started all twenty-three
+workflows, by the last commit alone: 796 jobs. Fifteen were red. Nine have a
+pin that VERIFY-445's function or its tests move, and that I had not moved:
+`coverage`, CodeQL's two, `renesas (rx)`, the MSP430's two, `parse`'s two in
+`7`, and the mutation test. Six have a reason of their own: E-ACSL's job,
+CPAchecker's of `util/`, ColdFire's toolchain, the hash map's proof at the
+Cortex-M4, and the two that measured the searches of `bits.h`. None found a
+fault in the library.
+
+| # | scored |
+|---|--------|
+| F1 | **MISS.** Ten run, no annotation failing, and seven stop on `mkBinOp`. `ptr` and `memory` are translated now, and their C does not compile: `ptr_align_up`'s contract has the same order of clauses, with a `%` in place of the comparison. I had looked at the translation here, and had not compiled it. |
+| F2 | **MATCH.** Green, with each of its forms as it says. |
+| F3 | **MISS.** With VERIFY-444's G5 and the others. |
+
+One of three. The repair was of one function, where two have the order.
+VERIFY-449 repairs the second, and runs the programs here.
+
+**Closed.**
 
 ---
 
