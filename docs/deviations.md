@@ -91650,6 +91650,7 @@ holds it.
 | **ID**         | VERIFY-451 |
 | **Date**       | 2027-01-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-443 to VERIFY-448 and with VERIFY-449, VERIFY-450, VERIFY-452, VERIFY-453; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: O1 to O4 MATCH; O5 MISS. CLOSED: four of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | the push of VERIFY-443 to VERIFY-448, b4f6a518; the tree with VERIFY-449 and VERIFY-450. |
 | **Scope**      | `data/vec/vec_impl.h`, the annotations of one loop; the pins of three proof jobs; `tools/machdeps/check_pins.py`. No code. |
 | **Category**   | A change of a proof, as VERIFY-446 measured it. |
@@ -91714,6 +91715,24 @@ names.
 ### What follows
 
 The goals that the provers find late at the Cortex-M4, VERIFY-449's among them.
+
+### Scored (2027-01-02)
+
+The push is sixteen commits, e7426922 the last. It started all twenty-three
+workflows, by the last commit alone: 793 jobs, and none of them was red.
+
+| # | scored |
+|---|--------|
+| O1 | **MATCH.** 5145 of 5210 and 5143 of 5208, and 5147 and 5145 at the Cortex-M4. None of the sixteen is left. |
+| O2 | **MATCH.** 5346 of 5411, and 5348 at the Cortex-M4. |
+| O3 | **MATCH.** Green. |
+| O4 | **MATCH.** The three workflows green. |
+| O5 | **MISS.** With VERIFY-452's P3 and VERIFY-453's Q2 and Q3. |
+
+Four of five. The Cortex-M4 leaves no goal of the vector's now that x86_64 does
+not leave.
+
+**Closed.**
 
 ---
 
