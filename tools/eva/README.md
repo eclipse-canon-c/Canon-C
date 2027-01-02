@@ -284,16 +284,17 @@ the checks it inserts.
     python3 tools/eva/eacsl.py run [PROGRAM...]
 
 Each program's result is pinned, in `eacsl_pins.txt`: `runs`, as above;
-`stops: mkBinOp`, E-ACSL's translation stopping on a C integer beside a GMP
-one; or `stops: does not finish`, E-ACSL's stack overflowing, or 300 s
-passing (with no limit on the stack, `option.c`'s instrumentation was not
-done in 600 s of CPU). With Frama-C 29, 10 programs run, all their
-annotations holding, 1624 checks in all; 6 stop on `mkBinOp`; 10 do not
-finish (VERIFY-083's run 1c). VERIFY-084's run 2 adds `compare_order.c`,
-pinned to run. Today, of the 30 programs, 12 run, with 2658 checks in VERIFY-419's push, none
-failing, and 18 are measured again (VERIFY-453, below): 7 had stopped on
-`mkBinOp`, 2 on a term that E-ACSL gives no type, `stops: typing`, and 9 had
-not finished. E-ACSL takes the label `LoopEntry` for the
+`runs, without: NAMES`, the same where the contracts of these functions are left out
+(Frama-C's `-e-acsl-functions`), for E-ACSL cannot translate them, or translates
+them wrongly (VERIFY-456); `stops: mkBinOp`, E-ACSL's translation stopping on a C
+integer beside a GMP one; `stops: typing`, on a term that it gives no type; or
+`stops: does not finish`, E-ACSL's stack overflowing, or 300 s passing. In its
+first run 10 of 26 programs ran, 6 stopped on `mkBinOp` and 10 did not finish
+(VERIFY-083's run 1c). Today, of the 30 programs, 16 run whole, 8 run without the contracts of 17
+functions, and 6 are measured again. Of those 24, 23 ran so in VERIFY-453's push,
+with 10618 checks, none failing; the other is the priority queue, predicted to run
+since three of its contracts say how an index compares before what it is, the order
+that E-ACSL can compile. E-ACSL takes the label `LoopEntry` for the
 present, with a warning, and a loop invariant that compares with a value at the
 loop's start can then fail where it holds: `core/memory.h`'s loop names a label
 of its own, of which E-ACSL says that it leaves the invariant out (VERIFY-436).
@@ -310,10 +311,23 @@ Eva's question, at each of the ten models.
 
 **Which contracts E-ACSL must leave out** is what `functions.py` finds, and the
 job `e-acsl-functions` reports, for each program that is not pinned to run. It
-asks each function alone, and then takes the program without those that stop,
-without those whose checks do not compile, and without those with a check that
-fails as the program runs, until the program runs to its end. The last kind is
-to be read one by one, for it may be E-ACSL's translation or the contract.
+asks each function alone, one that is only declared too, and then takes the
+program without those that stop, without those that E-ACSL does not translate with
+the others, without those whose checks do not compile, and without those with a
+check that fails as the program runs, until the program runs to its end. The last
+kind is to be read one by one, for it may be E-ACSL's translation or the contract.
+Three such stand in the pins, and each is the translation: of `array_int_8_get`,
+`vec_int_pop` and `stack_int_pop`, `\old(a->items[i])` is read as every call begins,
+also one whose index has no element, for which the contract has another behaviour.
+The other fourteen stop the translation, or give C that does not compile. WP proves
+each contract that is left out.
+
+Five do not run yet, whatever was left out so far: `algo`, which stops on a constant
+without a value that, it seems, a function that is only declared names; the hash map
+and `util`, which stop on a term with no type though each function passes alone; and
+`stringbuf` and `vec_fmt`, whose function with "..." GCC refuses as Frama-C writes it
+anew, and where E-ACSL, with the function as it is written, calls its verdicts not
+sound, and guesses that each holds.
 
     python3 tools/eva/functions.py [PROGRAM...]
 

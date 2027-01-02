@@ -377,6 +377,8 @@ def facts(func, fam):
     rules = str(sum(len(ln.split()) - 2 for ln in read('tools/metacsl/pins.txt').split('\n') if ln.startswith('frama-c-')))
     open_goals = str(sum(b - a for a, b in units().values()))
     alarms, asserts, ours, theirs, lines, acsl = eva_open()
+    left = {k: k.split(': ', 1)[1].split() for k in acsl if k.startswith('runs, without: ')}   # E-ACSL's, by program
+    some, without = str(sum(acsl[k] for k in left)), str(len({n for ns in left.values() for n in ns}))
     checks = str(sum(map(len, lines.values())))
     ex = script('tools/header_examples/examples.py')
     blocks = [len(ex.blocks(h)) for h in ex.headers()]
@@ -435,9 +437,11 @@ def facts(func, fam):
          (str(alarms), words[asserts], str(ours), str(theirs), checks)),
         ('tools/eva/README.md', r'of the (\d+) are calls inside one', (str(theirs),)),
         ('tools/eva/README.md', r'Eva cannot confirm the (\d+) because', (checks,)),
-        ('tools/eva/README.md', r'Today, of the (\d+) programs, (\d+) run, .*?, and (\d+) are measured',
-         (programs, str(acsl['runs']), str(sum(n for k, n in acsl.items() if k.startswith('measured'))))),
-        ('docs/frama-c.md', r'Of the (\d+) programs, (\d+) run to their end', (programs, str(acsl['runs']))),
+        ('tools/eva/README.md', r'Today, of the (\d+) programs, (\d+) run whole, (\d+) run without the contracts of (\d+) '
+         r'functions, and (\d+) are measured',
+         (programs, str(acsl['runs']), some, without, str(sum(n for k, n in acsl.items() if k.startswith('measured'))))),
+        ('docs/frama-c.md', r'Of the (\d+) programs, (\d+) run to their end with every contract, and (\d+) without those of (\d+) functions',
+         (programs, str(acsl['runs']), some, without)),
         ('docs/using-eva.md', r'open, at x86_64, (\d+) alarms, (\d+) calls whose precondition Eva does not decide and (\d+) checks',
          (str(alarms), str(ours + theirs), checks)),
         ('docs/status.md', r'the (\d+) blocks of code in their comments', examples[:1]),

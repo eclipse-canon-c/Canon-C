@@ -102,10 +102,9 @@ open is pinned, read, and fixed or argued there. It takes
 proves.
 
 **E-ACSL** (`tools/eva/README.md`, "E-ACSL"): the values a program takes,
-not all it could, at x86_64. Of the 30 programs, 12 run to their end. In the
-others one contract or more stops its translation; which ones is measured since
-VERIFY-453, and what the rest then gives (`tools/eva/functions.py`). It never
-checks an `assigns` clause.
+not all it could, at x86_64. Of the 30 programs, 16 run to their end with every contract, and 8 without those of 17 functions,
+which it cannot translate, or translates wrongly; the other six are measured again
+(VERIFY-456, `tools/eva/functions.py`). It never checks an `assigns` clause.
 
 **Aoraï** (`docs/verification.md`, "Call-order rules (Aorai)"): an
 automaton knows calls, not objects, so it reads a program's maps, buffers
@@ -221,7 +220,7 @@ Conc2seq archived; DeadlockF, a third party's, finds deadlocks between
 mutexes, and Canon-C takes no lock (`docs/thread-safety.md`).
 
 So none of them reaches the code a compiler builds, the other types,
-options and models, the programs E-ACSL stops on or does not finish, or
+options and models, the contracts that E-ACSL leaves out, or
 the functions MetAcsl pins; and the plugins for concurrency are
 proprietary or archived.
 

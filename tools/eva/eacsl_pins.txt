@@ -3,6 +3,10 @@
 #
 #   runs                     instrumented and compiled, and run to its END with
 #                            no CHECK, no annotation and no verdict failing
+#   runs, without: NAMES     the same, the contracts of these functions left out
+#                            (-e-acsl-functions): E-ACSL cannot translate them, or
+#                            translates them wrongly. tools/eva/functions.py finds
+#                            them, and says why for each
 #   stops: mkBinOp           E-ACSL's translation stops on a C integer beside a
 #                            GMP one ("mkBinOp: unsupported operator")
 #   stops: does not finish   E-ACSL's stack overflows, or it is not done in
@@ -35,34 +39,40 @@
 # VERIFY-453 tells Frama-C not to ask for a _Bool's two values (eacsl.py), on
 # which nine programs did not finish. The eighteen that stopped are measured with
 # it: seven had stopped on mkBinOp, two on a term with no type, nine did not finish.
+# VERIFY-456 holds what VERIFY-453's push gave: deque, option and result run
+# whole, and eight more without the contracts that their lines name. The priority
+# queue is predicted to run whole: three of its contracts say how an index compares
+# before what it is, which is the order that E-ACSL can compile. The bitset is
+# measured again, for its contracts say more (VERIFY-455), and the five that did
+# not run without what functions.py left out are, with a wider search.
 program         result
-algo            measured VERIFY-453
-arena           measured VERIFY-453
-array           measured VERIFY-453
+algo            measured VERIFY-456
+arena           runs, without: arena_alloc_aligned_zero arena_alloc_zero
+array           runs, without: array_int_8_get
 bits            runs
-bitset          measured VERIFY-453
+bitset          measured VERIFY-456
 borrow          runs
 checked         runs
 compare         runs
 compare_order   runs
-deque           measured VERIFY-453
+deque           runs
 diag            runs
 error           runs
-hashmap         measured VERIFY-453
+hashmap         measured VERIFY-456
 lifetime        runs
 memory          runs
-option          measured VERIFY-453
-pool            measured VERIFY-453
-priority_queue  measured VERIFY-453
+option          runs
+pool            runs, without: arena_alloc_aligned_zero arena_alloc_zero
+priority_queue  runs
 ptr             runs
-range           measured VERIFY-453
-region          measured VERIFY-453
-result          measured VERIFY-453
+range           runs, without: range_len range_next range_remaining range_skip
+region          runs, without: arena_alloc_aligned_zero arena_alloc_zero
+result          runs
 saturating      runs
 slice           runs
-stack           measured VERIFY-453
-stringbuf       measured VERIFY-453
-util            measured VERIFY-453
-vec             measured VERIFY-453
-vec_fmt         measured VERIFY-453
-vec_range       measured VERIFY-453
+stack           runs, without: arena_alloc_aligned_zero arena_alloc_zero stack_int_pop stack_int_pop_option stack_int_push_unchecked vec_int_append_array vec_int_extend vec_int_pop vec_int_pop_option vec_int_push_unchecked vec_int_remove_option
+stringbuf       measured VERIFY-456
+util            measured VERIFY-456
+vec             runs, without: arena_alloc_aligned_zero arena_alloc_zero vec_int_append_array vec_int_extend vec_int_pop vec_int_pop_option vec_int_push_unchecked vec_int_remove_option
+vec_fmt         measured VERIFY-456
+vec_range       runs, without: arena_alloc_aligned_zero arena_alloc_zero range_len range_next range_remaining range_skip vec_int_extend_from_range

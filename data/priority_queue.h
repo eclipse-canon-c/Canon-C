@@ -614,8 +614,8 @@ static inline int pq_cmp_(const PriorityQueue* pq, const void* a, const void* b)
   requires i > 0;
   requires i <= (usize)(-1);
   assigns \nothing;
-  ensures \result == (i - 1) / 2;
   ensures \result < i;
+  ensures \result == (i - 1) / 2;
 */
 #endif
 static inline usize pq_parent_(usize i) {
@@ -627,8 +627,8 @@ static inline usize pq_parent_(usize i) {
 /*@
   requires 2 * i + 1 <= (usize)(-1);   // no unsigned wrap
   assigns \nothing;
-  ensures \result == 2 * i + 1;
   ensures \result > i;
+  ensures \result == 2 * i + 1;
 */
 #endif
 static inline usize pq_left_child_(usize i)  { return (2u * i) + 1u; }
@@ -637,8 +637,8 @@ static inline usize pq_left_child_(usize i)  { return (2u * i) + 1u; }
 /*@
   requires 2 * i + 2 <= (usize)(-1);   // no unsigned wrap
   assigns \nothing;
-  ensures \result == 2 * i + 2;
   ensures \result > i;
+  ensures \result == 2 * i + 2;
 */
 #endif
 static inline usize pq_right_child_(usize i) { return (2u * i) + 2u; }

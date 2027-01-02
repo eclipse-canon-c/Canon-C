@@ -30,7 +30,8 @@ name: "14 · Eva: programs that use Canon-C"
 # annotations as it runs: the e-acsl job instruments, compiles and runs them
 # all at x86_64, the host's model (tools/eva/eacsl.py, VERIFY-083). Where it
 # stops, the e-acsl-functions job says at which functions' contracts
-# (tools/eva/functions.py, VERIFY-453, measured).
+# (tools/eva/functions.py, VERIFY-453); the pins then name these, and the
+# rest of the program is checked on every push (VERIFY-456).
 #
 # Aorai, Frama-C's plug-in for call-order rules, instruments a program with
 # an automaton, and Eva then says whether the program keeps the rule: the
@@ -117,12 +118,13 @@ jobs:
         if: ${{ !cancelled() }}
         run: cat notices_eacsl.txt 2>/dev/null || true
 
-  # VERIFY-453, measured: each function of a program that does not run as a
-  # whole is asked alone, and the program then taken without the contracts that
-  # E-ACSL stops on, that do not compile, or that fail as it runs
-  # (tools/eva/functions.py). It reports each of them, and why.
+  # VERIFY-453, measured: each function of a program that is not pinned to run is
+  # asked alone, and the program then taken without the contracts that E-ACSL
+  # stops on, alone or with the others, that do not compile, or that fail as it
+  # runs (tools/eva/functions.py). It reports each of them, and why: six programs
+  # since VERIFY-456.
   e-acsl-functions:
-    name: "E-ACSL: which contracts it must leave out (VERIFY-453, measured)"
+    name: "E-ACSL: which contracts it must leave out (VERIFY-456, measured)"
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:

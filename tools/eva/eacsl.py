@@ -85,6 +85,7 @@ import os
 import platform
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -106,6 +107,7 @@ SECONDS = int(os.environ.get('EACSL_SECONDS', '300'))
 PINS = os.environ.get('EACSL_PINS', os.path.join(HERE, 'eacsl_pins.txt'))
 FRAMA_C = ['-no-warn-invalid-bool']     # in every run (VERIFY-453, above)
 RESULTS = ('runs', 'stops: mkBinOp', 'stops: does not finish', 'stops: typing')
+WITHOUT = re.compile(r'runs, without: (\w+(?: \w+)*)')     # it runs where these contracts are left out (VERIFY-456)
 MEASURED = re.compile(r'measured VERIFY-\d+')     # a result reported, and not held yet (VERIFY-391)
 RUN_SECONDS = 120
 MARKERS = os.path.join(HERE, 'eacsl_markers.c')
@@ -159,6 +161,17 @@ def command(program, stem, markers, options=()):
             + ['-l', markers, '-o', stem + '.frama.c', '-O', stem, eva.source(program)])
 
 
+def without(names):
+    """The option that has E-ACSL leave out the contracts of these functions."""
+    return ['-e-acsl-functions=@all,-' + ',-'.join(sorted(names))] if names else []
+
+
+def left_out(pinned):
+    """The functions that a pin names."""
+    m = WITHOUT.fullmatch(pinned or '')
+    return m[1].split() if m else []
+
+
 def text_of(x):
     """A process's output as text, which a timeout leaves as bytes or None."""
     if isinstance(x, bytes):
@@ -195,28 +208,31 @@ def failures(err):
     return out
 
 
-def one(program, markers, options=()):
+def one(program, markers, options=(), names=()):
+    """E-ACSL on a program, without the contracts of NAMES: what came of it."""
     stem = os.path.join(os.path.abspath(OUT), program)
     for ext in ('.frama.c', '.e-acsl', '.log', '.out', '.err', '.json'):
         if os.path.exists(stem + ext):
             os.remove(stem + ext)
     s = {'program': program, 'instrumented': False, 'compiled': False, 'reached_end': False,
          'fails': None, 'checks_failed': [], 'failed': [], 'unsound': [], 'run_exit': None,
-         'reason': '', 'not_supported': {}, 'checks': 0}
+         'reason': '', 'not_supported': {}, 'checks': 0, 'without': sorted(names)}
     try:
-        cmd = command(program, stem, markers, options)
+        cmd = command(program, stem, markers, (*options, *without(names)))
     except ValueError as e:
         s.update(reason=str(e), ok=False, exit=None, seconds=0.0)
         with open(stem + '.json', 'w', encoding='utf-8') as f:
             json.dump(s, f, indent=1, ensure_ascii=False)
         return s
     start = time.time()
+    # in a session of its own, so that what the script runs is stopped with it
+    p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         start_new_session=True)
     try:
-        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=SECONDS)
-        log, s['exit'] = p.stdout + p.stderr, p.returncode
-    except subprocess.TimeoutExpired as e:
-        log, s['exit'] = text_of(e.stdout) + text_of(e.stderr), None
-        s['reason'] = f'not done in {SECONDS} s'
+        log, s['exit'] = ''.join(p.communicate(timeout=SECONDS)), p.returncode
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        log, s['exit'], s['reason'] = ''.join(p.communicate()), None, f'not done in {SECONDS} s'
     s['seconds'] = round(time.time() - start, 1)
     with open(stem + '.log', 'w', encoding='utf-8') as f:
         f.write(' '.join(shlex.quote(c) for c in cmd) + '\n' + log)
@@ -260,7 +276,7 @@ def one(program, markers, options=()):
 def result_of(s):
     """A program's result, as the pins hold it."""
     if s['ok']:
-        return 'runs'
+        return 'runs' + (', without: ' + ' '.join(s['without']) if s.get('without') else '')
     if s['compiled']:
         return 'fails'
     r = s['reason']
@@ -293,8 +309,10 @@ def read_pins(path=None):
         prog, res = parts[0], ' '.join(parts[1].split())
         if prog in pins:
             problems.append(f'line {n}: {prog} pinned twice')
-        if res not in RESULTS and not MEASURED.fullmatch(res):
+        if res not in RESULTS and not MEASURED.fullmatch(res) and not WITHOUT.fullmatch(res):
             problems.append(f'line {n}: {prog}: "{res}" is not a result the pins hold')
+        if left_out(res) != sorted(set(left_out(res))):
+            problems.append(f'line {n}: {prog}: the functions are not in order, or one is there twice')
         pins[prog] = res
     problems += [f'{p}: no pin' for p in sorted(eva.PROGRAMS) if p not in pins]
     problems += [f'{p}: pinned, and not a program' for p in sorted(pins) if p not in eva.PROGRAMS]
@@ -307,6 +325,10 @@ HEADER = """\
 #
 #   runs                     instrumented and compiled, and run to its END with
 #                            no CHECK, no annotation and no verdict failing
+#   runs, without: NAMES     the same, the contracts of these functions left out
+#                            (-e-acsl-functions): E-ACSL cannot translate them, or
+#                            translates them wrongly. tools/eva/functions.py finds
+#                            them, and says why for each
 #   stops: mkBinOp           E-ACSL's translation stops on a C integer beside a
 #                            GMP one ("mkBinOp: unsupported operator")
 #   stops: does not finish   E-ACSL's stack overflows, or it is not done in
@@ -331,7 +353,7 @@ def pin(where_dir, path):
             print(f'{p}: no summary in {where_dir}')
             return 1
         r = result_of(s)
-        if r not in RESULTS:
+        if r not in RESULTS and not WITHOUT.fullmatch(r):
             print(f'{p}: "{r}" is not a result the pins hold')
             return 1
         rows.append((p, r))
@@ -347,6 +369,8 @@ def check():
     pins, problems = read_pins()
     counts = collections.Counter(pins.values())
     print(f'e-acsl pins: {len(pins)} programs, ' + ', '.join(f'{r} {counts[r]}' for r in RESULTS)
+          + f', runs without some contracts {sum(1 for r in pins.values() if left_out(r))} '
+          f'({len({n for r in pins.values() for n in left_out(r)})} functions)'
           + f', measured {sum(1 for r in pins.values() if MEASURED.fullmatch(r))}; {len(problems)} problem(s)')
     for p in problems:
         print('  ' + p)
@@ -361,9 +385,10 @@ def run(programs):
     if c.returncode != 0:
         print(c.stdout + c.stderr)
         return 1
+    pins, pin_problems = read_pins()
     start = time.time()
     with ThreadPoolExecutor(max_workers=max(1, os.cpu_count() or 1)) as pool:
-        results = list(pool.map(lambda p: one(p, markers), programs))
+        results = list(pool.map(lambda p: one(p, markers, names=left_out(pins.get(p))), programs))
     seconds = round(time.time() - start)
 
     print(f'{"program":<15} {"instr.":>6} {"comp.":>5} {"end":>4} {"fails":>5} {"failed":>6} '
@@ -414,16 +439,16 @@ def run(programs):
             + [f'{s["program"]}: unsound at {u["file"]}:{u["line"]} {u["kind"]}'
                for s in results for u in s['unsound']]
             + [f'{s["program"]}: CHECK at line {x}' for s in results for x in s['checks_failed']])))
-    pins, pin_problems = read_pins()
     diffs = [f'{s["program"]}: pinned "{pins[s["program"]]}", gives "{result_of(s)}"'
              for s in results if s['program'] in pins and result_of(s) != pins[s['program']]
              and not MEASURED.fullmatch(pins[s['program']])]
     first = [f'{s["program"]}: {pins[s["program"]]}, gives "{result_of(s)}"' for s in results
              if MEASURED.fullmatch(pins.get(s['program'], ''))]
-    counts = collections.Counter(result_of(s) for s in results)
+    some = 'runs without some contracts'
+    counts = collections.Counter(some if left_out(result_of(s)) else result_of(s) for s in results)
     if not diffs and not pin_problems:
         pinned = (f'e-acsl pins: as pinned, {n} programs: '
-                  + ', '.join(f'{r} {counts[r]}' for r in RESULTS if counts[r]))
+                  + ', '.join(f'{r} {counts[r]}' for r in (RESULTS[0], some, *RESULTS[1:]) if counts[r]))
     else:
         pinned = (f'e-acsl pins: {len(diffs)} difference(s), {len(pin_problems)} problem(s)'
                   + ('' if ENFORCE else ', report-only') + ': ' + '; '.join(diffs + pin_problems))

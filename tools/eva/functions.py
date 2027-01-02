@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-functions.py -- which functions' contracts E-ACSL must leave out (VERIFY-453,
-measured).
+functions.py -- which functions' contracts E-ACSL must leave out (VERIFY-453;
+VERIFY-456).
 
 E-ACSL (tools/eva/eacsl.py) translates a whole program or none of it: one
 contract that it cannot translate leaves the program without any check, and
 its message names the first such contract, by a line at the best. This asks
 each function of a program alone (Frama-C's -e-acsl-functions, one run a
-function), and leaves out those that stop. Then it takes the program as
-eacsl.py does, and leaves out besides:
+function), one that is only declared too, and leaves out those that stop. Then
+it takes the program as eacsl.py does, and leaves out besides:
 
+    together   a function that is translated alone, and not with the others: halves
+               of them are asked, and halves of these, until each one is found
     compile    a function whose checks GCC refuses, as E-ACSL wrote them
     run        a function with an annotation that fails as the program runs:
                to be read, for it may be E-ACSL's translation or the contract
@@ -25,13 +27,15 @@ is not done here: with Frama-C 25 such a program reads a big number that it has
 freed, and crashes.
 
     python3 tools/eva/functions.py [PROGRAM...]
-        The programs that tools/eva/eacsl_pins.txt does not say run, or those
-        named. Prints each function left out, and why, and each program's
-        result without them. It reports, and holds nothing: its exit status
-        tells only whether the search itself worked. FUNCTION_SECONDS limits
+        The programs that tools/eva/eacsl_pins.txt does not say run, whole or
+        without some contracts, or those named. Prints each function left out,
+        and why, each program's result without them, and its line for the pins.
+        It reports, and holds nothing: its exit status tells only whether the
+        search itself worked. FUNCTION_SECONDS limits
         one function's run (default 60); eacsl.py's EACSL_SECONDS and
         EACSL_GCC are the program's.
 """
+import collections
 import os
 import re
 import subprocess
@@ -47,6 +51,7 @@ import eva  # noqa: E402  (the programs and their preprocessing)
 
 SECONDS = int(os.environ.get('FUNCTION_SECONDS', '60'))
 ROUNDS = 8        # of leaving out what does not compile, or fails
+MOST = 25         # of a program's places without a sound verdict, printed
 NOTICES = 'notices_functions.txt'
 AS_WRITTEN = ['-variadic-no-translation']
 AT = re.compile(r'^\[kernel\] (\S+:\d+): (?:Failure|User Error)|^\[kernel\] Current source was: (\S+:\d+)', re.M)
@@ -68,19 +73,24 @@ def frama_c(program, *options):
 
 
 def defined(program):
-    """The functions that PROGRAM defines and that an annotation is at or in,
-    from the program as Frama-C prints it: a definition's first line is at
-    the margin, and its braces are lines of their own."""
+    """The functions of PROGRAM that an annotation is at or in, from the program
+    as Frama-C prints it: each begins at the margin, a definition's braces are
+    lines of their own, and a declaration ends with its line, or some lines on.
+    What the C library declares is printed as the #include that it came from."""
     names, seen, head = [], False, ''
     for line in (frama_c(program, eva.source(program), '-print') or '').splitlines():
         seen = seen or '/*@' in line or '//@' in line
         if line[:1].isalpha() or line[:1] == '_':
             head = line
-        elif line == '}':
-            m = re.search(r'([A-Za-z_]\w*)\(', head.split('__attribute__')[0])
-            if m and seen:
+        elif head and line[:1] == ' ' and not head.endswith((';', '{')):
+            head += ' ' + line.strip()      # a long head goes on, indented
+        if line == '}' or head.endswith(';'):
+            m = re.search(r'([A-Za-z_]\w*)\(', re.sub(r'__attribute__\s*\(\(.*?\)\)', '', head))
+            if m and seen and not head.startswith('typedef') and '=' not in head.split('(')[0]:
                 names.append(m.group(1))
             seen, head = False, ''
+        elif line == '{':
+            head += '{'
     return list(dict.fromkeys(names))
 
 
@@ -94,6 +104,25 @@ def ask(program, name):
         return ''
     at = [a or b for a, b in AT.findall(log)]
     return 'translate: ' + (eacsl.stopped(log) or 'it says nothing') + (f' [{at[0]}]' if at else '')
+
+
+def together(program, names, more):
+    """Of NAMES, each of which E-ACSL translates alone, those that it does not
+    translate with the others, and what it says then."""
+    kept, left = [], {}
+
+    def take(some):
+        log = frama_c(program, *more, '-e-acsl-functions=' + ','.join(kept + some), '-e-acsl', eva.source(program))
+        if log is not None and 'translation done' in log:
+            kept.extend(some)
+        elif len(some) == 1:
+            left[some[0]] = 'together: ' + ('not done in time' if log is None else eacsl.stopped(log) or 'it says nothing')
+        else:
+            take(some[:len(some) // 2])
+            take(some[len(some) // 2:])
+    if names:
+        take(list(names))
+    return left
 
 
 def read(path):
@@ -116,21 +145,18 @@ def refused(log):
     return found
 
 
-def without(out):
-    """Frama-C's options for every contract but those of the functions OUT."""
-    return ['-e-acsl-functions=@all,-' + ',-'.join(sorted(out))] if out else []
-
-
-def rest(program, markers, names, out, options):
+def rest(program, markers, names, out, more):
     """PROGRAM's run without the functions OUT, which are added to until it
-    runs to its end: eacsl.py's summary of the last run. OPTIONS(OUT) is what
-    Frama-C is told, and NAMES the functions that may be left out."""
-    stem = os.path.join(eacsl.OUT, program)
+    runs to its end: eacsl.py's summary of the last run. MORE is what Frama-C
+    is told besides, and NAMES the functions that may be left out."""
+    stem, asked = os.path.join(eacsl.OUT, program), False
     for _ in range(ROUNDS):
-        s = eacsl.one(program, markers, options(out))
-        if s['ok'] or not s['instrumented']:
+        s = eacsl.one(program, markers, more, names=out)
+        if s['ok'] or not s['instrumented'] and asked:
             break
-        if s['compiled']:
+        if not s['instrumented']:
+            asked, new = True, together(program, [n for n in names if n not in out], more)
+        elif s['compiled']:
             new = {n: f'run: {kind or doubt} at {at}'
                    for n, at, kind, doubt in reversed(FAILED_IN.findall(read(stem + '.err')))}
         else:
@@ -149,7 +175,7 @@ def first(program, markers, names, stops):
     tries = []
     for more in ([], AS_WRITTEN):
         out = dict(stops)
-        s = rest(program, markers, names, out, lambda left: more + without(left))
+        s = rest(program, markers, names, out, more)
         tries.append(f'{"as written, " if more else ""}{len(out)} of {len(names)} left out, and the rest {result(s)}')
         if s['ok']:
             break
@@ -166,7 +192,8 @@ def result(s):
 
 def main(programs):
     pins, _ = eacsl.read_pins()
-    programs = programs or [p for p in sorted(eva.PROGRAMS) if pins.get(p) != 'runs']
+    programs = programs or [p for p in sorted(eva.PROGRAMS)
+                            if pins.get(p) != 'runs' and not eacsl.left_out(pins.get(p))]
     unknown = [p for p in programs if p not in eva.PROGRAMS]
     if unknown:
         print('no such program: ' + ', '.join(unknown))
@@ -199,12 +226,16 @@ def main(programs):
     for p in programs:
         for f in runs[p][1]['failed']:
             print(f'failed: {p}: {f["file"]}:{f["line"]} {f["kind"]}: {f["predicate"]}')
+        if runs[p][1]['unsound']:
+            doubts = collections.Counter(FAILED_IN.findall(read(os.path.join(eacsl.OUT, p + '.err'))))
+            for (n, at, kind, doubt), k in doubts.most_common(MOST):
+                print(f'no verdict: {p}: in {n} at {at}: {kind or doubt}, {k} times')
     lines = [f'{p}: {runs[p][2]}' for p in programs]
     for line in lines:
         print(line)
     for p in programs:
         print(f'pin: {p:<15} {eacsl.result_of(runs[p][1])}'
-              + (f', without: {" ".join(sorted(out[p]))}' if out[p] else ''))
+              + (f', without: {" ".join(sorted(out[p]))}' if out[p] and not runs[p][1]['ok'] else ''))
     good = [p for p in programs if runs[p][1]['ok']]
     head = (f'{len(good)} of {len(programs)} programs run, {sum(runs[p][1]["checks"] for p in good)} checks; '
             f'{len({n for p in programs for n in out[p]})} functions left out of one or more; '
