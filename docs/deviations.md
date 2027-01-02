@@ -91055,6 +91055,7 @@ push, each pin that names a test which the patch changes.
 | **ID**         | VERIFY-446 |
 | **Date**       | 2027-01-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-443, VERIFY-444, VERIFY-445, VERIFY-447, VERIFY-448; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: J3 to J6 MATCH; J1, J2 and J7 MISS. CLOSED: four of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-442's push, a405785f; the tree with VERIFY-443 to VERIFY-445. |
 | **Scope**      | `tools/coq/exact.py` and `tools/coq/proofs/`, and a fourth job of `12`; `tools/probes/change/`: three diffs and twelve cases. Nothing of the library. |
 | **Category**   | A measurement, as VERIFY-442 was. |
@@ -91138,6 +91139,34 @@ cases say it.
 ### What follows
 
 The contracts in the headers, and their goals in Coq on every push.
+
+### Scored (2027-01-02)
+
+The push is sixteen commits, b4f6a518 the last. It started all twenty-three
+workflows, by the last commit alone: 796 jobs. Fifteen were red. Nine have a
+pin that VERIFY-445's function or its tests move, and that I had not moved:
+`coverage`, CodeQL's two, `renesas (rx)`, the MSP430's two, `parse`'s two in
+`7`, and the mutation test. Six have a reason of their own: E-ACSL's job,
+CPAchecker's of `util/`, ColdFire's toolchain, the hash map's proof at the
+Cortex-M4, and the two that measured the searches of `bits.h`. None found a
+fault in the library.
+
+| # | scored |
+|---|--------|
+| J1 | **MISS.** The job was stopped at its time, 150 minutes: the provers had not ended with `bits.h`, for J2's reason. |
+| J2 | **MISS.** WP was stopped after 60 minutes. It makes no goal of a step's contract: WP 29 passes over the contract of a statement, which the older one that I tried it with reads. So `found` and `lowest`, and `highest`, are asked on each of the 64 paths through the six `if`s of a search, and half of the paths are beyond the provers. |
+| J3 | **MATCH.** 331 of 336 at both models: the padding's meaning twice, and the three inductions. |
+| J4 | **MATCH.** Of 109 smoke tests none fails. |
+| J5 | **MATCH.** 72 of 72, where 48 of 64 were proved. |
+| J6 | **MATCH.** None left, of structs at x86_64 and of `int`s at both models. |
+| J7 | **MISS.** With VERIFY-443's F1 and the others. |
+
+Four of seven. The bitset's six searches and its counts follow from what
+`bits.h` would say of a word, and the loop that fills a vector is proved at the
+Cortex-M4: VERIFY-451 puts it in the header. The searches of `bits.h` itself
+need another form, which VERIFY-452 measures.
+
+**Closed.**
 
 ---
 
