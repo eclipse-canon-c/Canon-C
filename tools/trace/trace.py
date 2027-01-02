@@ -136,6 +136,8 @@ REASONS = {
                                            'is the number of the bits. Coq proves it'),
     ('VERIFY-455', 'The bits of a set'): ("the bits of a set are those of its words, counted one by one, and none lies past its end. "
                                      'Coq proves it'),
+    ('VERIFY-457', 'A set whose words'): ('a word of 0 has no bit set, and a word of ones has each: from a number to its '
+                                      'bits, one at a time. Coq proves it'),
     ('VERIFY-394', 'Claims that are false'): 'none of them is: they are false on purpose, and WP must not prove them',
     ('VERIFY-406', 'Two texts of the pool'): "characters hold no address: `memcmp`'s question again",
 }

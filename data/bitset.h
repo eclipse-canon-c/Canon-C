@@ -549,8 +549,8 @@ static inline void bitset_clear_padding(borrowed(Bitset*) bs) {
    is a live design question for VERIFY-020, not a cleanup.
 
    `\separated` is required, not defensive: bs and words are independent
-   caller allocations, and mem_zero writes through one while the other is
-   being assigned. Without it the frame is unprovable. */
+   caller allocations, and the loop writes the one while it reads the other.
+   Without it the frame is unprovable. */
 /*@ requires \valid(bs);
     requires capacity > 0;
     requires capacity <= CANON_USIZE_MAX - 63;
@@ -603,14 +603,23 @@ static inline void bitset_init(borrowed(Bitset*) bs, borrowed(u64*) words, usize
        wraps, and at it, each case is a goal of its own. The expression is
        kept: past the guard above, when a contract handler returns, as the
        F1 test's does in bitset_test.c, a capacity above the bound gives 0
-       words and mem_zero writes nothing. */
+       words and the loop writes nothing. */
     /*@ assert word_count_below_bound:
           capacity < CANON_USIZE_MAX - 63 ==>
             bs->word_count == bitset_words_for(capacity); */
     /*@ assert word_count_at_bound:
           capacity == CANON_USIZE_MAX - 63 ==>
             bs->word_count == bitset_words_for(capacity); */
-    mem_zero(words, bs->word_count * sizeof(u64));
+    /*@ loop invariant 0 <= w <= bs->word_count;
+        loop invariant \forall integer k; 0 <= k < w ==> words[k] == 0;
+        loop assigns w, words[0 .. bitset_words_for(capacity) - 1];
+        loop variant bs->word_count - w;
+    */
+    for (usize w = 0; w < bs->word_count; w++) {
+        words[w] = 0;
+    }
+    /*@ assert kept: bitset_mut(bs); */
+    /*@ assert last: bs->words[bs->word_count - 1] == 0; */
     bitset_lifetime_open_(bs);
 }
 
@@ -892,10 +901,10 @@ static inline void bitset_assign(borrowed(Bitset*) bs, usize i, bool value) {
  *
  * Performance: O(n/64)
  */
-/* GROUP 2, BATCH 2. clear_all / set_all were missed from batch 1 -- they are
-   bulk ops and belonged there. No loops of their own; they delegate to
-   mem_zero / mem_set, so the contract's job is purely to supply the validity
-   those calls need. */
+/* Words are written as words, here, in set_all and in init. They went through
+   mem_zero and mem_set until VERIFY-457, as bytes; WP keeps an object and its
+   bytes apart, and twelve goals of the three rested on an argument by hand.
+   GCC makes a memset of the loop where it does for the call. */
 /*@ requires bs == \null || bs->words == \null || bitset_mut(bs);
     requires bs == \null || \valid_read(bs);   // VERIFY-039 G10: the guard
                                                // reads bs->words
@@ -916,7 +925,17 @@ static inline void bitset_assign(borrowed(Bitset*) bs, usize i, bool value) {
 */
 static inline void bitset_clear_all(borrowed(Bitset*) bs) {
     if (!bs || !bs->words) { return; }
-    mem_zero(bs->words, bs->word_count * sizeof(u64));
+    /*@ loop invariant 0 <= w <= bs->word_count;
+        loop invariant \forall integer k; 0 <= k < w ==> bs->words[k] == 0;
+        // VERIFY-039: bounded by the count on entry, as in bitset_not.
+        loop assigns w, bs->words[0 .. \at(bs->word_count, Pre) - 1];
+        loop variant bs->word_count - w;
+    */
+    for (usize w = 0; w < bs->word_count; w++) {
+        bs->words[w] = 0;
+    }
+    /*@ assert kept: bitset_mut(bs); */
+    /*@ assert last: bs->words[bs->word_count - 1] == 0; */
 }
 
 /**
@@ -928,7 +947,7 @@ static inline void bitset_clear_all(borrowed(Bitset*) bs) {
  *
  * Performance: O(n/64)
  */
-/* set_all BREAKS the padding invariant (mem_set writes 0xFF over the whole
+/* set_all BREAKS the padding invariant (the loop writes ones over the whole
    word array, including bits above capacity) and then RESTORES it via
    clear_padding. That is exactly why bitset_pad is a separate predicate
    rather than folded into bitset_mut: a function that must restore an
@@ -945,6 +964,7 @@ static inline void bitset_clear_all(borrowed(Bitset*) bs) {
     behavior live:
       assumes bs != \null && bs->words != \null;
       assigns bs->words[0 .. bs->word_count - 1];
+      ensures all: \forall integer i; 0 <= i < bs->capacity ==> bitset_bit_set(bs, i);
       ensures bitset_pad(bs);
       ensures bitset_mut(bs);
 
@@ -953,7 +973,17 @@ static inline void bitset_clear_all(borrowed(Bitset*) bs) {
 */
 static inline void bitset_set_all(borrowed(Bitset*) bs) {
     if (!bs || !bs->words) { return; }
-    mem_set(bs->words, 0xFF, bs->word_count * sizeof(u64));
+    /*@ loop invariant 0 <= w <= bs->word_count;
+        loop invariant \forall integer k; 0 <= k < w ==> bs->words[k] == 0xFFFFFFFFFFFFFFFF;
+        // VERIFY-039: bounded by the count on entry, as in bitset_not.
+        loop assigns w, bs->words[0 .. \at(bs->word_count, Pre) - 1];
+        loop variant bs->word_count - w;
+    */
+    for (usize w = 0; w < bs->word_count; w++) {
+        bs->words[w] = ~(u64)0;
+    }
+    /*@ assert kept: bitset_mut(bs); */
+    /*@ assert ones: \forall integer i; 0 <= i < bs->capacity ==> bitset_bit_set(bs, i); */
     bitset_clear_padding(bs);
 }
 

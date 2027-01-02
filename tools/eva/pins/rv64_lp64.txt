@@ -141,22 +141,22 @@ vec @ rv64_lp64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 u
 
 deque @ rv64_lp64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 72/0/0; functions 25/64
 
-bitset @ rv64_lp64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 136/0/0; functions 44/203
-  alarm: Unknown: data/bitset.h:1214 bitset_or: user assertion: ∀ ℤ j; 0 ≤ j < bs->capacity ⇒ (bitset_bit_set(bs, j) ⇔ \at(bitset_bit_set(bs, j),Pre) ∨ (bitset_word_l(j) < \at(other->word_count,Pre) ∧ \at(bitset_bit_set(other, j),Pre)))
-  alarm: Unknown: data/bitset.h:1273 bitset_xor: user assertion: ∀ ℤ j; 0 ≤ j < bs->capacity ⇒ (bitset_bit_set(bs, j) ⇔ \at(bitset_bit_set(bs, j),Pre) ⇔ ¬(bitset_word_l(j) < \at(other->word_count,Pre) ∧ \at(bitset_bit_set(other, j),Pre)))
-  alarm: Unknown: data/bitset.h:1314 bitset_count: user assertion: bitset_ones(bs, 64 * (w + 1)) ≡ bitset_ones(bs, 64 * w) + bits_count(*(bs->words + w))
-  alarm: Unknown: data/bitset.h:1318 bitset_count: user assertion: bitset_pad_meaning(bs) ⇒ bitset_ones(bs, 64 * bs->word_count) ≡ bitset_ones(bs, bs->capacity)
-  alarm: Unknown: data/bitset.h:1319 bitset_count: user assertion: bitset_ones(bs, bs->capacity) ≤ bs->capacity
-  alarm: Unknown: data/bitset.h:1371 bitset_is_full: user assertion: bitset_ones(bs, bs->capacity) ≡ bs->capacity ⇔ (∀ ℤ i; 0 ≤ i < bs->capacity ⇒ bitset_bit_set(bs, i))
-  alarm: Unknown: data/bitset.h:1473 bitset_find_first: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ bitset_word_l(i) ≡ w ∧ bitset_bitpos_l(i) ≡ i - 64 * w
-  alarm: Unknown: data/bitset.h:1475 bitset_find_first: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ (bitset_bit_set(bs, i) ⇔ bits_is_set(*(bs->words + w), i - 64 * w))
-  alarm: Unknown: data/bitset.h:1531 bitset_find_next: user assertion: ∀ ℤ k; 0 ≤ k < 64 - bit ⇒ (bits_is_set(word, k) ⇔ bits_is_set(*(bs->words + w), bit + k))
-  alarm: Unknown: data/bitset.h:1533 bitset_find_next: user assertion: ∀ ℤ i; start ≤ i < 64 * w + 64 ⇒ bitset_word_l(i) ≡ w ∧ bitset_bitpos_l(i) ≡ i - 64 * w
-  alarm: Unknown: data/bitset.h:1535 bitset_find_next: user assertion: ∀ ℤ i; start ≤ i < 64 * w + 64 ⇒ (bitset_bit_set(bs, i) ⇔ bits_is_set(word, i - start))
-  alarm: Unknown: data/bitset.h:1549 bitset_find_next: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ bitset_word_l(i) ≡ w ∧ bitset_bitpos_l(i) ≡ i - 64 * w
-  alarm: Unknown: data/bitset.h:1551 bitset_find_next: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ (bitset_bit_set(bs, i) ⇔ bits_is_set(*(bs->words + w), i - 64 * w))
-  alarm: Unknown: data/bitset.h:1598 bitset_find_last: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ bitset_word_l(i) ≡ w ∧ bitset_bitpos_l(i) ≡ i - 64 * w
-  alarm: Unknown: data/bitset.h:1600 bitset_find_last: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ (bitset_bit_set(bs, i) ⇔ bits_is_set(*(bs->words + w), i - 64 * w))
+bitset @ rv64_lp64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 131/0/0; functions 42/203
+  alarm: Unknown: data/bitset.h:1244 bitset_or: user assertion: ∀ ℤ j; 0 ≤ j < bs->capacity ⇒ (bitset_bit_set(bs, j) ⇔ \at(bitset_bit_set(bs, j),Pre) ∨ (bitset_word_l(j) < \at(other->word_count,Pre) ∧ \at(bitset_bit_set(other, j),Pre)))
+  alarm: Unknown: data/bitset.h:1303 bitset_xor: user assertion: ∀ ℤ j; 0 ≤ j < bs->capacity ⇒ (bitset_bit_set(bs, j) ⇔ \at(bitset_bit_set(bs, j),Pre) ⇔ ¬(bitset_word_l(j) < \at(other->word_count,Pre) ∧ \at(bitset_bit_set(other, j),Pre)))
+  alarm: Unknown: data/bitset.h:1344 bitset_count: user assertion: bitset_ones(bs, 64 * (w + 1)) ≡ bitset_ones(bs, 64 * w) + bits_count(*(bs->words + w))
+  alarm: Unknown: data/bitset.h:1348 bitset_count: user assertion: bitset_pad_meaning(bs) ⇒ bitset_ones(bs, 64 * bs->word_count) ≡ bitset_ones(bs, bs->capacity)
+  alarm: Unknown: data/bitset.h:1349 bitset_count: user assertion: bitset_ones(bs, bs->capacity) ≤ bs->capacity
+  alarm: Unknown: data/bitset.h:1401 bitset_is_full: user assertion: bitset_ones(bs, bs->capacity) ≡ bs->capacity ⇔ (∀ ℤ i; 0 ≤ i < bs->capacity ⇒ bitset_bit_set(bs, i))
+  alarm: Unknown: data/bitset.h:1503 bitset_find_first: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ bitset_word_l(i) ≡ w ∧ bitset_bitpos_l(i) ≡ i - 64 * w
+  alarm: Unknown: data/bitset.h:1505 bitset_find_first: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ (bitset_bit_set(bs, i) ⇔ bits_is_set(*(bs->words + w), i - 64 * w))
+  alarm: Unknown: data/bitset.h:1561 bitset_find_next: user assertion: ∀ ℤ k; 0 ≤ k < 64 - bit ⇒ (bits_is_set(word, k) ⇔ bits_is_set(*(bs->words + w), bit + k))
+  alarm: Unknown: data/bitset.h:1563 bitset_find_next: user assertion: ∀ ℤ i; start ≤ i < 64 * w + 64 ⇒ bitset_word_l(i) ≡ w ∧ bitset_bitpos_l(i) ≡ i - 64 * w
+  alarm: Unknown: data/bitset.h:1565 bitset_find_next: user assertion: ∀ ℤ i; start ≤ i < 64 * w + 64 ⇒ (bitset_bit_set(bs, i) ⇔ bits_is_set(word, i - start))
+  alarm: Unknown: data/bitset.h:1579 bitset_find_next: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ bitset_word_l(i) ≡ w ∧ bitset_bitpos_l(i) ≡ i - 64 * w
+  alarm: Unknown: data/bitset.h:1581 bitset_find_next: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ (bitset_bit_set(bs, i) ⇔ bits_is_set(*(bs->words + w), i - 64 * w))
+  alarm: Unknown: data/bitset.h:1628 bitset_find_last: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ bitset_word_l(i) ≡ w ∧ bitset_bitpos_l(i) ≡ i - 64 * w
+  alarm: Unknown: data/bitset.h:1630 bitset_find_last: user assertion: ∀ ℤ i; 64 * w ≤ i < 64 * w + 64 ⇒ (bitset_bit_set(bs, i) ⇔ bits_is_set(*(bs->words + w), i - 64 * w))
 
 priority_queue @ rv64_lp64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 239/0/0; functions 40/184
 

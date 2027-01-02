@@ -93,9 +93,9 @@ UNITS = {
 }
 # Goals of a unit's or a family's own that no prover of its job proves and Coq does
 # (`12 · Coq`): tools/coq/replay.sh has eleven of bits.h, exact.py eight more and
-# six of the bitset, masks.py the others; and those that only another machine
+# nine of the bitset, masks.py the others; and those that only another machine
 # model leaves, the Cortex-M4 or the MSP430.
-BY_COQ = {'frama-c-bits': 19, 'frama-c-ptr': 8, 'frama-c-memory': 2, 'frama-c-bitset': 11, 'frama-c-hashmap': 1,
+BY_COQ = {'frama-c-bits': 19, 'frama-c-ptr': 8, 'frama-c-memory': 2, 'frama-c-bitset': 14, 'frama-c-hashmap': 1,
           'cc-random': 2, 'cc-crc': 1}
 BY_COQ_ELSEWHERE = {'frama-c-hashmap': 1, 'cc-filter': 1, 'cc-unique': 1, 'cc-reverse': 2}
 # The files that count the conditions of a module whose own header does not: a

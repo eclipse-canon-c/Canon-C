@@ -6,7 +6,7 @@ VERIFY-455: which bit a search finds, and how many bits are set, proved in Coq.
 core/primitives/bits.h says which bit its four searches find, and that none lies
 before it, or behind; and how many bits of a value are set. data/bitset.h says the
 same of a set. WP's three provers find what follows from that, and leave what it
-rests on, eight goals in bits.h and six in data/bitset.h:
+rests on, eight goals in bits.h and nine in data/bitset.h:
 
 - what each of the six loops of the two searches keeps (bits_ctz, bits_clz);
 - that bits_popcount, which adds the bits of 64 in pairs, and the pairs in pairs,
@@ -15,7 +15,9 @@ rests on, eight goals in bits.h and six in data/bitset.h:
   bitset_find_last);
 - four inductions: over the bits of a word, over what lies above the capacity, over
   the capacity, and over a set in which every bit is set (bitset_count,
-  bitset_is_full).
+  bitset_is_full);
+- that a word of 0, moved down, is 0, and that each bit of a word of ones is set
+  (bitset_init, bitset_clear_all, bitset_set_all, VERIFY-457).
 
 This gives Coq a script for each, in the way of masks.py: WP writes the theory and
 the goal into it, and keeps the proof that is there. A proof is made of pieces, the
@@ -53,11 +55,14 @@ BITSET = {'bitset_find_last_assert_padding': ('padding',),
           'bitset_count_assert_word': ('set_ones', 'ones_of_word'),
           'bitset_count_assert_above': ('set_ones', 'ones_above'),
           'bitset_count_assert_most': ('set_ones', 'ones_most'),
-          'bitset_is_full_assert_all': ('set_ones', 'ones_all')}
+          'bitset_is_full_assert_all': ('set_ones', 'ones_all'),
+          'bitset_init_ensures_6': ('words_zero',),
+          'bitset_clear_all_live_ensures_2_part3': ('words_zero',),
+          'bitset_set_all_assert_ones': ('words_ones',)}
 # A file, WP's model of memory, the functions that have the goals, the machine models.
 RUNS = (('core/primitives/bits.h', 'Typed', 'bits_ctz,bits_clz,bits_popcount', masks.MODELS, BITS),
-        ('vmacros/vdrivers/bitset_verify.h', 'Typed+Cast', 'bitset_find_last,bitset_count,bitset_is_full',
-         masks.MODELS[:2], BITSET))
+        ('vmacros/vdrivers/bitset_verify.h', 'Typed+Cast',
+         'bitset_find_last,bitset_count,bitset_is_full,bitset_init,bitset_clear_all,bitset_set_all', masks.MODELS[:2], BITSET))
 SECONDS = 20    # that each of the three provers has for a goal: a goal for Coq waits for them
 
 

@@ -2,7 +2,7 @@
 
 WP's three provers (Alt-Ergo, Z3 and cvc5) do not find what a mask or a shift leaves
 of a number, nor how many bits of it are set, nor what needs an induction. Coq does,
-as WP states it: 49 goals, in four jobs of `12 · Coq: bits.h and the alignments`
+as WP states it: 52 goals, in four jobs of `12 · Coq: bits.h and the alignments`
 (`.github/workflows/coq.yml`). A job fails unless Coq takes each of its proofs.
 
 | Job | Tool | Goals | Machine models |
@@ -10,7 +10,7 @@ as WP states it: 49 goals, in four jobs of `12 · Coq: bits.h and the alignments
 | `coq-bits` (VERIFY-061) | `replay.sh` | 11 of `bits.h`: masks, shifts, swaps of bytes, the next power of two | x86_64 and nine more |
 | `coq-masks` (VERIFY-440) | `masks.py` | 10 of `ptr.h` and `memory.h`: alignments | the same ten |
 | `coq-more` (VERIFY-444) | `masks.py OUTDIR more` | 14 of the bitset, the hash map, `random.h`, `crc.h` and three functions of `algo/` | x86_64, the Cortex-M4 or the MSP430, where a job leaves them |
-| `coq-exact` (VERIFY-455) | `exact.py` | 14: 8 of `bits.h`, 6 of the bitset: which bit a search finds, and how many are set | the ten for `bits.h`; x86_64 and the Cortex-M4 for the bitset |
+| `coq-exact` (VERIFY-455) | `exact.py` | 17: 8 of `bits.h`, 9 of the bitset: which bit a search finds, and how many are set | the ten for `bits.h`; x86_64 and the Cortex-M4 for the bitset |
 
 The pins of the proof jobs stay as they are: they say what the automatic provers prove.
 
@@ -100,9 +100,10 @@ the pieces in `proofs/`:
 | `bits_under_masks.v`, `passed_low.v`, `passed_high.v` | what a loop of a search keeps: that the bits it has passed are clear, and that it still holds the rest, by 16 bits, by 4 and by one |
 | `digits.v`, `digits_added.v`, `popcount_steps.v`, `popcount_sum.v`, `popcount_bound.v` | that `bits_popcount`, which adds the bits of 64 in pairs, and the pairs in pairs, has their number: a number as the list of its digits, in base 4, 16 and 256 |
 | `padding.v` | that no bit of a bitset is set from its capacity on, where `bitset_pad` says it of the last word |
+| `words_zero.v`, `words_ones.v` | that no bit is set from the capacity on in a set whose last word is 0, and that each bit is set where every word is all ones: `bitset_init`, `bitset_clear_all` and `bitset_set_all` (VERIFY-457) |
 | `set_ones.v`, `ones_of_word.v`, `ones_above.v`, `ones_most.v`, `ones_all.v` | one bit more of a set, and four inductions with it: a word's bits; what lies above the capacity; no more than the capacity; all of them |
 
-The job `coq-exact` fails unless WP proves every goal of the six functions that have
+The job `coq-exact` fails unless WP proves every goal of the nine functions that have
 these, and Coq takes each script. VERIFY-446 and VERIFY-452 measured two forms of the
 searches before, with six steps each. WP takes no contract of a single statement, and asks
 each clause on each of the 64 paths through six `if`s; what a loop keeps it asks once.

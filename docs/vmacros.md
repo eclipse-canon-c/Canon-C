@@ -797,7 +797,7 @@ routing alone.
 | `algo_lemmas_verify.h` | `7`, family `lemmas` | 79 of 81 |
 | `any_all_verify.h` | `7`, family `any_all` | 96 of 100 |
 | `array_verify.h` | `frama-c-array` | 2018 of 2038 |
-| `bitset_verify.h` | `frama-c-bitset` | 3902 of 3984 |
+| `bitset_verify.h` | `frama-c-bitset` | 3942 of 4015 |
 | `borrow_cc_experiment.h` | `7`, family `borrow` | 1958 of 1970 |
 | `callers_verify.h` | `7`, family `callers` | 400 of 400 |
 | `compare_order_verify.h` | `frama-c-compare-order` | 3156 of 3156 |

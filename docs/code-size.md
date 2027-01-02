@@ -261,9 +261,9 @@ bytes, at `-Os` as shipped unless the column says otherwise.
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 48,472 | 33,052 | 67,856 | 49,172 |
-| cortex-m4 | 47,798 | 33,038 | 64,706 | 47,534 |
-| rv32imac | 56,516 | 37,710 | 78,360 | 54,718 |
+| cortex-m0plus | 48,474 | 33,056 | 67,828 | 49,150 |
+| cortex-m4 | 47,804 | 33,042 | 64,694 | 47,526 |
+| rv32imac | 56,518 | 37,712 | 78,358 | 54,714 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
 Cortex-M4, 14,530 of 46,918 bytes, and about a quarter at `-O2`, 16,928 of
@@ -312,7 +312,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `core/scope.h` | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | `core/slice.h` | 27 | 792 | 906 | 758 | 772 | 1,114 | 1,764 |
 | `data/array.h` | 20 | 592 | 570 | 720 | 312 | 652 | 7,161 |
-| `data/bitset.h` | 32 | 1,572 | 1,740 | 1,986 | 1,376 | 2,602 | 13,164 |
+| `data/bitset.h` | 32 | 1,574 | 1,746 | 1,988 | 1,380 | 2,590 | 13,199 |
 | `data/convenience/dynstring.h` | 23 | 900 | 878 | 1,238 | 878 | 1,668 | 10,040 |
 | `data/convenience/dynvec.h` | 24 | 732 | 696 | 936 | 696 | 1,106 | 9,806 |
 | `data/convenience/smallvec.h` | 24 | 912 | 850 | 1,076 | 766 | 1,076 | 15,907 |

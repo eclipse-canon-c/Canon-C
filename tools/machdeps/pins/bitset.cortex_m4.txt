@@ -19,7 +19,8 @@
 # VERIFY-444: +11 goals, each proved, and two more, as VERIFY-442 measured it.
 # VERIFY-455 predicts 76 left where 69 were, of 513 goals fewer (4347 / 4416 before).
 # VERIFY-455 predicts 82 left where 76 were, of 81 goals more (3827 / 3903 before).
-proved 3902 / 3984
+# VERIFY-457 predicts 73 left where 82 were, of 31 goals more (3902 / 3984 before).
+proved 3942 / 4015
 typed_cast_align_down_ensures_exact
 typed_cast_align_down_ensures_multiple
 typed_cast_align_padding_ensures_exact
@@ -49,10 +50,7 @@ typed_cast_bits_rotr_assert_rte_shift_2
 typed_cast_bitset_as_borrowed_bytes_call_borrowed_bytes_from_lifetime_requires_readable_region
 typed_cast_bitset_as_bytes_call_bytes_from_requires_2
 typed_cast_bitset_as_cbytes_call_cbytes_from_requires_2
-typed_cast_bitset_clear_all_call_mem_zero_requires
-typed_cast_bitset_clear_all_live_assigns_normal
 typed_cast_bitset_clear_all_live_ensures_2_part3
-typed_cast_bitset_clear_all_live_ensures_part3
 typed_cast_bitset_clear_live_ensures_3_part3
 typed_cast_bitset_clear_padding_ensures_below_part1
 typed_cast_bitset_clear_padding_ensures_part1
@@ -61,15 +59,9 @@ typed_cast_bitset_count_assert_most
 typed_cast_bitset_count_assert_padding
 typed_cast_bitset_count_assert_word
 typed_cast_bitset_find_last_assert_padding
-typed_cast_bitset_init_assigns_exit_part5
-typed_cast_bitset_init_assigns_normal_part5
-typed_cast_bitset_init_call_mem_zero_requires
-typed_cast_bitset_init_ensures_4
 typed_cast_bitset_init_ensures_6
 typed_cast_bitset_is_full_assert_all
-typed_cast_bitset_set_all_call_mem_set_requires
-typed_cast_bitset_set_all_live_assigns_exit_part1
-typed_cast_bitset_set_all_live_assigns_normal_part1
+typed_cast_bitset_set_all_assert_ones
 typed_cast_bitset_set_live_ensures_3_part3
 typed_cast_bitset_toggle_live_ensures_3_part3
 typed_cast_borrowed_bytes_eq_call_memcmp_requires_danglingness_s1

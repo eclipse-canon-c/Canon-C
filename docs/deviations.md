@@ -3772,7 +3772,7 @@ error.h only — error.h is VERIFY-013 clean and contributes nothing —
 exactly as the round-1 prediction anticipated. Seventh composability
 data point.
 
-### diag-own residuals (65 — filed by name here from other units; diag.h's own, none since VERIFY-087)
+### diag-own residuals (53 — filed by name here from other units; diag.h's own, none since VERIFY-087)
 
 **Category 1 — libc byte-view through Typed+Cast (0 of diag.h's own)**
 
@@ -16939,21 +16939,15 @@ bins, and the mechanisms cut across them:
 
 | # | Goal | Units | Reading |
 |---|---|---|---|
-| 1 | `typed_cast_bitset_init_call_mem_zero_requires` | `frama-c-bitset` | validity of the words' bytes: `words[0 .. bitset_words_for(capacity) - 1]`, valid by the precondition, and the size is that many words, the stored count being `bitset_words_for(capacity)` (the block on the wrap, below) |
-| 2 | `typed_cast_bitset_init_assigns_exit_part5` | `frama-c-bitset` | the fill's bytes in the `assigns` clause's `words[0 .. bitset_words_for(capacity) - 1]`, the count as in row 1 |
-| 3 | `typed_cast_bitset_init_assigns_normal_part5` | `frama-c-bitset` | the same, on the normal path |
-| 4 | `typed_cast_bitset_init_ensures_4` | `frama-c-bitset` | the fill: `mem_zero`'s `zeroed` makes every byte of `words[0 .. word_count - 1]` zero, and a `u64` whose bytes are all zero is 0 |
-| 5 | `typed_cast_bitset_init_ensures_6` | `frama-c-bitset` | `bitset_pad`: `words[word_count - 1]` is among the zeroed words, and `0 >> (capacity % 64)` is 0 |
-| 6 | `typed_cast_bitset_clear_all_call_mem_zero_requires` | `frama-c-bitset` | validity of the words' bytes: `words[0 .. word_count - 1]`, valid by `bitset_mut` |
-| 7 | `typed_cast_bitset_clear_all_live_assigns_normal` | `frama-c-bitset` | the fill's bytes in the `live` clause's `words[0 .. word_count - 1]` |
-| 8 | `typed_cast_bitset_clear_all_live_ensures_part3` | `frama-c-bitset` | the fill, as at `bitset_init`: every word is 0 |
-| 9 | `typed_cast_bitset_clear_all_live_ensures_2_part3` | `frama-c-bitset` | `bitset_pad`: the last word is 0 |
-| 10 | `typed_cast_bitset_set_all_call_mem_set_requires` | `frama-c-bitset` | validity of the words' bytes: `words[0 .. word_count - 1]`, valid by `bitset_mut` |
-| 11 | `typed_cast_bitset_set_all_live_assigns_exit_part1` | `frama-c-bitset` | the fill's bytes in the `live` clause's `words[0 .. word_count - 1]` |
-| 12 | `typed_cast_bitset_set_all_live_assigns_normal_part1` | `frama-c-bitset` | the same, on the normal path |
 | 13 | `typed_cast_bitset_as_bytes_call_bytes_from_requires_2` | `frama-c-bitset` | validity of the words' bytes for `bytes_from`: `words[0 .. word_count - 1]`, valid by `bitset_mut` |
 | 14 | `typed_cast_bitset_as_cbytes_call_cbytes_from_requires_2` | `frama-c-bitset` | readability of the words' bytes for `cbytes_from`: the words, readable by `bitset_view` |
 | 15 | `typed_cast_bitset_as_borrowed_bytes_call_borrowed_bytes_from_lifetime_requires_readable_region` | `frama-c-bitset` | the same for `borrowed_bytes_from_lifetime`'s `readable_region` |
+
+Rows 1 to 12 were the goals of `bitset_init`, `bitset_clear_all` and
+`bitset_set_all`, which wrote the words through `mem_zero` and `mem_set`, as
+bytes. They write words since VERIFY-457 (2027-01-02): ten of the goals are
+gone or proved, and VERIFY-457's block has the two that Coq proves. What
+follows argued them too, and is kept.
 
 The fills and the views are bitset's instances of the class the block
 argues: the bytes of a valid typed range are valid and lie in its footprint,

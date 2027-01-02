@@ -26,7 +26,7 @@ core/primitives/ptr.h                            42        42  -
 core/primitives/saturating.h                    190       190  -
 core/region.h                                    24        24  -
 core/slice.h                                     72        72  -
-data/bitset.h                                   144       144  -
+data/bitset.h                                   150       150  -
 data/convenience/dynstring.h                    124       124  -
 data/hashmap/hashmap_fmt.h                       18        18  -
 data/hashmap/hashmap_impl.h                      75        76  MCDC-021

@@ -1,6 +1,6 @@
 name: "12 · Coq: bits.h and the alignments"
 # What the three automatic provers leave of masks, shifts and counts, and of what needs
-# an induction, proved in Coq, as WP states it: 49 goals (tools/coq/README.md). Four
+# an induction, proved in Coq, as WP states it: 52 goals (tools/coq/README.md). Four
 # jobs, each enforced, each with Coq 8.18.0, the newest that Why3 1.7.2's Coq library
 # supports (why3-coq: coq >= 8.11 and < 8.19), installed into the Frama-C switch in the
 # job only; the cached switch is unchanged:
@@ -11,8 +11,8 @@ name: "12 · Coq: bits.h and the alignments"
 #   coq-more   VERIFY-444  fourteen of the bitset, the hash map, util/'s random.h and crc.h
 #                          and algo/, at x86_64, the Cortex-M4 or the MSP430, where a job
 #                          leaves each (masks.py OUTDIR more)
-#   coq-exact  VERIFY-455  fourteen: which bit a search finds and how many are set, eight
-#                          of bits.h at the ten models and six of the bitset at x86_64
+#   coq-exact  VERIFY-455  seventeen: which bit a search finds and how many are set, eight
+#                          of bits.h at the ten models and nine of the bitset at x86_64
 #                          and the Cortex-M4 (exact.py)
 # Each fails unless Coq takes every script, resting on its own declarations alone, and WP
 # proves every goal of the functions that it asks, or, in coq-more, each of the fourteen.

@@ -310,7 +310,7 @@ data/bitset.h                bitset_as_cbytes                               3   
 data/bitset.h                bitset_assign                                  4         10
 data/bitset.h                bitset_capacity                                2          4
 data/bitset.h                bitset_clear                                   4         14
-data/bitset.h                bitset_clear_all                               3          8
+data/bitset.h                bitset_clear_all                               4          15
 data/bitset.h                bitset_clear_padding                           3          7
 data/bitset.h                bitset_close                                   2          5
 data/bitset.h                bitset_count                                   4         20
@@ -320,7 +320,7 @@ data/bitset.h                bitset_find_last                               6   
 data/bitset.h                bitset_find_last_option                        2          9
 data/bitset.h                bitset_find_next                              10         43
 data/bitset.h                bitset_find_next_option                        2          9
-data/bitset.h                bitset_init                                    5         18
+data/bitset.h                bitset_init                                    6         25
 data/bitset.h                bitset_is_disjoint                             6         24
 data/bitset.h                bitset_is_empty                                5         20
 data/bitset.h                bitset_is_full                                 3         12
@@ -330,7 +330,7 @@ data/bitset.h                bitset_mask_of                                 1   
 data/bitset.h                bitset_not                                     4         16
 data/bitset.h                bitset_or                                      5         20
 data/bitset.h                bitset_set                                     4         14
-data/bitset.h                bitset_set_all                                 3          9
+data/bitset.h                bitset_set_all                                 4          16
 data/bitset.h                bitset_test                                    4         16
 data/bitset.h                bitset_toggle                                  4         14
 data/bitset.h                bitset_word_of                                 1          2

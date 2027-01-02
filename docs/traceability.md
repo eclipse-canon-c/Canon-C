@@ -68,7 +68,7 @@ A row for each header that a program includes. A generic module's files
 | header | functions | tests | MC/DC | WP: goals proved | CBMC | CPAchecker | Eva |
 |:--|--:|:--|:--|:--|--:|--:|:--|
 | `array.h` | 20 | `array_test` and 1 more | 43 of 46; `callsite_cover` | 2018 of 2038 | 5 | 4, sums 5 | `array` |
-| `bitset.h` | 32 | `bitset_test` and 2 more | 144 of 144; `callsite_cover` | 3902 of 3984 | 18 | sums 18 | `bitset` |
+| `bitset.h` | 32 | `bitset_test` and 2 more | 150 of 150; `callsite_cover` | 3942 of 4015 | 18 | sums 18 | `bitset` |
 | `convenience/dynstring.h` | 23 | `dynstring_test` | 124 of 124 | — | 23 | — | — |
 | `convenience/dynvec.h` | 24 | `dynvec_test` | 120 of 120 | — | 24 | — | — |
 | `convenience/smallvec.h` | 24 | `smallvec_test` | 100 of 100 | — | 24 | — | — |
@@ -145,10 +145,10 @@ itself, true and false.
 
 | of the library's | covered | of | in per cent |
 |:--|--:|--:|--:|
-| lines | 4,035 | 4,042 | 99.8 |
+| lines | 4,038 | 4,045 | 99.8 |
 | functions | 1,064 | 1,065 | 99.9 |
-| branches | 2,335 | 2,359 | 99.0 |
-| conditions (MC/DC) | 2,851 | 2,880 | 99.0 |
+| branches | 2,341 | 2,365 | 99.0 |
+| conditions (MC/DC) | 2,857 | 2,886 | 99.0 |
 
 <!-- trace.py: end -->
 
@@ -211,7 +211,7 @@ contract. What is left is what no such call can. Each has its argument:
 `core/primitives/checked.h` (92), `core/primitives/compare.h` (8),
 `core/primitives/contract.h` (4), `core/primitives/ptr.h` (42),
 `core/primitives/saturating.h` (190), `core/region.h` (24), `core/slice.h`
-(72), `data/bitset.h` (144), `data/convenience/dynstring.h` (124),
+(72), `data/bitset.h` (150), `data/convenience/dynstring.h` (124),
 `data/hashmap/hashmap_fmt.h` (18), `data/hashmap/hashmap_range.h` (16),
 `data/range.h` (62), `semantics/error.h` (4), `util/crc.h` (30),
 `util/log/log.h` (20), `util/parse.h` (76), `util/random.h` (28),
@@ -242,8 +242,8 @@ models.
 A unit is a header with all that it includes, so that its goals count those of
 the headers below it again. "Of these its own" are the goals not proved that are
 about its own functions; the rest belong to a header below. `compare.h`'s order is a
-driver's, and 44 goals that no prover finds are proved in Coq (`12`), and stay counted
-here as not proved: 19 of `bits.h`, 8 of `ptr.h`, 2 of `memory.h`, 11 of `bitset.h`, one
+driver's, and 47 goals that no prover finds are proved in Coq (`12`), and stay counted
+here as not proved: 19 of `bits.h`, 8 of `ptr.h`, 2 of `memory.h`, 14 of `bitset.h`, one
 of the hash map's, and in the families two of `random.h`'s and one of `crc.h`'s. So are
 five that only the Cortex-M4 or the MSP430 leaves.
 
@@ -270,7 +270,7 @@ five that only the Cortex-M4 or the MSP430 leaves.
 | diag.h | 13 | 3090 | 3090 (100.00%) | 0 | — | — |
 | vec | 37 | 5177 | 5088 (98.28%) | 89 | 48 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-440 |
 | deque | 24 | 1850 | 1838 (99.35%) | 12 | 0 | VERIFY-014, VERIFY-015 |
-| bitset | 32 | 3984 | 3902 (97.94%) | 82 | 26 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440, VERIFY-444, VERIFY-455, VERIFY-457 |
+| bitset | 32 | 4015 | 3942 (98.18%) | 73 | 17 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440, VERIFY-444, VERIFY-455, VERIFY-457 |
 | priority_queue.h | 24 | 4259 | 4225 (99.20%) | 34 | 1 | VERIFY-008, VERIFY-015, VERIFY-039, VERIFY-440 |
 | range.h | 15 | 1677 | 1671 (99.64%) | 6 | 6 | VERIFY-014 |
 | stringbuf.h | 29 | 4305 | 4272 (99.23%) | 33 | 0 | VERIFY-008, VERIFY-017, VERIFY-440 |
@@ -279,7 +279,7 @@ five that only the Cortex-M4 or the MSP430 leaves.
 | stack.h | 14 | 5411 | 5346 (98.80%) | 65 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
 | array.h | 20 | 2038 | 2018 (99.02%) | 20 | 6 | VERIFY-008, VERIFY-014, VERIFY-017 |
 | hashmap | 24 | 3022 | 2975 (98.44%) | 47 | 13 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-039, VERIFY-444, VERIFY-455 |
-| **all** | 534 | 65032 | 64384 (99.00%) | 648 |  |  |
+| **all** | 534 | 65063 | 64424 (99.02%) | 639 |  |  |
 
 <!-- trace.py: end -->
 
@@ -344,7 +344,7 @@ stand on.
 
 <!-- trace.py: arguments -->
 
-275 goals, by name, are left in all, and each has one of these 28 arguments:
+266 goals, by name, are left in all, and each has one of these 28 arguments:
 
 | why it is true, and why no prover finds it | record | goals | in the units and families |
 |:--|:--|--:|:--|
@@ -354,7 +354,7 @@ stand on.
 | a `Region` set to zero has no arena and no hook: WP loses what a compound literal stores | VERIFY-011 | 1 | region |
 | what a caller passes to an Option's combinator is a function: `\valid_function` again | VERIFY-014 | 30 | array, bitset, deque, hashmap, option, range, vec, vec-range, vec_struct |
 | what a caller passes to a Result's combinator is a function: `\valid_function` again | VERIFY-015 | 18 | deque, hashmap, priority-queue, result, vec, vec-fmt, vec-range, vec_struct |
-| the bytes of an object that is there can be read and written as `char`: WP's memory model keeps objects and bytes apart | VERIFY-017 | 65 | arena, array, bitset, pool, region, stringbuf, vec, vec-fmt, vec-range, vec_struct |
+| the bytes of an object that is there can be read and written as `char`: WP's memory model keeps objects and bytes apart | VERIFY-017 | 53 | arena, array, bitset, pool, region, stringbuf, vec, vec-fmt, vec-range, vec_struct |
 | a vec's `fill`, a loop whose annotations this unit's preprocessing strips: with them the family `vec` proves it | VERIFY-039 | 24 | vec |
 | the queue's comparator is a function: `\valid_function` again | VERIFY-039 | 1 | priority-queue |
 | sums, shifts and masks of 32 or 64 bits, stated of unbounded integers. Coq proves those of `bits.h` | VERIFY-039 | 8 | bits, bitset, hashmap |
@@ -375,6 +375,7 @@ stand on.
 | no bit is set past the end of a bitset's last word; and a mask, a shift or a cast leaves a number within its bound. Coq proves it | VERIFY-444 | 9 | bitset, crc, hashmap, random |
 | the bits that a search has passed are clear, and it holds the rest; and a count made in pairs is the number of the bits. Coq proves it | VERIFY-455 | 7 | bits, bitset, hashmap |
 | the bits of a set are those of its words, counted one by one, and none lies past its end. Coq proves it | VERIFY-455 | 6 | bitset |
+| a word of 0 has no bit set, and a word of ones has each: from a number to its bits, one at a time. Coq proves it | VERIFY-457 | 3 | bitset |
 
 <!-- trace.py: end -->
 

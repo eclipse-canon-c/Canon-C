@@ -68,7 +68,7 @@ MetAcsl's results to the scripts and to code scanning.
   unit and each of `7`'s families is proved at x86_64 and at Cortex-M4,
   `core/`'s ten and `saturating.h`'s at ten more models, and thirteen units
   at MSP430X's small model: at no other.
-- **621 goals unproved** in the 28 units, and in `7`'s families those that
+- **639 goals unproved** in the 28 units, and in `7`'s families those that
   `vmacros/vdrivers/cc_pins/` names, each argued in `docs/deviations.md`, the
   goal at a call through a function pointer among them, `\valid_function`,
   which WP 29 does not implement.
@@ -78,7 +78,7 @@ MetAcsl's results to the scripts and to code scanning.
   different objects; reads of uninitialised objects; unsequenced side
   effects; concurrency (its section on what "no run-time error" covers).
 - **What is trusted**: the kernel, RTE, Variadic and WP's goals and memory
-  models; Why3 and the three provers, and Coq's kernel for 49 goals that they
+  models; Why3 and the three provers, and Coq's kernel for 52 goals that they
   leave; the preprocessor; Frama-C's specifications of the C library;
   three declarations the project adds for its stdio calls.
 
@@ -318,6 +318,6 @@ CI installs 0.7, for 29.0.
 An upgrade measures again all that these give: each unit's WP pins, at
 x86_64 and at each model, the prover agreement, the smoke tests' pins,
 Eva's pins at the ten models and its SARIF, E-ACSL's, Aoraï's and
-MetAcsl's pins, the Metrics pins, and Coq's 49 scripts, which Why3
+MetAcsl's pins, the Metrics pins, and Coq's 52 scripts, which Why3
 prints for Coq. The goals WP generates move with RTE, Qed and Why3, and
 each pin with them.
