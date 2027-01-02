@@ -1,8 +1,8 @@
 # tools/renesas/pins.txt -- the tests that do not pass on the variants of
 # tools/renesas/renesas.py under GDB's simulators: Renesas' (VERIFY-101,
 # VERIFY-102), 32-bit PowerPC's (VERIFY-119) and SuperH's (VERIFY-447), and
-# of the variants under QEMU: the PowerPC 405 (VERIFY-450), and ColdFire's
-# two, which are measured and not held yet.
+# of the variants under QEMU: the PowerPC 405 (VERIFY-450) and ColdFire's
+# two (VERIFY-454).
 # Each line: the test, the
 # variants (all, or a list of rh850, rh850-soft, rx, rx-nofpu, rx-be, ppc,
 # ppc-soft, sh2, sh2a, ppc405, cf5208 and cf5475), the build types (all, or a
@@ -130,7 +130,8 @@ stringbuf_test      rx-be,ppc,ppc-soft,sh2,sh2a,ppc405,cf5208,cf5475  all  fails
 # the sum's exponent is 255: FLT_MAX + FLT_MAX is a NaN. So these fail wherever
 # a test needs an f32 that is no number or too large for one: impl_defined_test
 # (263, 267), random_test (576, 581), and parse_test, for newlib's strtof makes
-# a float of what its strtod gives (683, 684, 707, 711). VERIFY-450.
+# a float of what its strtod gives (683, 684, 707, 711). GCC 14 has both
+# repaired. VERIFY-450.
 impl_defined_test   cf5208             all  fails 2
 parse_test          cf5208             all  fails 4
 random_test         cf5208             all  fails 2

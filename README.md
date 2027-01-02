@@ -1028,7 +1028,10 @@ For what Canon-C intentionally omits, established C libraries exist:
 > simulator, with the FPU and without (job `powerpc`, VERIFY-119); the
 > same file names those that do not pass. On SuperH's SH-2 and SH-2A they are
 > built with Ubuntu's own GCC 13.2 and newlib and run under GDB's simulator
-> (job `superh`, VERIFY-447), held to that file too. On SPARC LEON3, big-endian, with
+> (job `superh`, VERIFY-447), held to that file too. On the PowerPC 405, and on
+> ColdFire's V2 and V4e, they are built with GCC 13.3 and newlib 4.4, built for
+> them, and run as Linux programs on QEMU's models of a 440EP, an MCF5208 and a
+> V4e (job `qemu-newlib`, VERIFY-450, VERIFY-454), and held to it. On SPARC LEON3, big-endian, with
 > register windows, they are built with the same GCC and newlib, built
 > for `sparc-elf`, and run on QEMU's `leon3_generic` at the four build
 > types, and on ERC32, SPARC V7, under GDB's simulator of it (job `leon`,

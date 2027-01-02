@@ -315,7 +315,7 @@ packages':
 The SH-4, little-endian, runs under Linux in another job, `older-linux`.
 
 **The PowerPC 405 and ColdFire, under QEMU: `qemu-newlib`** (VERIFY-448,
-VERIFY-450; the 405 held to its pins, ColdFire measured). GDB has no simulator
+VERIFY-450, VERIFY-454; all three held to their pins). GDB has no simulator
 of the 68000 family, and psim models a 604: it has none of the instructions that
 the 4xx cores add, which GCC may use at `-mcpu=405`. QEMU models both, and
 carries the system calls of a Linux program. So the job builds `powerpc-eabi`
@@ -335,7 +335,8 @@ may use on a 405. QEMU's own 405 lacks one of them, `dlmzb`, by which GCC at
 there, with an illegal instruction, in five of the tests.
 
 newlib 4.4.0's `libgloss`, its code for evaluation boards, does not compile for
-`m68k-elf`: its `read` returns an `int` and its header says a `long`. The tests
+`m68k-elf`: its `read` returns an `int` and its header says a `long` (newlib has
+it repaired since May 2024). The tests
 need nothing of it, so the job builds newlib without it, by
 `enable_libgloss=no` in the environment, which newlib's `configure` reads as
 `--disable-libgloss`. In the same way it asks for `printf`'s `%llu` and `%zu`
@@ -345,7 +346,7 @@ leaves out for the 68000 family, and which C99 requires.
 ColdFire's pins were taken here, before its first run in CI: with Ubuntu's GCC
 13.3 for the 68000 family at the same `-mcpu`, the same newlib, and libgcc's
 sources compiled by it. They say where GCC's software float is wrong on a core
-without an FPU.
+without an FPU; GCC 14 has it repaired.
 
 `linux_sys.c` gives newlib its system calls there, with the numbers that Linux
 has on both (`write`, `open`, `unlink` and the others); the heap is 8 MB of the

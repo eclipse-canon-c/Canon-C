@@ -1831,8 +1831,9 @@ Its own that are left:
 
 | goals | in | why they are true, and why no prover finds it | argued in |
 |--:|:--|:--|:--|
-| 15 | `bitset_as_borrowed_bytes`, `bitset_as_bytes`, `bitset_as_cbytes`, `bitset_clear_all` 4, `bitset_init` 5, `bitset_set_all` 3 | the bytes of an object that is there can be read and written as `char`: WP's memory model keeps objects and bytes apart | VERIFY-017 |
+| 13 | `bitset_as_borrowed_bytes`, `bitset_as_bytes`, `bitset_as_cbytes`, `bitset_clear_all` 3, `bitset_init` 4, `bitset_set_all` 3 | the bytes of an object that is there can be read and written as `char`: WP's memory model keeps objects and bytes apart | VERIFY-017 |
 | 5 | `bitset_clear`, `bitset_clear_padding` 2, `bitset_set`, `bitset_toggle` | no bit is set past the end of a bitset's last word; and a mask, a shift or a cast leaves a number within its bound. Coq proves it | VERIFY-444 |
+| 2 | `bitset_clear_all`, `bitset_init` | ? | VERIFY-457 |
 
 <!-- trace.py: end -->
 

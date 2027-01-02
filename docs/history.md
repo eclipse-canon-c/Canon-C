@@ -21,11 +21,15 @@ wrong since: what holds is in [`traceability.md`](traceability.md) and
 
 | record | day | what | predictions held |
 |:--|:--|:--|--:|
-| VERIFY-453 | 2027-01-02 | Nine Programs on Which E-ACSL Did Not End: a Truth Value in a Struct; and Which Contracts It Must Leave Out | — |
-| VERIFY-452 | 2027-01-02 | Which Bit a Search Finds and How Many Are Set, Measured Again: a Loop for Each Step of a Search, and a Count as a Sum | — |
-| VERIFY-451 | 2027-01-02 | The Loop That Fills a Vector Speaks of the Vector as It Came: the Cortex-M4's Sixteen Goals Are Proved | — |
-| VERIFY-450 | 2027-01-02 | The PowerPC 405 Held to Its Pins, on a Model of QEMU That Has All Its Instructions; and ColdFire's C Library Built Without Its Code for Boards, and with C99's Formats | — |
-| VERIFY-449 | 2027-01-02 | The Red Jobs of the Last Push: the Pins That parse_f32 Moves, the Order of Two Clauses Once More, a Harness, and a Proof That Is Found Late | — |
+| VERIFY-457 | 2027-01-02 | Three Functions of the Bitset Write Words as Words: Twelve Goals That Rested on an Argument Are Proved, and set_all Says That It Sets Each Bit | — |
+| VERIFY-456 | 2027-01-02 | Twenty-Four Programs Check Their Annotations as They Run, on Every Push: a Pin Names the Contracts That E-ACSL Leaves Out | — |
+| VERIFY-455 | 2027-01-02 | Which Bit a Search Finds and How Many Bits Are Set, Said by the Headers: Each Search Is Three Loops, and Coq Proves Fourteen Goals More | — |
+| VERIFY-454 | 2027-01-02 | ColdFire Is Held to Its Pins | — |
+| VERIFY-453 | 2027-01-02 | Nine Programs on Which E-ACSL Did Not End: a Truth Value in a Struct; and Which Contracts It Must Leave Out | 2 of 5 |
+| VERIFY-452 | 2027-01-02 | Which Bit a Search Finds and How Many Are Set, Measured Again: a Loop for Each Step of a Search, and a Count as a Sum | 4 of 6 |
+| VERIFY-451 | 2027-01-02 | The Loop That Fills a Vector Speaks of the Vector as It Came: the Cortex-M4's Sixteen Goals Are Proved | 4 of 5 |
+| VERIFY-450 | 2027-01-02 | The PowerPC 405 Held to Its Pins, on a Model of QEMU That Has All Its Instructions; and ColdFire's C Library Built Without Its Code for Boards, and with C99's Formats | 4 of 5 |
+| VERIFY-449 | 2027-01-02 | The Red Jobs of the Last Push: the Pins That parse_f32 Moves, the Order of Two Clauses Once More, a Harness, and a Proof That Is Found Late | 5 of 6 |
 | VERIFY-448 | 2027-01-02 | The PowerPC 405 and ColdFire, With GCC and newlib Built for Them, Under QEMU: Measured First; the H8 and the HCS12 Named | 0 of 5 |
 | VERIFY-447 | 2027-01-02 | SuperH, the ARM7TDMI, the PowerPC 440 and the 68020: the Older Embedded Families That Ubuntu's Own Packages Compile For | 4 of 6 |
 | VERIFY-446 | 2027-01-02 | Which Bit a Search Finds, and How Many Are Set, in bits.h and in the Bitset; and the Loop That Fills a Vector of Structs Once More: Measured First | 4 of 7 |

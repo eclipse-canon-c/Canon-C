@@ -270,7 +270,7 @@ here as not proved: `bits.h`'s twelve, `ptr.h`'s eight, two of `memory.h`'s, fiv
 | diag.h | 13 | 3090 | 3090 (100.00%) | 0 | — | — |
 | vec | 37 | 5177 | 5088 (98.28%) | 89 | 48 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-039, VERIFY-440 |
 | deque | 24 | 1850 | 1838 (99.35%) | 12 | 0 | VERIFY-014, VERIFY-015 |
-| bitset | 32 | 4416 | 4347 (98.44%) | 69 | 20 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440, VERIFY-444 |
+| bitset | 32 | 4416 | 4347 (98.44%) | 69 | 20 | VERIFY-008, VERIFY-014, VERIFY-017, VERIFY-039, VERIFY-440, VERIFY-444, VERIFY-457 |
 | priority_queue.h | 24 | 4259 | 4225 (99.20%) | 34 | 1 | VERIFY-008, VERIFY-015, VERIFY-039, VERIFY-440 |
 | range.h | 15 | 1677 | 1671 (99.64%) | 6 | 6 | VERIFY-014 |
 | stringbuf.h | 29 | 4305 | 4272 (99.23%) | 33 | 0 | VERIFY-008, VERIFY-017, VERIFY-440 |
@@ -344,7 +344,7 @@ stand on.
 
 <!-- trace.py: arguments -->
 
-262 goals, by name, are left in all, and each has one of these 25 arguments:
+262 goals, by name, are left in all, and each has one of these 26 arguments:
 
 | why it is true, and why no prover finds it | record | goals | in the units and families |
 |:--|:--|--:|:--|
