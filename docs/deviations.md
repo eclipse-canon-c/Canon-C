@@ -92027,3 +92027,204 @@ with the PowerPC 405.
 The older embedded families that are left, the HCS12 among them, have no free
 compiler or no model of them runs here; `docs/architectures.md` says so for
 each.
+
+---
+
+## VERIFY-455: Pre-registration — Which Bit a Search Finds and How Many Bits Are Set, Said by the Headers: Each Search Is Three Loops, and Coq Proves Fourteen Goals More
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-455 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-449 to VERIFY-453 and with VERIFY-454, VERIFY-456 and VERIFY-457; none has run in CI. |
+| **Baseline**   | the same as VERIFY-454. |
+| **Scope**      | `core/primitives/bits.h`, two functions' portable form and five contracts; `data/bitset.h`, eight contracts, and the assertions that their proofs need; `tools/coq/`, and a job of `12`; the pins of every job that reads the two headers. |
+| **Category**   | Contracts that say the whole of what a function does, and a proof of them. Open since VERIFY-004, of April 2026. |
+
+### What CI said of the form that was measured
+
+VERIFY-452's probes: of the five functions of `bits.h` the three provers find
+127 goals of 141, at x86_64, at the Cortex-M4 and at the MSP430's small model,
+each prover as many as the three together; of the bitset's eight functions 334
+of 340 at the first two. What is left is what Coq is for, and no test for dead
+code fails. Coq took 34 of the 40 in CI. The six that it refused are three at
+each model, for two names that are not the same with the older Why3 here: what
+the axiom of `bits_one` is called, and which library `List` is, Coq's own or
+one that Why3 brings.
+
+### The searches: three loops, not six steps
+
+VERIFY-452 measured the two searches of `bits.h` with six steps, by 32 bits, by
+16 and so on, each a loop that runs once at the most. Two things spoke against
+that form in a header. It is slower than the six `if`s that the header has, and
+larger. And the mutation test, which changes one thing at a time, found fifteen
+changes in it that no test notices: a loop that never runs leaves its bits to
+the next, which passes them in more passes. So the six loops held more than
+they need.
+
+Three of them are enough, by 16 bits, by 4 and by one, each of which ends
+within three passes. In nanoseconds a call, over every place that the bit can
+have, here, the first bit from above and from below:
+
+| compiler | six `if`s, as it was | six loops | three loops |
+|----------|------:|------:|------:|
+| GCC 13 at -O2 | 8.2 and 8.1 | 9.5 and 13.4 | 9.5 and 6.6 |
+| GCC 13 at -O3 | 10.6 and 4.7 | 9.8 and 14.0 | 7.2 and 6.7 |
+| GCC 13 at -Os | 14.4 and 10.6 | 18.5 and 16.4 | 12.4 and 12.3 |
+| TinyCC | 28.7 and 28.4 | 40.8 and 40.6 | 33.0 and 31.8 |
+| bytes, both, on a Cortex-M0+ at -Os | 200 | 258 | 148 |
+| bytes, both, on a Cortex-M4 at -Os | 180 | 264 | 152 |
+
+It is the portable form alone that changes, for Visual C++ on x86 and on ARM64,
+for CompCert, TinyCC and the smaller compilers. GCC, Clang and Visual C++ on
+x86-64 have a function of their own for it.
+
+What a loop keeps is what VERIFY-452 asked of it, word for word, so that what
+CI said of three of its loops holds here.
+
+### What the contracts say
+
+- **`bits_clz`, `bits_ctz`, `bits_ffs`, `bits_fls`**: of a value that is not 0,
+  the bit that the result stands for is set, and none above it is, or below.
+- **`bits_popcount`**: the number of the bits that are set, as a sum that is
+  written out.
+- **`bitset_find_first`, `_next`, `_last`** and their `_option` forms: the bit
+  that they give is set, and none before it, or behind it; and where they give
+  none, none is set where they looked.
+- **`bitset_count`**: how many bits are set; and with a clear padding, which
+  every function that writes leaves, no more than the capacity.
+  **`bitset_is_full`**: whether all are.
+
+The comments that said that this could not be had are gone from both headers,
+and VERIFY-004 and VERIFY-020 say what closed them.
+
+### Fourteen goals for Coq
+
+`12`'s job `coq-exact` is held now: it fails unless WP proves every goal of the
+six functions that have them and Coq takes each script, for `bits.h` at x86_64
+and the nine machine models, for the bitset at x86_64 and the Cortex-M4. The
+goal of `bits_popcount` that VERIFY-061 proved is one of two now, and its
+script has gone to the same tool: `replay.sh` keeps eleven.
+
+#### What a loop of a search has passed, and how many bits a value has (7)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_bits_clz_loop_invariant_at16_preserved` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` |
+| 2 | `typed_cast_bits_clz_loop_invariant_at4_preserved` | the same |
+| 3 | `typed_cast_bits_clz_loop_invariant_at1_preserved` | the same |
+| 4 | `typed_cast_bits_ctz_loop_invariant_at16_preserved` | the same |
+| 5 | `typed_cast_bits_ctz_loop_invariant_at4_preserved` | the same |
+| 6 | `typed_cast_bits_ctz_loop_invariant_at1_preserved` | the same |
+| 7 | `typed_cast_bits_popcount_ensures_exact` | the same |
+
+**Functions affected**: `bits_clz`, `bits_ctz`, `bits_popcount`.
+
+**Root cause**: WP gives its provers single bits of a mask and of a shift, and
+no relation of a number to its bits. Rows 1 to 6 speak of each bit of a value
+and of the value moved by 16 places, 4 or one; row 7 of the sum of 64 bits,
+which the code adds in pairs, in fours and in eights at once.
+
+**Manual proof argument**: proved, by `tools/coq/exact.py`, in Coq, from WP's
+own axioms. Rows 1 to 3: what is left of the value, moved up by `count`, has
+its upper 16 bits clear, or 4, or one; so those bits of the value are clear
+too, and what is left after the next move is not 0, for it was not 0 and none
+of its bits that were set is lost. Rows 4 to 6: the same from below. Row 7: a
+number is the list of its digits; each of the three lines of code makes a
+digit, in base 4, in base 16 and in base 256, the number of the bits that stood
+there; and the product adds the eight.
+
+That the number is 64 at the most, `bits_popcount_ensures`, keeps its row and
+its argument, "The SWAR population count's range" in VERIFY-039. Coq proves it
+here as it does row 7: each of the 64 is 1 at the most.
+
+#### The bits of a set, one by one (6)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_bitset_find_last_assert_padding` | `frama-c-bitset` |
+| 2 | `typed_cast_bitset_count_assert_padding` | `frama-c-bitset` |
+| 3 | `typed_cast_bitset_count_assert_word` | `frama-c-bitset` |
+| 4 | `typed_cast_bitset_count_assert_above` | `frama-c-bitset` |
+| 5 | `typed_cast_bitset_count_assert_most` | `frama-c-bitset` |
+| 6 | `typed_cast_bitset_is_full_assert_all` | `frama-c-bitset` |
+
+**Functions affected**: `bitset_find_last`, `bitset_count`, `bitset_is_full`.
+
+**Root cause**: how many bits of a set are set is a function of ACSL that calls
+itself, one bit at a time, and the provers make no induction. And that a
+shifted word is 0 says of each of its bits that it is clear, which is a step
+from a number to its bits.
+
+**Manual proof argument**: proved, by `tools/coq/exact.py`, in Coq, from WP's
+own axioms and from the definition of `bitset_ones`. Rows 1 and 2: a bit from
+the capacity on lies in the last word, at a place from `capacity % 64` on, and
+that word moved down by so much is 0; or the word ends with the capacity. Row
+3: the 64 bits of a word are added one after the other, and `bits_count` is
+their sum. Row 4: above the capacity none is set, and adds none. Row 5: each
+bit adds 1 at the most. Row 6: if as many are set as there are, none can be
+clear.
+
+### What moves with it
+
+`bits.h` has 244 goals where it had 757. A search of six `if`s has 64 paths,
+and each clause was asked on each of them; a loop is a goal for its beginning,
+one for its step, two that it ends, and two of what it writes. CI's own list of
+the six loops gives the count: six goals for each loop, and three loops of each
+search are not there.
+
+| unit | before | now | left, and for Coq |
+|------|-------:|----:|-------------------|
+| `frama-c-bits` | 745 of 757 | 225 of 244 | 19, all of them |
+| `frama-c-bitset` | 4347 of 4416 | 3902 of 3984 | 82; the thirteen below more |
+| `frama-c-hashmap` | 3495 of 3535 | 2975 of 3022 | 47; the seven more |
+
+`bits_popcount`'s range was left before too. At the other models the units move
+by as many.
+
+Besides: eight of the bitset's goals rest on two provers, and no goal of
+`bits.h` on fewer than three; the statements of two functions, two sizes, Eva's
+thirteen assertions at each of ten models, the outcomes that the tests cover,
+and six changes that no test notices, for a loop that never runs leaves its
+bits to the next.
+
+### Measured here
+
+- **WP 25**, which I have built from Ubuntu's own source package of Frama-C,
+  with Alt-Ergo 2.0, Z3 4.8 and CVC5 1.1: of `bits.h` 219 of 239 goals, where
+  the header as it was has 859 of 872. Left are the twelve goals that CI's job
+  leaves, one that only the older provers leave, and the seven above. Of the
+  bitset's eight functions 323 of 329, and the six are left. No test for dead
+  code fails in the two.
+- **Coq** takes the 14, each at 64 bits and at 32, through the tool itself, on
+  the goals that WP 20 and WP 25 state, with both spellings of the axiom; and
+  with a library named `List` in the way, which gave CI's message first. The
+  tool refuses a script without a goal, a goal that WP does not count as
+  proved, and a function with a goal left.
+- **CBMC**: the eighteen functions of `bits.h` and the eighteen harnesses of
+  the bitset, verified, on both paths; the false claims refuted.
+- **The tests** of both headers, with six compilers, with their own functions
+  and with the portable form, with the address and the undefined-behaviour
+  sanitizer: none fails.
+- **Coverage**: every condition of the two headers, 40 outcomes of 40 in
+  `bits.h`, where it had 52. **Eva**: the 13 assertions of the bitset as
+  pinned, at three models; nothing else moves. **Stack, sizes, MISRA C**: as
+  pinned. **E-ACSL** of Frama-C 25 runs `bits` whole.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **`4`**, `bits`: 225 of 244. **`6`**: `hashmap` 2975 of 3022; `bitset` 3902 of 3984, which VERIFY-457 makes 3942 of 4015. **`10`**: both at the Cortex-M4, and `bits` and `hashmap` at the 16-bit model; **`11`**: `bits` at its four models: as pinned. | another line or name | M–H: counted from CI's own list of the six-loop form |
+| S2 | **`12`**, `coq-exact`: each script taken, 80 of `bits.h` at ten models and 12 of the bitset at two, and VERIFY-457's six; no goal of the functions that it asks is left; and `coq-bits` with eleven. Both end in 90 minutes. | one that is not | H for two models, M–H for the other eight |
+| S3 | **`13`**: the three units' goals that rest on one prover or two as pinned. | another name | M: from the six-loop form's |
+| S4 | **`18`**: `bits.h` and the bitset verified on both paths. **`19`**: CPAchecker's claims of both as pinned. | one that is not | H; M for `19`, which has loops to unroll now |
+| S5 | **`3`**, **`23`**, **`14`**, **`15`**, and the smoke tests of `bits`, `bitset` and `hashmap`: as pinned. | another figure | H |
+| S6 | **All else** as VERIFY-454, VERIFY-456 and VERIFY-457 say. | another outcome | H |
+
+**Not predicted**: how long `coq-exact` takes at ten models.
+
+### What follows
+
+With VERIFY-457 the list of what the provers find too hard is done: what is
+left unproved asks what WP does not implement.
