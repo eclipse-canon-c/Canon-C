@@ -91289,6 +91289,7 @@ that their C library can, at the first try and with no change of the library.
 | **ID**         | VERIFY-448 |
 | **Date**       | 2027-01-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-443, VERIFY-444, VERIFY-445, VERIFY-446, VERIFY-447; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: L1 to L5 MISS. CLOSED: none of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-442's push, a405785f; the tree with VERIFY-443 to VERIFY-447. |
 | **Scope**      | `tools/renesas/`: three variants, newlib's system calls and a start file for them; a job of `2`; three pages. Nothing of the library. |
 | **Category**   | A measurement, and two names. |
@@ -91347,3 +91348,28 @@ The job reports and holds nothing. What it prints becomes the pins.
 ### What follows
 
 The pins, from what the job prints, and the job held.
+
+### Scored (2027-01-02)
+
+The push is sixteen commits, b4f6a518 the last. It started all twenty-three
+workflows, by the last commit alone: 796 jobs. Fifteen were red. Nine have a
+pin that VERIFY-445's function or its tests move, and that I had not moved:
+`coverage`, CodeQL's two, `renesas (rx)`, the MSP430's two, `parse`'s two in
+`7`, and the mutation test. Six have a reason of their own: E-ACSL's job,
+CPAchecker's of `util/`, ColdFire's toolchain, the hash map's proof at the
+Cortex-M4, and the two that measured the searches of `bits.h`. None found a
+fault in the library.
+
+| # | scored |
+|---|--------|
+| L1 | **MISS.** 59, 55, 56 and 59 of 63. At `-O2` four tests end in an illegal instruction, and at `-O3` five: GCC finds the end of an aligned string with `dlmzb`, which the 405 has and QEMU's model of it has not. |
+| L2 | **MISS.** GCC is built. newlib 4.4.0's `libgloss` does not compile for `m68k-elf`: its `read` and `write` return an `int`, where newlib's own header says a `long`. |
+| L3 | **MISS.** Nothing was run. |
+| L4 | **MISS.** At the 405 both fail. newlib's `rename` for PowerPC is `link` and `unlink`, and `link` refuses a name that exists, so that `file_write_all_atomic` cannot replace a file there. |
+| L5 | **MISS.** With VERIFY-443's F1 and the others. |
+
+None of five, and each for a reason that is not the library's: a model without
+an instruction, a C library's code for boards, and its `rename`. VERIFY-450
+answers the three.
+
+**Closed.**
