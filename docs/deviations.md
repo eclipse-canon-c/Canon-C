@@ -92228,3 +92228,89 @@ bits to the next.
 
 With VERIFY-457 the list of what the provers find too hard is done: what is
 left unproved asks what WP does not implement.
+
+---
+
+## VERIFY-456: Pre-registration — Twenty-Four Programs Check Their Annotations as They Run, on Every Push: a Pin Names the Contracts That E-ACSL Leaves Out
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-456 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-449 to VERIFY-453 and with VERIFY-454, VERIFY-455 and VERIFY-457; none has run in CI. |
+| **Baseline**   | the same as VERIFY-454. |
+| **Scope**      | `tools/eva/eacsl_pins.txt` and the two scripts that read it; the order of two clauses in three contracts of `data/priority_queue.h`; no function, and no promise of one. |
+| **Category**   | A check at run time widened, and held. |
+
+### What is held
+
+E-ACSL translates a program's contracts into checks that run with it, the whole
+program or nothing: one contract that it cannot translate, and none is checked.
+VERIFY-453 measured which ones these are. A pin can name them now:
+
+    vec_range       runs, without: arena_alloc_zero range_len range_next ...
+
+and the job leaves out the contracts of these functions (Frama-C's
+`-e-acsl-functions`) and holds the rest: the program is translated and
+compiled, and runs to its end with no annotation failing.
+
+| programs | before | now |
+|----------|-------:|----:|
+| run with every contract | 12 | 16 |
+| run without some | 0 | 8 |
+| measured, and not held | 18 | 6 |
+
+Without some: `arena`, `array`, `pool`, `range`, `region`, `stack`, `vec` and
+`vec_range`, whose pins name 17 functions in all. In VERIFY-453's push these
+eight and the fifteen that ran whole made 10618 checks, none failing.
+
+### Why each is left out
+
+WP proves each of the seventeen contracts. E-ACSL
+
+- stops at eight of them (`arena_alloc_zero` and its aligned form, and six of
+  the vector's and the stack's): a number that it computes with any number of
+  digits stands beside one of C's;
+- writes C that does not compile for six: the four of `range`, where a name is
+  used and not declared, and the two `push_unchecked`, where such a number is
+  used as an index;
+- reads an element too early in three, `array_int_8_get`, `vec_int_pop` and
+  `stack_int_pop`: the contract says that the caller gets
+  `\old(a->items[i])` where there is such an element, and E-ACSL reads it as
+  every call begins.
+
+### The priority queue
+
+`pq_parent_`, `pq_left_child_` and `pq_right_child_` say what an index is, and
+then how it compares. E-ACSL keeps one variable for the result, with any number
+of digits after the first clause, and cannot compare it with C's `i` then. With
+the two clauses in the other order it compiles both, as in `ptr.h` since
+VERIFY-449. The whole program runs here so, 1206 checks.
+
+### What is looked at again
+
+`functions.py` asks three things more, for the five programs that do not run
+yet: the contract of a function that is only declared, which `algo` seems to
+stop on; which contracts stop it together though each passes alone, by halves,
+as in the hash map and `util`; and where a verdict is called not sound, as in
+`stringbuf` and `vec_fmt`. The bitset is asked again, for its contracts say
+more since VERIFY-455, one of them with a function that calls itself.
+
+A program that is not done in time left its Frama-C running; its whole group of
+processes is stopped now.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **`14`**, `e-acsl`: the 24 programs that are held run as their pins say, the priority queue whole among them. | one that does not | H: 23 as VERIFY-453's push gave them; M–H for the queue and for `bits`, whose contracts are new |
+| T2 | **`e-acsl-functions`**: the bitset runs, without `bitset_count`, `bitset_is_full`, `bitset_not`, `bitset_xor` and at most six others. | it does not, or more are left out | M: with the older E-ACSL it runs without ten |
+| T3 | `algo` runs, without the contracts of two functions that it only declares. | another result | M: read from the message, and not seen here |
+| T4 | **`6`**, **`7`** and **`13`**: the priority queue's goals as pinned: two clauses change places, and no goal of them is left or rests on fewer than three provers. | another line | H |
+| T5 | **All else** as VERIFY-454, VERIFY-455 and VERIFY-457 say. | another outcome | H |
+
+**Not predicted**: what the hash map, `util`, `stringbuf` and `vec_fmt` give.
+
+### What follows
+
+The six measured programs held, each as far as it goes.
