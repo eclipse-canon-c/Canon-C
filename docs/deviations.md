@@ -91373,3 +91373,114 @@ an instruction, a C library's code for boards, and its `rename`. VERIFY-450
 answers the three.
 
 **Closed.**
+
+---
+
+## VERIFY-449: Pre-registration — The Red Jobs of the Last Push: the Pins That parse_f32 Moves, the Order of Two Clauses Once More, a Harness, and a Proof That Is Found Late
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-449 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-443 to VERIFY-448 and with VERIFY-450, VERIFY-451, VERIFY-452, VERIFY-453; none has run in CI. |
+| **Baseline**   | the push of VERIFY-443 to VERIFY-448, b4f6a518: all twenty-three workflows, 796 jobs, fifteen of them red, for reasons that this record and VERIFY-450 to VERIFY-452 name. |
+| **Scope**      | Eight files of pins and figures; `core/primitives/ptr.h`, the order of two clauses; `tools/cbmc/parse.c`, a harness; a page's sentence. No code of the library. |
+| **Category**   | Repairs: of pins, of a contract's order, and of a harness. |
+
+### The pins that `parse_f32` and its tests move
+
+| where | pinned | measured | why |
+|-------|--------|----------|-----|
+| `7`, `parse`, at x86-64 and at the Cortex-M4 | 508 of 512 | 511 of 515 | WP 29 makes 76 goals of `parse_f32`, all but one proved |
+| `3`, the coverage's totals | 4029 lines of 4036 | 4041 of 4048 | and 7 functions and 12 branches more, each of them covered |
+| `22`, both C builds | no finding | one | the test compares `parse_f32`'s number with `strtof`'s, and asks that they are equal |
+| `2`, `renesas (rx)`, `parse_test` | fails 6 | fails 12 | finite math, as before |
+| `2`, `msp430`, `parse_test` | passes | fails 1; not built at `small Debug` | `errno`, below; and the small model's one region is full |
+| `23`, `util/parse.h` | 3 changes that no test notices | 2 | `errno = 1` before `strtof` is noticed |
+
+**The equality of two floats** is what the test is about: two calls of one
+function on one text must give one number, to the bit. So it is pinned, as
+`random_test.c`'s two are, where two generators with one seed must agree.
+
+**`errno` after an overflow.** C99 asks for `ERANGE` where a number is too
+large for the result's type (7.20.1.3). newlib 2.4.0, which TI's GCC for the
+MSP430 has, converts what `strtod` gives and does not look at it, so that
+`1e39` is an infinity with `errno` 0. newlib 3.3.0 and 4.4.0 look, by `isinf`,
+which GCC folds to 0 where it compiles newlib for the RX's FPU. Both are the C
+library's. `parse_f32` gives its number and its `errno`, and
+`docs/implementation-defined.md` says so now.
+
+### The order of two clauses, once more
+
+E-ACSL keeps one variable for a term that one clause takes as a number of any
+size and another as a C integer. VERIFY-443 found that in `align_padding`, and
+the same is in `ptr_align_up`:
+
+    ensures  nearest: p <= \result < p + align;      (addresses)
+    ensures  multiple: \result % align == 0;
+
+The sum asks for a number of any size, and the `%` then has one operand of C
+and one of GMP. `multiple` stands first now. VERIFY-443 had looked whether the
+programs are translated, which they are, and not whether what comes of it
+compiles.
+
+**E-ACSL's programs run here now.** With the segment model, linked at a fixed
+address and started with the addresses not randomised, Frama-C 25's runtime
+works on this machine. So a contract's change is translated, compiled and run
+before a push.
+
+### CPAchecker's stop
+
+CPAchecker 4.3 stopped in every harness of `tools/cbmc/parse.c`: "Expecting an
+integer value, but `0.00000000e+00` has type `FloatValue`". The one new thing
+that each of them runs through is a static `f32`, which begins as 0. The
+harness keeps the number that its `strtof` gives in the `f64` that its `strtod`
+has. An `f64` holds every `f32`, so that the harness claims what it claimed.
+
+### A proof that is found late
+
+`typed_cast_hashmap_find_ensures_not_part1`, at the Cortex-M4: no prover found
+it in 120 seconds in this run, and one did in each run before. At x86-64
+Alt-Ergo alone is slow on it too. It is a `slow` goal of that model from now
+on, which one run may have and the next not.
+
+It is true. The function looks for a key from its home on, one slot after
+another, and returns here because the slot is empty, or its element is nearer
+to its own home than the key would be. Say that this is `i` slots after the
+home, and that another slot holds the key all the same, `d` slots after that
+home. The loop has looked at each slot before this one, and none of them holds
+it. So `d` is at least `i`. An element's `psl` is its distance from its home,
+so the key's is `d`. Where an element's `psl` is not 0 the slot before it is
+used, and its `psl` is less by one at the most. Going back from the key's slot
+by `d - i` slots, one comes to this one, which then is used, with a `psl` of
+`i` at the least. That is what the function has just found not to be so.
+
+### Measured here
+
+- **E-ACSL**, of Frama-C 25: `ptr` and `memory` as pushed do not compile, with
+  CI's message; with the two clauses changed they run to their end, and no
+  annotation fails. So do `bits`, `checked`, `compare`, `compare_order`,
+  `diag`, `error`, `saturating`, `slice` and `array`.
+- **CBMC**: seven of seven harnesses of `parse.c` on both paths, and the
+  control refuted.
+- **The coverage's job**, all its steps: as pinned.
+- **The gates of the 276 proof jobs**, on what the last push printed: each
+  passes.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **`7`**, `parse`: 511 of 515 at both models, the four named left. **`3`**, `coverage`: green. **`22`**: green, nineteen findings explained and none new. | another figure | H: the last push's own |
+| M2 | **`2`**: `renesas (rx)` and both `msp430` green, as pinned. **`23`**, if it runs: no difference. | a line that differs | H: the last push's own |
+| M3 | **`14`**: the twelve programs that are pinned to run under E-ACSL do, `ptr` and `memory` among them, and no annotation fails. | another result | H: eleven of them run here, with the older E-ACSL, and `borrow` is as it was |
+| M4 | **`19`**, `util/`: `parse.h`'s seven claims TRUE, and its control FALSE. | another verdict | M–H: what stopped it is read from its message |
+| M5 | **`10`**: the hash map at the Cortex-M4: 3493 or 3494 of 3535, and no other name left than the 42. | another name | H |
+| M6 | **All else** as VERIFY-450 to VERIFY-453 say. | another outcome | H |
+
+**Not predicted**: how many checks E-ACSL puts into the two programs.
+
+### What follows
+
+Before a push, a script of mine lists each pin that names a test which the
+patch changes, and each function that it adds.
