@@ -91484,3 +91484,116 @@ by `d - i` slots, one comes to this one, which then is used, with a `psl` of
 
 Before a push, a script of mine lists each pin that names a test which the
 patch changes, and each function that it adds.
+
+---
+
+## VERIFY-450: Pre-registration — The PowerPC 405 Held to Its Pins, on a Model of QEMU That Has All Its Instructions; and ColdFire's C Library Built Without Its Code for Boards, and with C99's Formats
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-450 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-443 to VERIFY-448 and with VERIFY-449, VERIFY-451, VERIFY-452, VERIFY-453; none has run in CI. |
+| **Baseline**   | the push of VERIFY-443 to VERIFY-448, b4f6a518; the tree with VERIFY-449. |
+| **Scope**      | `tools/renesas/`: a variant's QEMU, a system call, pins; a job of `2`; four pages. Nothing of the library. |
+| **Category**   | What VERIFY-448 measured, held; and its second toolchain once more. |
+
+### What the PowerPC 405 gave
+
+| build | passed | failed |
+|-------|--------|--------|
+| `-O0`, `-Os` | 59 of 63 | `impl_defined_test` 5 lines, `file_test` 12, `stringbuf_test` 1 |
+| `-O3` | 55 | `impl_defined_test` 5 lines, `stringbuf_test` 1; `diag_test`, `hashmap_test`, `str_split_test`, `intern_test` and `file_test` stop |
+| `-O2` | 56 | the same but for `str_split_test` |
+
+`stopwatch_test` is not built, newlib having no `clock_gettime` for PowerPC.
+
+**The stops** are illegal instructions. GCC finds the end of a string that is
+aligned to 8 bytes by `dlmzb`, "determine left-most zero byte", at `-O2` and
+`-O3`. The 405 has the instruction. QEMU's model of the 405 has not, and its
+440EP has. A program that holds it ends with signal 4 on the one and gives the
+right length on the other. So the 405's code runs on QEMU's 440EP, which has
+each instruction that a program may use on a 405.
+
+**The files.** newlib's `rename` for PowerPC is `link`, then `unlink`. `link`
+refuses a name that exists, so that a file is never replaced, and
+`file_write_all_atomic`, which writes a new file and renames it over the old
+one, fails and leaves the old one whole. Where a board has files, its file
+system gives `rename`; newlib's own library for the 68000 family asks the board
+for it. `linux_sys.c` gives Linux's.
+
+**`stringbuf_test`** fails its `%ls`, as with every newlib here whose data is
+big-endian (VERIFY-119).
+
+### What changes
+
+- **`ppc405` runs on QEMU's 440EP**, and is held to `tools/renesas/pins.txt`:
+  two lines, `stopwatch_test` not built and `stringbuf_test` with one line that
+  fails.
+- **`linux_sys.c` gives `rename`**, in place of `link`.
+- **newlib is built without `libgloss` for `m68k-elf`.** That part is its code
+  for evaluation boards, and it does not compile: it defines `read` and `write`
+  with a result of `int`, where newlib's header has `_ssize_t`, a `long` there.
+  The tests need none of it. newlib's `configure` takes any part out that an
+  `enable_` variable says `no` to, and the job sets `enable_libgloss`. The
+  script that builds the toolchain stays as it is, and with it six toolchains
+  in the cache.
+- **And with `printf`'s `%llu` and `%zu`**, by two more such variables. newlib
+  leaves them out for the 68000 family if nobody asks, and C99 requires them.
+- **ColdFire's pins**, taken here before its first run in CI, as follows. It
+  stays measured until that run is read.
+
+### ColdFire, run here first
+
+Ubuntu packages GCC 13.3 for the 68000 family, as a compiler for Linux, and
+newlib's sources. With that compiler at `-mcpu=5475` and `-mcpu=5208`, newlib
+built by it as the job builds it, and libgcc's sources compiled by it, the
+repository's own script runs all 63 tests:
+
+| core | `-O0` | `-O3` | `-O2` | `-Os` | what fails |
+|------|-------|-------|-------|-------|------------|
+| V4e, with its FPU | 61 | 60 | 60 | 60 | `stringbuf_test` 1 line; but at `-O0`, `random_test` 1 |
+| V2, without | 58 | 58 | 58 | 58 | `stringbuf_test` 1, `impl_defined_test` 2, `parse_test` 4, `random_test` 2 |
+
+`stopwatch_test` is not built on either, and `stringbuf_test`'s line is its
+`%ls` on big-endian data. The rest is no fault of the library's:
+
+- **GCC's software float is wrong on a core without an FPU.** Its conversion of
+  a `double` to a `float`, `__truncdfsf2`, asks for no infinity, NaN or
+  overflow. Of an infinity it makes 1.0, of a NaN -2.0, and of `1e39` a number
+  near 0. Its addition, `__addsf3`, finds an overflow where the sum's exponent
+  is above 255, where 255 is one already, so that `FLT_MAX + FLT_MAX` is a NaN.
+  `docs/implementation-defined.md` says so to who uses such a core.
+- **QEMU's FPU keeps a larger range than a `float` has.** `fsadd` rounds to
+  single precision there, and `FLT_MAX * 2` stays 6.8e38 while it is in a
+  register. GCC takes it for an infinity. What the chip does is not measured.
+
+### Measured here
+
+- **The instruction**: a program of 20 lines that GCC compiles for the 405 with
+  `dlmzb`, on both of QEMU's models.
+- **The system calls**, `rename` over a file that exists, and of one that does
+  not, among them: right at `-O0`, `-O2`, `-O3` and `-Os` with the 405's code
+  on the 440EP and on QEMU's two ColdFire cores.
+- **newlib's `configure`**, read: a part that `enable_NAME` refuses is left
+  out. And built so for eight cores of the family, from the 68000 to the V4e:
+  each whole. The step after it, GDB's simulator, has nothing to build for
+  them, and ends well.
+- **Both ColdFire cores** once more with the pins as they are written now:
+  as pinned, at every build type.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **`2`**, `qemu-newlib (powerpc-eabi)`: green: 61 of 63 pass at each of the four build types. | another outcome | M–H: each cause was found by itself, and the whole was not run |
+| N2 | **`qemu-newlib (m68k-elf, measured)`**: GCC and newlib are built, in less than an hour for the whole toolchain. | a step that fails | M–H: each step but GCC's own ran here, and GCC's ran in CI |
+| N3 | **`cf5475`** and **`cf5208`** as pinned: 61, 60, 60 and 60 of 63, and 58 at each build type. | a difference from the pins | M–H: run here, with the same compiler built for Linux |
+| N4 | **`8`**: each script's check and the documents' check: green. | one that is not | H: run here |
+| N5 | **All else** as VERIFY-449 and VERIFY-451 to VERIFY-453 say. | another outcome | H |
+
+**Not predicted**: how long the toolchain takes to build.
+
+### What follows
+
+ColdFire held to its pins, if the job prints what they say.
