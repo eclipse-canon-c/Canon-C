@@ -426,8 +426,8 @@ def facts(func, fam):
          (str(alarms), words[asserts], str(ours), str(theirs), checks)),
         ('tools/eva/README.md', r'of the (\d+) are calls inside one', (str(theirs),)),
         ('tools/eva/README.md', r'Eva cannot confirm the (\d+) because', (checks,)),
-        ('tools/eva/README.md', r'Today, of the (\d+) programs, (\d+) run, .*?; (\d+) stop on `mkBinOp`; (\d+) on a term .*?; '
-         r'(\d+) do not finish', (programs, *(str(acsl[k]) for k in ('runs', 'stops: mkBinOp', 'stops: typing', 'stops: does not finish')))),
+        ('tools/eva/README.md', r'Today, of the (\d+) programs, (\d+) run, .*?, and (\d+) are measured',
+         (programs, str(acsl['runs']), str(sum(n for k, n in acsl.items() if k.startswith('measured'))))),
         ('docs/frama-c.md', r'Of the (\d+) programs, (\d+) run to their end', (programs, str(acsl['runs']))),
         ('docs/using-eva.md', r'open, at x86_64, (\d+) alarms, (\d+) calls whose precondition Eva does not decide and (\d+) checks',
          (str(alarms), str(ours + theirs), checks)),

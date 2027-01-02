@@ -32,34 +32,37 @@
 # VERIFY-434's push gave it; and memory's failed there, mem_swap's new loop
 # having its invariants at LoopEntry, which E-ACSL takes for the present: at a
 # label of the C it says that it leaves them out (VERIFY-436).
+# VERIFY-453 tells Frama-C not to ask for a _Bool's two values (eacsl.py), on
+# which nine programs did not finish. The eighteen that stopped are measured with
+# it: seven had stopped on mkBinOp, two on a term with no type, nine did not finish.
 program         result
-algo            stops: does not finish
-arena           stops: mkBinOp
-array           stops: does not finish
+algo            measured VERIFY-453
+arena           measured VERIFY-453
+array           measured VERIFY-453
 bits            runs
-bitset          stops: does not finish
+bitset          measured VERIFY-453
 borrow          runs
 checked         runs
 compare         runs
 compare_order   runs
-deque           stops: does not finish
+deque           measured VERIFY-453
 diag            runs
 error           runs
-hashmap         stops: typing
+hashmap         measured VERIFY-453
 lifetime        runs
 memory          runs
-option          stops: does not finish
-pool            stops: mkBinOp
-priority_queue  stops: mkBinOp
+option          measured VERIFY-453
+pool            measured VERIFY-453
+priority_queue  measured VERIFY-453
 ptr             runs
-range           stops: does not finish
-region          stops: does not finish
-result          stops: does not finish
+range           measured VERIFY-453
+region          measured VERIFY-453
+result          measured VERIFY-453
 saturating      runs
 slice           runs
-stack           stops: mkBinOp
-stringbuf       stops: mkBinOp
-util            stops: typing
-vec             stops: mkBinOp
-vec_fmt         stops: mkBinOp
-vec_range       stops: does not finish
+stack           measured VERIFY-453
+stringbuf       measured VERIFY-453
+util            measured VERIFY-453
+vec             measured VERIFY-453
+vec_fmt         measured VERIFY-453
+vec_range       measured VERIFY-453

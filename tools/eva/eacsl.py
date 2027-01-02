@@ -18,6 +18,12 @@ it, so each run is without address randomization (setarch -R): with it,
 E-ACSL's runtime stops at the start, "Unsupported TLS area in the middle
 of heap area", three programs of four here (Frama-C 25, VERIFY-083).
 
+Frama-C is told not to ask, where a _Bool is read, whether it holds 0 or 1
+(-no-warn-invalid-bool, FRAMA_C below): for each C value that an annotation
+reads E-ACSL has RTE say what could go wrong, and translates that too. Of a
+_Bool that is a struct's field RTE says "it is 0 or it is 1", which reads the
+field, and so on with no end: nine programs did not finish (VERIFY-453).
+
 With --keep-going, a failed annotation is reported and the run goes on,
 each as "FILE:LINE: Error: KIND failed:" on stderr. A program is as
 E-ACSL runs it when it is instrumented and compiled, and runs to its END
@@ -52,7 +58,8 @@ Each program's result, as tools/eva/eacsl_pins.txt pins it:
     stops: does not finish   E-ACSL's stack overflows, or it is not done in
                              EACSL_SECONDS: with no limit on the stack,
                              option.c's instrumentation was not done in 600 s
-                             of CPU (VERIFY-083), so the two are one result
+                             of CPU (VERIFY-083), so the two are one result.
+                             VERIFY-453 found why, above
     stops: typing            E-ACSL's translation stops on a term that it gave
                              no type ("typing was not performed on construct
                              trim_ch"), or no range ("Interval inference was
@@ -63,6 +70,10 @@ Each program's result, as tools/eva/eacsl_pins.txt pins it:
                              table of an intern pool; and stringbuf.c's and
                              vec_fmt.c's, a character of an append's source as
                              it was before the call (VERIFY-396, VERIFY-398)
+
+A program whose line says "measured VERIFY-N" is reported, and not held
+yet: tools/eva/functions.py says which of its functions' contracts E-ACSL
+must leave out (VERIFY-453).
 
 A program compiled and not as E-ACSL runs it is never pinned. With
 ENFORCE (since VERIFY-083's run 2), a result not as pinned, or pins not
@@ -93,6 +104,7 @@ CUT = 4000        # the runner cuts an annotation at 4096 characters
 SCRIPT = os.environ.get('EACSL_GCC', 'e-acsl-gcc.sh')
 SECONDS = int(os.environ.get('EACSL_SECONDS', '300'))
 PINS = os.environ.get('EACSL_PINS', os.path.join(HERE, 'eacsl_pins.txt'))
+FRAMA_C = ['-no-warn-invalid-bool']     # in every run (VERIFY-453, above)
 RESULTS = ('runs', 'stops: mkBinOp', 'stops: does not finish', 'stops: typing')
 MEASURED = re.compile(r'measured VERIFY-\d+')     # a result reported, and not held yet (VERIFY-391)
 RUN_SECONDS = 120
@@ -133,15 +145,17 @@ def cpp_words(program):
     return words
 
 
-def command(program, stem, markers):
+def command(program, stem, markers, options=()):
     """e-acsl-gcc.sh's command: instrument with Frama-C's C library (-L),
     then compile the instrumented code alone (-c -X), with the segment
-    model and --keep-going."""
+    model and --keep-going. OPTIONS are for Frama-C, after FRAMA_C: each is
+    one word, in a -F of its own."""
     for path in (stem, markers):
         if any(c.isspace() for c in path):
             raise ValueError(f'{path!r} has a space, which e-acsl-gcc.sh would split')
     return ([SCRIPT, '-c', '-X', '-L', '-m', 'segment', '-k']
             + [w for flag in cpp_words(program) for w in ('-E', flag)]
+            + [w for option in (*FRAMA_C, *options) for w in ('-F', option)]
             + ['-l', markers, '-o', stem + '.frama.c', '-O', stem, eva.source(program)])
 
 
@@ -181,7 +195,7 @@ def failures(err):
     return out
 
 
-def one(program, markers):
+def one(program, markers, options=()):
     stem = os.path.join(os.path.abspath(OUT), program)
     for ext in ('.frama.c', '.e-acsl', '.log', '.out', '.err', '.json'):
         if os.path.exists(stem + ext):
@@ -190,7 +204,7 @@ def one(program, markers):
          'fails': None, 'checks_failed': [], 'failed': [], 'unsound': [], 'run_exit': None,
          'reason': '', 'not_supported': {}, 'checks': 0}
     try:
-        cmd = command(program, stem, markers)
+        cmd = command(program, stem, markers, options)
     except ValueError as e:
         s.update(reason=str(e), ok=False, exit=None, seconds=0.0)
         with open(stem + '.json', 'w', encoding='utf-8') as f:

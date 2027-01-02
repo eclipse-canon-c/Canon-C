@@ -102,10 +102,10 @@ open is pinned, read, and fixed or argued there. It takes
 proves.
 
 **E-ACSL** (`tools/eva/README.md`, "E-ACSL"): the values a program takes,
-not all it could, at x86_64. Of the 30 programs, 12 run to their end. The
-others stop in its translation, or do not finish, its stack overflowing or
-300 s passing: `tools/eva/eacsl_pins.txt` says which, and why. It never checks
-an `assigns` clause.
+not all it could, at x86_64. Of the 30 programs, 12 run to their end. In the
+others one contract or more stops its translation; which ones is measured since
+VERIFY-453, and what the rest then gives (`tools/eva/functions.py`). It never
+checks an `assigns` clause.
 
 **Aoraï** (`docs/verification.md`, "Call-order rules (Aorai)"): an
 automaton knows calls, not objects, so it reads a program's maps, buffers

@@ -290,13 +290,31 @@ done in 600 s of CPU). With Frama-C 29, 10 programs run, all their
 annotations holding, 1624 checks in all; 6 stop on `mkBinOp`; 10 do not
 finish (VERIFY-083's run 1c). VERIFY-084's run 2 adds `compare_order.c`,
 pinned to run. Today, of the 30 programs, 12 run, with 2658 checks in VERIFY-419's push, none
-failing; 7 stop on `mkBinOp`; 2 on a term that E-ACSL gives no type, `stops:
-typing`; 9 do not finish. E-ACSL takes the label `LoopEntry` for the
+failing, and 18 are measured again (VERIFY-453, below): 7 had stopped on
+`mkBinOp`, 2 on a term that E-ACSL gives no type, `stops: typing`, and 9 had
+not finished. E-ACSL takes the label `LoopEntry` for the
 present, with a warning, and a loop invariant that compares with a value at the
 loop's start can then fail where it holds: `core/memory.h`'s loop names a label
 of its own, of which E-ACSL says that it leaves the invariant out (VERIFY-436).
 Since VERIFY-083's run 2 a result not as pinned fails the job, as does a program
 compiled and not as E-ACSL runs it, which is never pinned.
+
+**What did not finish** was one thing (VERIFY-453). For each C value that an
+annotation reads, E-ACSL has Frama-C's RTE say what could go wrong, and
+translates that too. Of a `_Bool` in a struct RTE says that it is 0 or 1, which
+reads the same field again, and so on with no end: `\result <==> o.has_value`
+was enough. Frama-C's `-no-warn-invalid-bool` leaves that question out, and
+`eacsl.py` gives it. Nothing else is lost: whether a `_Bool` holds 0 or 1 is
+Eva's question, at each of the ten models.
+
+**Which contracts E-ACSL must leave out** is what `functions.py` finds, and the
+job `e-acsl-functions` reports, for each program that is not pinned to run. It
+asks each function alone, and then takes the program without those that stop,
+without those whose checks do not compile, and without those with a check that
+fails as the program runs, until the program runs to its end. The last kind is
+to be read one by one, for it may be E-ACSL's translation or the contract.
+
+    python3 tools/eva/functions.py [PROGRAM...]
 
     python3 tools/eva/eacsl.py pin [DIR] [FILE]
     python3 tools/eva/eacsl.py check

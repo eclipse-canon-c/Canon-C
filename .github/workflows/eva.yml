@@ -27,8 +27,10 @@ name: "14 · Eva: programs that use Canon-C"
 # VERIFY-082).
 #
 # E-ACSL, Frama-C's runtime assertion checker, makes each program check its
-# annotations as it runs: the e-acsl job instruments, compiles and runs the
-# 27 at x86_64, the host's model (tools/eva/eacsl.py, VERIFY-083).
+# annotations as it runs: the e-acsl job instruments, compiles and runs them
+# all at x86_64, the host's model (tools/eva/eacsl.py, VERIFY-083). Where it
+# stops, the e-acsl-functions job says at which functions' contracts
+# (tools/eva/functions.py, VERIFY-453, measured).
 #
 # Aorai, Frama-C's plug-in for call-order rules, instruments a program with
 # an automaton, and Eva then says whether the program keeps the rule: the
@@ -114,6 +116,28 @@ jobs:
       - name: "Notices: E-ACSL"
         if: ${{ !cancelled() }}
         run: cat notices_eacsl.txt 2>/dev/null || true
+
+  # VERIFY-453, measured: each function of a program that does not run as a
+  # whole is asked alone, and the program then taken without the contracts that
+  # E-ACSL stops on, that do not compile, or that fail as it runs
+  # (tools/eva/functions.py). It reports each of them, and why.
+  e-acsl-functions:
+    name: "E-ACSL: which contracts it must leave out (VERIFY-453, measured)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/framac-setup
+      - name: "GMP, which E-ACSL's runtime links"
+        # On a cache hit the setup installs opam alone, not libgmp-dev.
+        run: sudo apt-get install -y --no-install-recommends libgmp-dev
+      - name: "Each function alone, then each program without those that stop"
+        run: |
+          eval $(opam env --switch=frama-c)
+          python3 tools/eva/functions.py
+      - name: "Notices: E-ACSL by function"
+        if: ${{ !cancelled() }}
+        run: cat notices_functions.txt 2>/dev/null || true
 
   # VERIFY-085: each case of tools/aorai/aorai.py, a program and one of the
   # automata of tools/aorai/, instrumented by Aorai and run by Eva at x86_64
