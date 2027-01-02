@@ -14,7 +14,8 @@
 # VERIFY-435 predicts 8 goals more, 65 left as before (5294 / 5359).
 # VERIFY-439 predicts 63 left where 65 were (5302 / 5367 before).
 # VERIFY-440 predicts 63 left where 63 were, of 36 goals more (5304 / 5367 before).
-proved 5340 / 5403
+# VERIFY-451 predicts 63 left where 63 were, of 8 goals more (5340 / 5403 before).
+proved 5348 / 5411
 typed_cast_align_down_ensures_exact
 typed_cast_align_down_ensures_multiple
 typed_cast_align_padding_ensures_exact

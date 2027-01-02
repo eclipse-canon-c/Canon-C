@@ -831,7 +831,7 @@ routing alone.
 | `search_verify.h` | `7`, family `search` | 278 of 281 |
 | `slice_cc_experiment.h` | `7`, family `slice` | 730 of 738 |
 | `sort_verify.h` | `7`, family `sort` | 776 of 779 |
-| `stack_verify.h` | `frama-c-stack` | 5338 of 5403 |
+| `stack_verify.h` | `frama-c-stack` | 5346 of 5411 |
 | `stopwatch_verify.h` | `7`, family `stopwatch` | 59 of 59 |
 | `str_join_verify.h` | `7`, family `str_join` | 250 of 250 |
 | `str_split_verify.h` | `7`, family `str_split` | 559 of 559 |
@@ -839,11 +839,11 @@ routing alone.
 | `str_view_verify.h` | `7`, family `str_view` | 241 of 245 |
 | `unique_verify.h` | `7`, family `unique` | 106 of 107 |
 | `util_lemmas_verify.h` | `7`, family `util_lemmas` | 46 of 49 |
-| `vec_cc_experiment.h` | `7`, family `vec` | 5137 of 5202 |
+| `vec_cc_experiment.h` | `7`, family `vec` | 5145 of 5210 |
 | `vec_fmt_verify.h` | `frama-c-vec-fmt` | 4724 of 4767 |
 | `vec_range_verify.h` | `frama-c-vec-range` | 4641 of 4682 |
 | `vec_slice_cc_experiment.h` | `7`, family `vec_slice` | 83 of 84 |
-| `vec_struct_cc_experiment.h` | `7`, family `vec_struct` | 5135 of 5200 |
+| `vec_struct_cc_experiment.h` | `7`, family `vec_struct` | 5143 of 5208 |
 | `vec_verify.h` | `frama-c-vec` | 5088 of 5177 |
 
 <!-- trace.py: end -->

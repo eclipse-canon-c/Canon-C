@@ -90049,6 +90049,11 @@ one proves it at x86-64 where they are this struct. Nothing in the loop
 depends on the two together: an index that is below the capacity, and a store.
 VERIFY-438 asks for the twenty again, for longer and of each prover alone.
 
+> **Note (2027-01-02, VERIFY-451).** The sixteen are proved. At 32 bits the
+> struct's `u32` field and the vector's `len` are of one type, and WP keeps both
+> in one memory, where a slot that is written could be `len`. The loop says now
+> that it is not.
+
 ### CPAchecker above `core/`
 
 **Held**, each claim TRUE, and the unit's control, a false claim, FALSE there:

@@ -4,7 +4,9 @@
 # VERIFY-435 predicts 8 goals more, each proved.
 # VERIFY-439 predicts 79 left where 81 were (5083 / 5164 before).
 # VERIFY-440 predicts 79 left where 79 were, of 36 goals more (5085 / 5164 before).
-proved 5121 / 5200
+# VERIFY-451 predicts 79 left where 79 were, of 8 goals more (5121 / 5200 before).
+# And the sixteen of the loop that fills are proved.
+proved 5145 / 5208
 typed_cast_align_down_ensures_exact
 typed_cast_align_down_ensures_multiple
 typed_cast_align_padding_ensures_exact
@@ -53,22 +55,6 @@ typed_cast_vec_Rec_append_array_call_mem_copy_requires_3
 typed_cast_vec_Rec_append_array_ok_assigns_exit_part4
 typed_cast_vec_Rec_append_array_ok_assigns_normal_part14
 typed_cast_vec_Rec_append_array_ok_ensures_4_part5
-typed_cast_vec_Rec_fill_assert_rte_mem_access_4_part1
-typed_cast_vec_Rec_fill_assert_rte_mem_access_4_part2
-typed_cast_vec_Rec_fill_assigns_part3
-typed_cast_vec_Rec_fill_assigns_part4
-typed_cast_vec_Rec_fill_live_assigns_part3
-typed_cast_vec_Rec_fill_live_assigns_part4
-typed_cast_vec_Rec_fill_live_ensures_2_part3
-typed_cast_vec_Rec_fill_live_ensures_2_part4
-typed_cast_vec_Rec_fill_live_ensures_part3
-typed_cast_vec_Rec_fill_live_ensures_part4
-typed_cast_vec_Rec_fill_loop_assigns_part2
-typed_cast_vec_Rec_fill_loop_assigns_part3
-typed_cast_vec_Rec_fill_loop_assigns_part4
-typed_cast_vec_Rec_fill_loop_assigns_part5
-typed_cast_vec_Rec_fill_loop_invariant_2_preserved_part1
-typed_cast_vec_Rec_fill_loop_invariant_2_preserved_part2
 typed_cast_vec_Rec_free_call_mem_free_requires
 typed_cast_vec_Rec_insert_assigns_exit_part2
 typed_cast_vec_Rec_insert_assigns_normal_part10

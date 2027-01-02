@@ -18,8 +18,8 @@ left.
 | what | how much |
 |:--|:--|
 | headers proved in units of their own | **27**, of `core/`, `semantics/` and `data/`, with 534 functions; `lifetime.h` in one configuration of four |
-| goals of these units | 66482: **65861 proved (99.07%)**, 621 left, each with its name and its argument |
-| goals of the families | 21646 in 42 families of `7`: 21411 proved (98.91%), 235 left. They prove 129 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
+| goals of these units | 66490: **65869 proved (99.07%)**, 621 left, each with its name and its argument |
+| goals of the families | 21662 in 42 families of `7`: 21427 proved (98.92%), 235 left. They prove 129 functions more: `algo/`'s, `util/`'s and those that `data/`'s macros make |
 | of the units' goals, those that one prover alone proves | 283, and 917 that two of the three do (`13`) |
 | proved in Coq | 31 goals that the provers leave (`12`), counted as left above: 12 of `bits.h`, 8 of `ptr.h`, 2 of `memory.h`, 5 of `bitset.h`, 1 of the hash map, 2 of `random.h` and 1 of `crc.h`, the units' again in each unit that includes them; and 5 that only the Cortex-M4 or the MSP430 leaves |
 | functions that CBMC checks | 546, by 42 files of harnesses (`18`) |
@@ -452,7 +452,6 @@ is proved. But these goals are left at a model and proved at x86-64. Each is arg
 | `filter` | Cortex-M4 (`7`) | `algo_filter_assert_moved_part1` | VERIFY-444 |
 | `reverse` | Cortex-M4 (`7`) | `algo_reverse_assert_to_left`; `algo_reverse_assert_to_right` | VERIFY-444 |
 | `unique` | Cortex-M4 (`7`) | `algo_unique_assert_moved_part1` | VERIFY-444 |
-| `vec_struct` | Cortex-M4 (`7`) | `vec_Rec_fill_assert_rte_mem_access_4_part1`; `vec_Rec_fill_assert_rte_mem_access_4_part2`; `vec_Rec_fill_assigns_part3`; `vec_Rec_fill_assigns_part4`; `vec_Rec_fill_live_assigns_part3`; `vec_Rec_fill_live_assigns_part4`; `vec_Rec_fill_live_ensures_2_part3`; `vec_Rec_fill_live_ensures_2_part4`; `vec_Rec_fill_live_ensures_part3`; `vec_Rec_fill_live_ensures_part4`; `vec_Rec_fill_loop_assigns_part2`; `vec_Rec_fill_loop_assigns_part3`; `vec_Rec_fill_loop_assigns_part4`; `vec_Rec_fill_loop_assigns_part5`; `vec_Rec_fill_loop_invariant_2_preserved_part1`; `vec_Rec_fill_loop_invariant_2_preserved_part2` | VERIFY-437 |
 | `diag` | MSP430X's 16-bit model (`10`) | `diag_push_valid_diag_ensures_push_frames_preserved_part11`; `diag_push_valid_diag_ensures_push_frames_preserved_part12`; `diag_push_valid_diag_ensures_push_shift_semantics_part05` | VERIFY-386 |
 | `hashmap` | Cortex-M4 (`10`) | `hashmap_find_ensures_not_part1`, in one run and not in the next | VERIFY-449 |
 | `hashmap` | Cortex-M4 (`10`) | `hm_home_ensures_home` | VERIFY-444 |
@@ -1799,7 +1798,7 @@ say what a queue is: first in, first out. `7`'s family `queue` proves them from 
 |  |  |
 |:--|:--|
 | 14 functions | `stack_T_capacity`, `stack_T_clear`, `stack_T_init`, `stack_T_is_empty`, `stack_T_is_full`, `stack_T_len`, `stack_T_peek`, `stack_T_peek_option`, `stack_T_pop`, `stack_T_pop_option`, `stack_T_push`, `stack_T_push_unchecked`, `stack_T_remaining`, `stack_T_try_push` |
-| proved | **5338 of 5403 goals** (98.80%), by `frama-c-stack` in `6`, from `vmacros/vdrivers/stack_verify.h` with the memory model Typed+Cast, `-CC` |
+| proved | **5346 of 5411 goals** (98.80%), by `frama-c-stack` in `6`, from `vmacros/vdrivers/stack_verify.h` with the memory model Typed+Cast, `-CC` |
 | left | 65: none of its own, 24 of `vec.h`'s, 11 of `memory.h`'s, 8 of `ptr.h`'s, 8 of `slice.h`'s, 6 of `option.h`'s, 6 of `result.h`'s, 2 of `arena.h`'s |
 | at other machine models | at Cortex-M4 in `10`: no goal is left that x86-64 proves |
 | conditions covered | 5 of 6 |
@@ -2145,9 +2144,9 @@ proofs and `util/`'s. The names left unproved are in `vmacros/vdrivers/cc_pins/`
 | result | 17 | 207/213 | `CANON_RESULT(int, VErr)`'s |
 | option | 16 | 222/228 | `CANON_OPTION(int)`'s |
 | borrow | `DEFINE_BORROWED_SLICE`'s 9 | 1958/1970 | at `i32`, with borrow.h's own 24 |
-| vec | 37 | 5137/5202 | `DEFINE_VEC(int)`'s, `fill`'s loop with its annotations |
+| vec | 37 | 5145/5210 | `DEFINE_VEC(int)`'s, `fill`'s loop with its annotations |
 | deque | 24 | 1838/1850 | `DEFINE_DEQUE`'s at `int` |
-| vec_struct | 37 | 5135/5200 | the vector and Option at a struct of 16 bytes (VERIFY-037, VERIFY-038) |
+| vec_struct | 37 | 5143/5208 | the vector and Option at a struct of 16 bytes (VERIFY-037, VERIFY-038) |
 | vec_slice | 3 | 83/84 | `DEFINE_VEC_SLICE`'s views at `int` (VERIFY-369) |
 | pq | 17 | 238/246 | `DEFINE_PRIORITY_QUEUE`'s typed functions at `int` (VERIFY-369), which pass the queue's order on (VERIFY-427) |
 | queue | 14 | 180/180 | `DEFINE_QUEUE`'s at `int`: first in, first out, from the deque's contracts (VERIFY-413) |

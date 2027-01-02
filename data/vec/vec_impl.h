@@ -1591,6 +1591,10 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, borrowed(const type*) src, u
  * - Time:  O(min(count, remaining))
  * - Space: O(1)
  */
+/* The loop speaks of the vector as it came (\at(., Pre)), and says that a slot
+   is no part of it. Where a struct's field has the type of the length, as a u32
+   at 32 bits, WP keeps the two in one memory, and the slot that is written could
+   else be the length (VERIFY-451). */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_VEC_FILL(linkage, VecType, fn, type) \
 /*@ requires v == \null || ((\valid_read(v) && v->len <= v->capacity && v->capacity <= CANON_VEC_MAX_CAPACITY / sizeof(*v->items) && (v->items == \null <==> v->capacity == 0) && (v->capacity > 0 ==> \valid_read(v->items + (0 .. v->capacity - 1)))) && \valid(v) && (v->capacity > 0 ==> \valid(v->items + (0 .. v->capacity - 1))) && \separated(v, v->items + (0 .. v->capacity - 1))); \
@@ -1613,12 +1617,16 @@ linkage void fn(borrowed(VecType*) v, type value, usize count) { \
     if (!v || !v->items) { return; } \
     usize remaining = v->capacity - v->len; \
     usize to_fill   = (count < remaining) ? count : remaining; \
+    /*@ assert apart: \separated(v, v->items + (v->len .. v->len + to_fill - 1)); */ \
     /*@ loop invariant 0 <= i <= to_fill;                                        \
+        loop invariant kept: v->len == \at(v->len, Pre) && v->items == \at(v->items, Pre) \
+        && v->capacity == \at(v->capacity, Pre);                                 \
         loop invariant \forall integer k; v->len <= k < v->len + i               \
         ==> v->items[k] == value;                                                \
-        loop assigns i, v->items[v->len .. v->len + to_fill - 1];                \
+        loop assigns i, v->items[\at(v->len, Pre) .. \at(v->len, Pre) + to_fill - 1]; \
         loop variant to_fill - i; */                                             \
     for (usize i = 0; i < to_fill; i++) { \
+        /*@ assert slot: \separated(v, v->items + (v->len + i)); */ \
         v->items[v->len + i] = value; \
     } \
     v->len += to_fill; \

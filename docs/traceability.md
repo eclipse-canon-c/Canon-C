@@ -79,9 +79,9 @@ A row for each header that a program includes. A generic module's files
 | `priority_queue.h` | 26 | `priority_queue_test` and 3 more | 77 of 78; `typed_cover` | 4225 of 4259; `pq` 238 of 246 | 16 | 1, sums 7 | `priority_queue` |
 | `queue.h` | 14 | `queue_test` and 1 more | — | `queue` 180 of 180 | — | — | — |
 | `range.h` | 31 | `range_test` and 1 more | 62 of 62; `callsite_cover` | 1671 of 1677 | — | — | `range` |
-| `stack.h` | 14 | `stack_test` and 1 more | 5 of 6 | 5338 of 5403 | — | — | `stack` |
+| `stack.h` | 14 | `stack_test` and 1 more | 5 of 6 | 5346 of 5411 | — | — | `stack` |
 | `stringbuf.h` | 29 | `stringbuf_test` and 5 more | 136 of 138 | 4272 of 4305 | — | — | `stringbuf` |
-| `vec/vec.h` | 37 | `vec_test` and 5 more | 160 of 162; `callsite_cover` | 5088 of 5177; `vec` 5137 of 5202; `vec_slice` 83 of 84 | 7 | sums 1 | `vec` |
+| `vec/vec.h` | 37 | `vec_test` and 5 more | 160 of 162; `callsite_cover` | 5088 of 5177; `vec` 5145 of 5210; `vec_slice` 83 of 84 | 7 | sums 1 | `vec` |
 | `vec/vec_fmt.h` | 2 | `vec_fmt_test` | 26 of 26 | 4724 of 4767 | 1 | sums 1 | `vec_fmt` |
 | `vec/vec_range.h` | 1 | `vec_test` | 38 of 42 | 4641 of 4682 | — | — | `vec_range` |
 
@@ -276,10 +276,10 @@ here as not proved: `bits.h`'s twelve, `ptr.h`'s eight, two of `memory.h`'s, fiv
 | stringbuf.h | 29 | 4305 | 4272 (99.23%) | 33 | 0 | VERIFY-008, VERIFY-017, VERIFY-440 |
 | vec_range.h | 1 | 4682 | 4641 (99.12%) | 41 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
 | vec_fmt.h | 2 | 4767 | 4724 (99.10%) | 43 | 4 | VERIFY-008, VERIFY-015, VERIFY-017, VERIFY-042, VERIFY-440 |
-| stack.h | 14 | 5403 | 5338 (98.80%) | 65 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
+| stack.h | 14 | 5411 | 5346 (98.80%) | 65 | 0 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
 | array.h | 20 | 2038 | 2018 (99.02%) | 20 | 6 | VERIFY-008, VERIFY-014, VERIFY-017 |
 | hashmap | 24 | 3535 | 3495 (98.87%) | 40 | 13 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-039, VERIFY-444 |
-| **all** | 534 | 66482 | 65861 (99.07%) | 621 |  |  |
+| **all** | 534 | 66490 | 65869 (99.07%) | 621 |  |  |
 
 <!-- trace.py: end -->
 
@@ -299,9 +299,9 @@ stand on.
 | `result` | — | 213 | 207 (97.18%) | 6 | VERIFY-015 |
 | `option` | — | 228 | 222 (97.37%) | 6 | VERIFY-014 |
 | `borrow` | — | 1970 | 1958 (99.39%) | 12 | VERIFY-008 |
-| `vec` | — | 5202 | 5137 (98.75%) | 65 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
+| `vec` | — | 5210 | 5145 (98.75%) | 65 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
 | `deque` | — | 1850 | 1838 (99.35%) | 12 | VERIFY-014, VERIFY-015 |
-| `vec_struct` | — | 5200 | 5135 (98.75%) | 65 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
+| `vec_struct` | — | 5208 | 5143 (98.75%) | 65 | VERIFY-008, VERIFY-014, VERIFY-015, VERIFY-017, VERIFY-440 |
 | `vec_slice` | 3 | 84 | 83 (98.81%) | 1 | VERIFY-369 |
 | `pq` | 17 | 246 | 238 (96.75%) | 8 | VERIFY-369 |
 | `pq_facts` | 2 | 31 | 31 (100.00%) | 0 | — |
