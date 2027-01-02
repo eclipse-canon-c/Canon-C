@@ -90946,6 +90946,7 @@ the provers in vain is Coq's, on every push.
 | **ID**         | VERIFY-445 |
 | **Date**       | 2027-01-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-443, VERIFY-444, VERIFY-446, VERIFY-447, VERIFY-448; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: H2 MATCH; H1 and H3 to H5 MISS. CLOSED: one of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-442's push, a405785f; the tree with VERIFY-443 and VERIFY-444. |
 | **Scope**      | `util/parse.h`, one function and its comments; its tests, its harness, its example; the family `parse` of `7`; the pins that count functions, sizes, stacks, statements and coverage; the pages that hold those figures. No other header. |
 | **Category**   | One function more, by the author's choice of 2027-01-01. |
@@ -91018,6 +91019,32 @@ as at `parse_f64`: MISRA-DEV-027 has the second site.
 
 Nothing more for this header. A text that is not zero-terminated, a `str_t`, is
 still copied before it is read.
+
+### Scored (2027-01-02)
+
+The push is sixteen commits, b4f6a518 the last. It started all twenty-three
+workflows, by the last commit alone: 796 jobs. Fifteen were red. Nine have a
+pin that VERIFY-445's function or its tests move, and that I had not moved:
+`coverage`, CodeQL's two, `renesas (rx)`, the MSP430's two, `parse`'s two in
+`7`, and the mutation test. Six have a reason of their own: E-ACSL's job,
+CPAchecker's of `util/`, ColdFire's toolchain, the hash map's proof at the
+Cortex-M4, and the two that measured the searches of `bits.h`. None found a
+fault in the library.
+
+| # | scored |
+|---|--------|
+| H1 | **MISS.** The four named are left, at both models, and 511 of 515 are proved: WP 29 makes 76 goals of `parse_f32`, where the older one that I counted with makes 73, as of `parse_f64`. |
+| H2 | **MATCH.** 244 preconditions and 104 of 386 functions at each of the ten models, and no alarm more. |
+| H3 | **MISS**, by CPAchecker. CBMC verifies seven of seven on both paths. CPAchecker 4.3 stopped in every harness of the file, the old ones too: "Expecting an integer value, but `0.00000000e+00` has type `FloatValue`". What is new in each of them is a static `f32` of the harness's, which begins as 0. |
+| H4 | **MISS.** The tests pass, and every compiler finds `strtof`, but at three places a pin of the test's had to move: with the RX's FPU, whose finite math folds `isinf` and `isnan` away, twelve lines fail where six did; the MSP430's newlib 2.4.0 leaves `errno` at 0 for a number too large for an `f32` alone, which C99 does not allow, and the test fails there by one line, and is too large for the small model at `-O0`; CodeQL wants a pin for the comparison with `strtof`; the mutation test notices a change that I had written down as not noticed; and the totals of the coverage are larger by what the function and its tests add, all of it covered. MISRA, sizes and stacks as pinned. |
+| H5 | **MISS.** With VERIFY-443's F1 and the others. |
+
+One of five. `parse_f32` is right wherever it runs. The record predicted what
+it does, and not what it moves: six pins, of which my own run of the coverage
+had named one. VERIFY-449 moves them. A script of mine now lists, before a
+push, each pin that names a test which the patch changes.
+
+**Closed.**
 
 ---
 
