@@ -92314,3 +92314,110 @@ processes is stopped now.
 ### What follows
 
 The six measured programs held, each as far as it goes.
+
+---
+
+## VERIFY-457: Pre-registration — Three Functions of the Bitset Write Words as Words: Twelve Goals That Rested on an Argument Are Proved, and set_all Says That It Sets Each Bit
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-457 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-449 to VERIFY-453 and with VERIFY-454 to VERIFY-456; none has run in CI. |
+| **Baseline**   | the same as VERIFY-454. |
+| **Scope**      | `data/bitset.h`, three functions and one clause; `tools/coq/`, two proofs more for the job of VERIFY-455; the pins that the code moves; one block of this file. |
+| **Category**   | Code written so that it can be proved, and a contract that says the whole. |
+
+### The twelve
+
+`bitset_init`, `bitset_clear_all` and `bitset_set_all` wrote the bitset's words
+through `mem_zero` and `mem_set`, as bytes. WP keeps an object and its bytes
+apart (VERIFY-017): a `char` that is written changes no `u64`. So twelve goals
+of the three were left, and argued here by hand since VERIFY-039, and
+`bitset_set_all`'s contract said no more than that the padding is clear.
+
+The words of a bitset are `u64` whatever the program stores, so a loop over
+them can say it. The header has ten loops over its words already.
+
+    for (usize w = 0; w < bs->word_count; w++) {
+        bs->words[w] = ~(u64)0;
+    }
+
+The vector's `insert`, `remove` and `append_array` have twenty-two goals of the
+same kind, and keep `mem_move` and `mem_copy`: their elements may be of any
+type and size.
+
+### What it costs
+
+Nothing to speak of. GCC makes a `memset` of each loop where it did of the
+call. The header's functions, each standing alone as `tools/size/` measures
+them, in bytes as shipped:
+
+| processor | -Os before | -Os now | -O2 before | -O2 now |
+|-----------|------:|------:|------:|------:|
+| Cortex-M0+ | 1572 | 1574 | 2554 | 2526 |
+| Cortex-M4 | 1740 | 1746 | 2602 | 2590 |
+| RV32IMAC | 1986 | 1988 | 3122 | 3120 |
+
+### What is left for Coq
+
+#### A set whose words have all been written (3)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_bitset_init_ensures_6` | `frama-c-bitset` |
+| 2 | `typed_cast_bitset_clear_all_live_ensures_2_part3` | `frama-c-bitset` |
+| 3 | `typed_cast_bitset_set_all_assert_ones` | `frama-c-bitset` |
+
+**Functions affected**: `bitset_init`, `bitset_clear_all`, `bitset_set_all`.
+
+**Root cause**: WP's provers have no rule for a shift of 0, nor for a bit of a
+word that is all ones: both are asked of one bit at a time, and the step back
+to a number is missing.
+
+**Manual proof argument**: proved, by `tools/coq/exact.py`, in Coq, from WP's
+own axioms. Rows 1 and 2: the last word is 0, which the provers find, and 0
+moved down is 0. Row 3: a bit below the capacity lies in one of the words, each
+of which is all ones, and a place from 0 to 63 in it. That `bitset_set_all`
+sets each bit follows from row 3 and from what `bitset_clear_padding` keeps,
+and the provers find that.
+
+Of the bitset's own goals three are left to an argument: that its words can be
+read as bytes, in the three views of them.
+
+### Measured here
+
+- **WP 25**, at 64 bits and at 32: 108 of 111 goals of the three functions, and
+  the three above; with `mem_zero` and `mem_set` the same run leaves twelve. No
+  test for dead code fails.
+- **How many goals CI's WP will count**: it lists each goal of eleven functions
+  in the logs of VERIFY-446's and VERIFY-452's probes, a loop that writes
+  memory among them. Against the older one's lists it has one goal more for
+  each call and one for each function, two for a function that calls nothing;
+  one fewer for each loop; and it does not split what a loop keeps. So the
+  three have 103 goals where they had 72, and the unit 4015.
+- **Coq** takes the three, at both widths.
+- **CBMC**: the eighteen harnesses on both settings.
+- **Eva**, at three models: the six new assertions are decided, and nothing
+  new is open; two functions of `memory.h` and five preconditions fewer.
+  **Coverage**: 150 outcomes of 150, where there were 144. **Mutation**: the
+  nine changes that no test notices are the nine from before. **Stack** and
+  MISRA C: as pinned.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **`6`**, `bitset`: 3942 of 4015, the three above among the 73 left; and the same at the Cortex-M4 in `10`. | another line or name | M–H: the count as above, and the older provers find the rest |
+| U2 | **`12`**, `coq-exact`: 98 scripts taken of 98, the three at both models among them. | one that is not | H |
+| U3 | **`13`**, `bitset`, whose list is printed once and held after that: of the 31 goals more at most six rest on fewer than three provers. | more | M |
+| U4 | **`3`**, sizes, stack, coverage, `14`, `18`, `23`: as pinned. | another figure | H |
+| U5 | **All else** as VERIFY-454 to VERIFY-456 say. | another outcome | H |
+
+**Not predicted**: nothing else.
+
+### What follows
+
+Whether `data/bitset.h` still includes `core/memory.h`, of which it uses
+nothing now, is the author's to say: a program may have `mem_copy` from there
+without knowing.
