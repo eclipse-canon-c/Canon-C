@@ -90809,6 +90809,7 @@ VERIFY-449 repairs the second, and runs the programs here.
 | **ID**         | VERIFY-444 |
 | **Date**       | 2027-01-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-439 to VERIFY-442 and with VERIFY-443, VERIFY-445, VERIFY-446, VERIFY-447, VERIFY-448; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: G1 to G4 MATCH; G5 MISS. CLOSED: four of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-442's push, a405785f; the tree with VERIFY-443. |
 | **Scope**      | `tools/coq/masks.py` and its job in `12`; `data/bitset.h`, two clauses of one function; the pins of the bitset's unit and of the pool's; `tools/machdeps/check_pins.py`, `tools/doc_tables.py` and `tools/trace/trace.py`; five older blocks of this file. No code. |
 | **Category**   | Contracts and proofs that were measured, now held. |
@@ -90911,6 +90912,30 @@ list of slow goals has it. The pins hold now.
 
 VERIFY-446: which bit a search finds, and how many are set, which the bitset's
 contracts do not say yet.
+
+### Scored (2027-01-02)
+
+The push is sixteen commits, b4f6a518 the last. It started all twenty-three
+workflows, by the last commit alone: 796 jobs. Fifteen were red. Nine have a
+pin that VERIFY-445's function or its tests move, and that I had not moved:
+`coverage`, CodeQL's two, `renesas (rx)`, the MSP430's two, `parse`'s two in
+`7`, and the mutation test. Six have a reason of their own: E-ACSL's job,
+CPAchecker's of `util/`, ColdFire's toolchain, the hash map's proof at the
+Cortex-M4, and the two that measured the searches of `bits.h`. None found a
+fault in the library.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** 25 of 25: 9 at x86_64, 14 at the Cortex-M4, 2 at the MSP430. |
+| G2 | **MATCH.** 4347 of 4416 in `6` and at the Cortex-M4. |
+| G3 | **MATCH.** Green, `13` whole. |
+| G4 | **MATCH.** Eighteen of eighteen on both paths, for the ten functions and the eight beside them. |
+| G5 | **MISS.** With VERIFY-443's F1 and the others. |
+
+Four of five. Every goal of a mask that `data/`, `util/` and `algo/` leave to
+the provers in vain is Coq's, on every push.
+
+**Closed.**
 
 ---
 
