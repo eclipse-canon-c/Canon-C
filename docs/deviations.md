@@ -91671,3 +91671,98 @@ names.
 ### What follows
 
 The goals that the provers find late at the Cortex-M4, VERIFY-449's among them.
+
+---
+
+## VERIFY-452: Pre-registration — Which Bit a Search Finds and How Many Are Set, Measured Again: a Loop for Each Step of a Search, and a Count as a Sum
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-452 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-443 to VERIFY-448 and with VERIFY-449, VERIFY-450, VERIFY-451, VERIFY-453; none has run in CI. |
+| **Baseline**   | the push of VERIFY-443 to VERIFY-448, b4f6a518; the tree with VERIFY-449 to VERIFY-451. |
+| **Scope**      | `tools/probes/change/`, two changes and eight cases; `tools/coq/exact.py` and the proofs that it gives to Coq; a job of `12`. Nothing of the library. |
+| **Category**   | VERIFY-446's question, in a form that CI's WP takes. Open since VERIFY-004, of April 2026. |
+
+### What VERIFY-446 found out
+
+It gave each step of `bits_ctz` and `bits_clz` a contract of its own, of one
+statement. WP 20, which I tried it with, proves such a contract and takes it
+for the rest of the function. WP 29 passes over it. What is left is the
+function's own claim, and each clause of it is asked on each of the 64 paths
+through six `if`s. WP was stopped after 60 minutes, with half of the paths
+open.
+
+E-ACSL, which checks `bits.h`'s contracts as a program runs, cannot translate a
+function of ACSL that calls itself, as the count did: the one that is here does
+not end.
+
+### The two forms
+
+**A loop for each step.** Of a value that is not 0, a step of the search asks
+whether the lower half of what is left is clear, and if so passes over it:
+
+    while ((v & 0xFFFFFFFF) == 0) { count += 32; v >>= 32; }
+
+It is the step as it was, with `while` for `if`. What is left after it is not
+0, so the half that it asks for next is not clear: the loop runs once at the
+most, for one question more where it runs. A loop says what it keeps, in every
+WP: that the first `count` bits are clear, and that `v` has the rest, which is
+not
+0. So no path goes through two steps.
+
+**A count as a sum.** One bit, eight of them, and eight times eight, written
+out. E-ACSL translates that, and so the count that a program gets is checked
+against the sum of its bits as it runs.
+
+With them, the contracts that VERIFY-446 had: that a search's bit is set, and
+none before it, or behind, for the four of `bits.h` and the six of the bitset;
+that `bitset_count`'s number is how many bits are set, and `bitset_is_full`'s
+answer whether all are. And one more: a bitset with its padding clear has no
+more bits set than its capacity.
+
+### What is for Coq
+
+| goals | of | the proof |
+|------:|----|-----------|
+| 12 | a loop of a search keeps what it says | a number's bits under a mask, and moved |
+| 2 | the first loop begins with it | nothing is passed over yet |
+| 2 | `bits_popcount` gives the sum, and 64 at most | VERIFY-446's, with a bridge to the sum |
+| 1 | `bitset_find_last`: no bit is set from the capacity on | VERIFY-446's |
+| 5 | `bitset_count` and `bitset_is_full`: a word's bits in the set, the padding, what lies above, no more than the capacity, every bit | VERIFY-446's, and an induction more |
+
+Two proofs, one for each direction, stand for the six that the steps had.
+`tools/coq/proofs/` loses eight files and has five new ones.
+
+### Measured here
+
+- **WP 20**, with three provers and 10 to 20 seconds: of `bits.h`'s five
+  functions 136 of 152 goals are proved, and the sixteen above are left; of the
+  bitset's eight 323 of 329, and the six. At 32 bits the same.
+- **Coq** takes the 22, each at 64 bits and at 32, on the goals that WP 20
+  states.
+- **E-ACSL** of Frama-C 25 runs `bits` to its end with both forms in the
+  header, and no annotation fails.
+- **The tests** of `bits.h` with both forms, by GCC at two levels, by Clang and
+  by TinyCC, each with the compiler's own functions where it has them and
+  without: 2858 checks, none failing.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **`9`**, `bits-loops`, at x86_64, at the Cortex-M4 and at the MSP430's small model: what is left is among the sixteen above, and every other goal is proved; WP ends in 30 minutes. | another goal, or WP stopped | M–H: the older WP gives these |
+| P2 | **`bitset-loops`**, at x86_64 and at the Cortex-M4: what is left are the six. | another goal | M–H |
+| P3 | **`12`**, `coq-exact`: Coq takes each goal that the provers leave, at both models, and there is none that it has no proof for; the job ends in 90 minutes. | one that it does not take | M: how WP 29 words a sum's terms is not seen yet |
+| P4 | **The smoke tests** of both: none fails. | one that does | H |
+| P5 | **`12`**, the three older jobs: as before. | another outcome | H |
+| P6 | **All else** as VERIFY-449 to VERIFY-451 and VERIFY-453 say. | another outcome | H |
+
+**Not predicted**: how many goals the contracts add to each unit:
+`bitset-loops-count` says it.
+
+### What follows
+
+The contracts in the two headers, with `while` for `if` in the two searches, if
+CI proves them.
