@@ -98,12 +98,17 @@ bits, so that their proof cannot begin with what the others derive of them.
     python3 tools/coq/exact.py OUTDIR
 
 makes a copy whose `bits.h` and `bitset.h` say which bit each search finds, and that
-none lies before it, or behind, and that a count is the number of bits that are set
-(`tools/probes/change/bitset-exact.diff`, VERIFY-446). It asks WP what the provers
-leave there, and gives Coq a proof for each goal by its name, made of the pieces in
-`proofs/`: a number under a mask; a step of the search for the lowest bit, or the
-highest; the goal of a step, and of the last one; that no bit is set from a bitset's
-capacity on, which `data/bitset.h` leaves to a proof by hand since VERIFY-020; a
-number as the list of its digits, which the count adds two by two; and one bit more of
-a set, for three inductions. The job `coq-exact` fails nothing: the contracts are not in
-the headers yet.
+none lies before it, or behind; that a count is the number of bits that are set; and
+that a bitset has no more of them than its capacity
+(`tools/probes/change/bitset-loops.diff`, VERIFY-452). Each step of `bits.h`'s two
+searches is a loop there, which runs once at the most and says what it keeps. The tool
+asks WP what the provers leave, and gives Coq a proof for each goal by its name, made
+of the pieces in `proofs/`: a number under a mask; what a loop of the search for the
+lowest bit keeps, or for the highest; that no bit is set from a bitset's capacity on,
+which `data/bitset.h` leaves to a proof by hand since VERIFY-020; a number as the list
+of its digits, which the count adds two by two; and one bit more of a set, for four
+inductions. The job `coq-exact` fails nothing: the contracts are not in the headers yet.
+
+VERIFY-446 had another form: a contract for each step, and a count as a recursion. WP 29
+takes no contract of a statement, and asks each clause of a search on each of the 64
+paths through its six `if`s.

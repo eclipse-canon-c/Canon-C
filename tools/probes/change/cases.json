@@ -1497,5 +1497,78 @@
     "base": [],
     "changed": ["@count"],
     "count": {}
+  },
+  "bits-loops": {
+    "record": "VERIFY-452",
+    "what": "which bit bits.h's four searches find, each step a loop, and how many bits its count counts, as a sum",
+    "unit": "frama-c-bits",
+    "base": ["bits_ctz", "bits_clz", "bits_ffs", "bits_fls", "bits_popcount"],
+    "changed": ["bits_ctz", "bits_clz", "bits_ffs", "bits_fls", "bits_popcount"]
+  },
+  "bits-loops-m4": {
+    "record": "VERIFY-452",
+    "what": "the same at the Cortex-M4",
+    "diff": "bits-loops",
+    "unit": "frama-c-bits",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": ["bits_ctz", "bits_clz", "bits_ffs", "bits_fls", "bits_popcount"],
+    "changed": ["bits_ctz", "bits_clz", "bits_ffs", "bits_fls", "bits_popcount"]
+  },
+  "bits-loops-m16": {
+    "record": "VERIFY-452",
+    "what": "the same at the MSP430's small model",
+    "diff": "bits-loops",
+    "unit": "frama-c-bits",
+    "machdep": "msp430_small",
+    "alone": false,
+    "base": ["bits_ctz", "bits_clz", "bits_ffs", "bits_fls", "bits_popcount"],
+    "changed": ["bits_ctz", "bits_clz", "bits_ffs", "bits_fls", "bits_popcount"]
+  },
+  "bits-loops-smoke": {
+    "record": "VERIFY-452",
+    "what": "its smoke tests: whether a contract asks for what cannot be, or code is dead",
+    "diff": "bits-loops",
+    "unit": "frama-c-bits",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["bits_ctz", "bits_clz", "bits_ffs", "bits_fls", "bits_popcount"]
+  },
+  "bitset-loops": {
+    "record": "VERIFY-452",
+    "what": "which bit of a bitset its six searches find, and how many are set, no more than its capacity, from what bits.h's say then",
+    "unit": "frama-c-bitset",
+    "base": ["bitset_find_first", "bitset_find_next", "bitset_find_last", "bitset_find_first_option", "bitset_find_next_option", "bitset_find_last_option", "bitset_count", "bitset_is_full"],
+    "changed": ["bitset_find_first", "bitset_find_next", "bitset_find_last", "bitset_find_first_option", "bitset_find_next_option", "bitset_find_last_option", "bitset_count", "bitset_is_full"]
+  },
+  "bitset-loops-m4": {
+    "record": "VERIFY-452",
+    "what": "the same at the Cortex-M4",
+    "diff": "bitset-loops",
+    "unit": "frama-c-bitset",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": ["bitset_find_first", "bitset_find_next", "bitset_find_last", "bitset_find_first_option", "bitset_find_next_option", "bitset_find_last_option", "bitset_count", "bitset_is_full"],
+    "changed": ["bitset_find_first", "bitset_find_next", "bitset_find_last", "bitset_find_first_option", "bitset_find_next_option", "bitset_find_last_option", "bitset_count", "bitset_is_full"]
+  },
+  "bitset-loops-smoke": {
+    "record": "VERIFY-452",
+    "what": "its smoke tests",
+    "diff": "bitset-loops",
+    "unit": "frama-c-bitset",
+    "options": ["-wp-timeout", "1", "-wp-smoke-tests", "-wp-smoke-timeout", "2"],
+    "alone": false,
+    "base": [],
+    "changed": ["bitset_find_first", "bitset_find_next", "bitset_find_last", "bitset_find_first_option", "bitset_find_next_option", "bitset_find_last_option", "bitset_count", "bitset_is_full"]
+  },
+  "bitset-loops-count": {
+    "record": "VERIFY-452",
+    "what": "how many goals each proof job has, now and with both",
+    "diff": "bitset-loops",
+    "unit": "frama-c-bitset",
+    "base": [],
+    "changed": ["@count"],
+    "count": {}
   }
 }

@@ -27,9 +27,11 @@ name: "12 · Coq: bits.h and the alignments"
 # each script and WP counts the goal proved. So the workflow runs when what those
 # headers include changes too.
 # VERIFY-446: a fourth, coq-exact, measured: in a copy whose bits.h and bitset.h say
-# which bit a search finds and how many are set
-# (tools/probes/change/bitset-exact.diff), the goals that the provers leave, at
-# x86_64 and the Cortex-M4 (tools/coq/exact.py). It fails nothing.
+# which bit a search finds and how many are set, the goals that the provers leave, at
+# x86_64 and the Cortex-M4 (tools/coq/exact.py). It fails nothing. Since VERIFY-452
+# the copy has each step of a search as a loop, and a count as a sum
+# (tools/probes/change/bitset-loops.diff): in VERIFY-446's form the provers had not
+# ended with bits.h when the job's time was over.
 on:
   push:
     branches: [ "master" ]
@@ -58,7 +60,7 @@ on:
       - 'vmacros/vdrivers/*.h'
       - 'tools/machdeps/machdep_*.yaml'
       - 'tools/agreement/agreement.py'
-      - 'tools/probes/change/bitset-exact.diff'
+      - 'tools/probes/change/bitset-loops.diff'
       - '.github/actions/framac-setup/**'
   workflow_dispatch:
 
@@ -169,7 +171,7 @@ jobs:
           retention-days: 90
 
   coq-exact:
-    name: "coq: which bit a search finds, and how many are set (VERIFY-446, measured)"
+    name: "coq: which bit a search finds, and how many are set (VERIFY-452, measured)"
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -191,7 +193,7 @@ jobs:
             why3 config add-prover "${family}" /usr/local/bin/cvc5 cvc5 && break
           done
           why3 config list-provers
-      - name: "The steps of the two searches, the count and the padding, in Coq, in a copy with the contracts (measured)"
+      - name: "The loops of the two searches, the counts and the padding, in Coq, in a copy with the contracts (measured)"
         run: |
           eval $(opam env --switch=frama-c)
           python3 tools/coq/exact.py out

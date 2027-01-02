@@ -1,0 +1,107 @@
+--- a/core/primitives/bits.h
++++ b/core/primitives/bits.h
+@@ -375,2 +375,26 @@
+
++/*@ // Bit i of a value is set.
++    predicate bits_is_set(u64 value, integer i) = (value & ((u64)1 << i)) != 0;
++
++    // A search for the lowest set bit has passed the first n bits, all clear,
++    // and v has the rest, one set at the least.
++    predicate bits_passed_low(u64 value, u64 v, integer n) =
++        0 <= n <= 63 && v == (value >> n) && v != 0 &&
++        \forall integer k; 0 <= k < n ==> !bits_is_set(value, k);
++
++    // And one for the highest: the last n bits, and v has the rest at its upper end.
++    predicate bits_passed_high(u64 value, u64 v, integer n) =
++        0 <= n <= 63 && v == (u64)(value << n) && v != 0 &&
++        \forall integer k; 64 - n <= k < 64 ==> !bits_is_set(value, k);
++
++    // How many bits of a value are set: of bit i, of the eight from it on, of all.
++    logic integer bits_one(u64 value, integer i) = (value & ((u64)1 << i)) != 0 ? 1 : 0;
++    logic integer bits_eight(u64 value, integer i) =
++        bits_one(value, i) + bits_one(value, i + 1) + bits_one(value, i + 2) + bits_one(value, i + 3) +
++        bits_one(value, i + 4) + bits_one(value, i + 5) + bits_one(value, i + 6) + bits_one(value, i + 7);
++    logic integer bits_count(u64 value) =
++        bits_eight(value, 0) + bits_eight(value, 8) + bits_eight(value, 16) + bits_eight(value, 24) +
++        bits_eight(value, 32) + bits_eight(value, 40) + bits_eight(value, 48) + bits_eight(value, 56);
++*/
++
+ /**
+@@ -406,2 +430,3 @@
+     ensures 0 <= \result <= 64;
++    ensures exact: \result == bits_count(value);
+  */
+@@ -460,2 +485,4 @@
+         ensures 0 <= \result <= 63;
++        ensures found: bits_is_set(value, 63 - \result);
++        ensures highest: \forall integer k; 63 - \result < k < 64 ==> !bits_is_set(value, k);
+     complete behaviors;
+@@ -476,8 +503,20 @@
+     u64 v = value;
+-    if ((v & 0xFFFFFFFF00000000ULL) == 0u) { count += 32u; v <<= 32u; }
+-    if ((v & 0xFFFF000000000000ULL) == 0u) { count += 16u; v <<= 16u; }
+-    if ((v & 0xFF00000000000000ULL) == 0u) { count +=  8u; v <<=  8u; }
+-    if ((v & 0xF000000000000000ULL) == 0u) { count +=  4u; v <<=  4u; }
+-    if ((v & 0xC000000000000000ULL) == 0u) { count +=  2u; v <<=  2u; }
+-    if ((v & 0x8000000000000000ULL) == 0u) { count +=  1u; }
++    /*@ loop invariant at32: bits_passed_high(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0xFFFFFFFF00000000ULL) == 0u) { count += 32u; v <<= 32u; }
++    /*@ loop invariant at16: bits_passed_high(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0xFFFF000000000000ULL) == 0u) { count += 16u; v <<= 16u; }
++    /*@ loop invariant at8: bits_passed_high(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0xFF00000000000000ULL) == 0u) { count += 8u; v <<= 8u; }
++    /*@ loop invariant at4: bits_passed_high(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0xF000000000000000ULL) == 0u) { count += 4u; v <<= 4u; }
++    /*@ loop invariant at2: bits_passed_high(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0xC000000000000000ULL) == 0u) { count += 2u; v <<= 2u; }
++    /*@ loop invariant at1: bits_passed_high(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0x8000000000000000ULL) == 0u) { count += 1u; v <<= 1u; }
+     return count;
+@@ -521,2 +560,4 @@
+         ensures 0 <= \result <= 63;
++        ensures found: bits_is_set(value, \result);
++        ensures lowest: \forall integer k; 0 <= k < \result ==> !bits_is_set(value, k);
+     complete behaviors;
+@@ -536,8 +577,20 @@
+     u64 v = value;
+-    if ((v & 0x00000000FFFFFFFFULL) == 0u) { count += 32u; v >>= 32u; }
+-    if ((v & 0x000000000000FFFFULL) == 0u) { count += 16u; v >>= 16u; }
+-    if ((v & 0x00000000000000FFULL) == 0u) { count +=  8u; v >>=  8u; }
+-    if ((v & 0x000000000000000FULL) == 0u) { count +=  4u; v >>=  4u; }
+-    if ((v & 0x0000000000000003ULL) == 0u) { count +=  2u; v >>=  2u; }
+-    if ((v & 0x0000000000000001ULL) == 0u) { count +=  1u; }
++    /*@ loop invariant at32: bits_passed_low(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0x00000000FFFFFFFFULL) == 0u) { count += 32u; v >>= 32u; }
++    /*@ loop invariant at16: bits_passed_low(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0x000000000000FFFFULL) == 0u) { count += 16u; v >>= 16u; }
++    /*@ loop invariant at8: bits_passed_low(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0x00000000000000FFULL) == 0u) { count += 8u; v >>= 8u; }
++    /*@ loop invariant at4: bits_passed_low(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0x000000000000000FULL) == 0u) { count += 4u; v >>= 4u; }
++    /*@ loop invariant at2: bits_passed_low(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0x0000000000000003ULL) == 0u) { count += 2u; v >>= 2u; }
++    /*@ loop invariant at1: bits_passed_low(value, v, count);
++        loop assigns count, v; loop variant 64 - count; */
++    while ((v & 0x0000000000000001ULL) == 0u) { count += 1u; v >>= 1u; }
+     return count;
+@@ -572,2 +625,4 @@
+         ensures 1 <= \result <= 64;
++        ensures found: bits_is_set(value, \result - 1);
++        ensures lowest: \forall integer k; 0 <= k < \result - 1 ==> !bits_is_set(value, k);
+     complete behaviors;
+@@ -606,2 +661,4 @@
+         ensures 1 <= \result <= 64;
++        ensures found: bits_is_set(value, \result - 1);
++        ensures highest: \forall integer k; \result - 1 < k < 64 ==> !bits_is_set(value, k);
+     complete behaviors;

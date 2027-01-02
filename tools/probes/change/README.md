@@ -152,3 +152,13 @@ bits that are set. The steps of the two searches, the count and four facts of th
 bitset's are for Coq (`tools/coq/exact.py`), and are the goals that these cases leave. And the loop that fills a vector of structs, a third time: run
 15's second form left four of its sixteen goals, each asked of the vector as the loop
 leaves it; this form speaks of the vector as it came.
+
+Run 17, VERIFY-452: the searches and the counts again. Run 16 had a contract for each
+step of `bits.h`'s two searches, which WP 29 passes over: each clause of a search was
+asked on each of the 64 paths through its six `if`s, and WP was stopped after 60
+minutes. With `bits-loops.diff` each step is a loop, which runs once at the most and
+says what it keeps, so that no path goes through two of them. And a count is a sum of
+64 terms, written out, where it was a recursion, which E-ACSL cannot translate: so
+E-ACSL can check it as the program runs. The bitset's functions proved what run 16
+asked of them, from `bits.h`'s contracts; `bitset-loops.diff` has the same and one
+clause more, that a bitset has no more bits set than its capacity.

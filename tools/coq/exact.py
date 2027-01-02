@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
 """tools/coq/exact.py OUTDIR  (run from the repository's root)
 
-VERIFY-446, measured: which bit the searches of bits.h and of the bitset find, and
-how many are set.
+VERIFY-452, measured: which bit the searches of bits.h and of the bitset find, and
+how many bits are set.
 
 bits.h says of its four searches, and of its count, how large a result can be, and
 no more, and data/bitset.h's functions say no more for that.
-tools/probes/change/bitset-exact.diff has contracts that say which bit it is, and
-that none lies before it, or behind; and that a count is the number of bits that
-are set. The three provers find all of it but these, which are for Coq: the steps
-of the two searches, each of which halves the width where the bit is looked for;
-that no bit of a bitset's last word is set from the capacity on; that bits.h's
-count, which adds the bits of 64 in pairs, and the pairs in pairs, is their number,
-and 64 at most; and three inductions of the bitset's: over a word, over what lies above the
-capacity, and over a set in which every bit is set.
+tools/probes/change/bitset-loops.diff has contracts that say which bit it is, and
+that none lies before it, or behind; that a count is the number of bits that are
+set; and that a bitset has no more of them than its capacity. Each step of the two
+searches is a loop there, which runs once at the most and says what it keeps: WP
+takes no contract of a statement, and a search of six ifs has 64 paths (VERIFY-446
+measured that). The provers find all of it but these, which are for Coq: what each
+of the twelve loops keeps, and that the first of either search begins with it; that
+no bit of a bitset's last word is set from the capacity on; that bits.h's count,
+which adds the bits of 64 in pairs, and the pairs in pairs, is their number, and 64
+at most; and four inductions of the bitset's: over a word, over what lies above the
+capacity, over a set in which every bit is set, and over the capacity.
 
 This makes the change in a copy, asks WP which goals the provers leave at x86_64
 and at the Cortex-M4, and gives Coq a proof for each by its name (PROOFS), of the
-pieces in tools/coq/proofs/: what a number is under a mask; a step of either
-search; the goal of a step, and of the last one; the bitset's padding; a number as
-the list of its digits; a bit more of a set. Each begins with what the scripts of
-bits.h derive first. It prints what WP gave, and whether
-Coq takes the script, and exits with 0: nothing depends on it until the contracts
-are in the headers.
+pieces in tools/coq/proofs/: what a number is under a mask; a loop of either
+search; the bitset's padding; a number as the list of its digits; a bit more of a
+set. Each begins with what the scripts of bits.h derive first. It prints what WP
+gave, each goal as WP states it, and whether Coq takes the script, and exits with
+0: nothing depends on it until the contracts are in the headers.
 """
 import os
 import re
@@ -35,7 +37,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'coq'))
 import masks  # noqa: E402  (how a script is made, and given to Coq)
 
-DIFF = os.path.join('tools', 'probes', 'change', 'bitset-exact.diff')
+DIFF = os.path.join('tools', 'probes', 'change', 'bitset-loops.diff')
 COPIED = ('core', 'semantics', 'data', 'algo', 'util', 'vmacros', 'tools/machdeps')
 MODELS = (('x86_64', []),
           ('cortex_m4', ['-machdep', os.path.join('tools', 'machdeps', 'machdep_cortex_m4.yaml'), '-enums', 'gcc-short-enums']))
@@ -44,16 +46,16 @@ RUNS = (('core/primitives/bits.h', 'bits_ctz,bits_clz,bits_ffs,bits_fls,bits_pop
          'bitset_find_first_option,bitset_find_next_option,bitset_find_last_option,'
          'bitset_count,bitset_is_full'))
 # A goal by its name, and the pieces of its proof.
-PROOFS = ((r'bits_ctz_\w*at(32|16|8|4|2)(_part\d+)?$', ('bits_under_masks', 'lowest_step', 'lowest_goal')),
-          (r'bits_clz_\w*at(32|16|8|4|2)(_part\d+)?$', ('bits_under_masks', 'highest_step', 'highest_goal')),
-          (r'bits_ctz_\w*at1(_part\d+)?$', ('bits_under_masks', 'lowest_last')),
-          (r'bits_clz_\w*at1(_part\d+)?$', ('bits_under_masks', 'highest_step', 'highest_last')),
+PROOFS = ((r'bits_ctz_loop_invariant_at\d+_\w+$', ('bits_under_masks', 'passed_low')),
+          (r'bits_clz_loop_invariant_at\d+_\w+$', ('bits_under_masks', 'passed_high')),
           (r'bitset_(find_last|count)_\w*padding$', ('padding',)),
-          (r'bits_popcount_\w*exact$', ('bits_under_masks', 'digits', 'digits_added', 'popcount_steps', 'popcount_exact')),
+          (r'bits_popcount_\w*exact$', ('bits_under_masks', 'digits', 'digits_added', 'popcount_steps', 'popcount_sum')),
           (r'bits_popcount_ensures(_part\d+)?$', ('bits_under_masks', 'digits', 'digits_added', 'popcount_steps', 'popcount_bound')),
-          (r'bitset_count_\w*word$', ('set_ones', 'ones_in_word')),
+          (r'bitset_count_\w*word$', ('set_ones', 'ones_of_word')),
           (r'bitset_count_\w*above$', ('set_ones', 'ones_above')),
+          (r'bitset_count_\w*most$', ('set_ones', 'ones_most')),
           (r'bitset_is_full_\w*all$', ('set_ones', 'ones_all')))
+LIMIT = 40      # minutes that one run of WP has
 
 
 def derived():
@@ -69,26 +71,38 @@ def piece(name):
 
 
 def wp(tree, model, machdep, path, functions, report, more):
-    """WP on functions of a file in the copy: what it said, and its goals."""
+    """WP on functions of a file: what it said, and its goals."""
     cmd = ['frama-c', '-wp', '-wp-rte', *machdep, '-wp-model', 'Typed+Cast', *more, '-wp-fct', functions, '-wp-split',
            '-wp-report-json', report, f'-cpp-extra-args={masks.FULL}', path]
-    p = subprocess.run(cmd, cwd=tree, capture_output=True, text=True, errors='replace')
+    print(f'=== {model}: {path}: {" ".join(more[:2])}', flush=True)
+    try:
+        p = subprocess.run(cmd, cwd=tree, capture_output=True, text=True, errors='replace', timeout=60 * LIMIT)
+    except subprocess.TimeoutExpired:
+        print(f'stopped after {LIMIT} minutes')
+        return {}
     said = re.search(r'^\[wp\] Proved goals: +(\d+) / (\d+).*(?:\n  .*)*', p.stdout, re.M)
-    print(f'=== {model}: {path}: {" ".join(more[:2])}; exit status {p.returncode}')
+    print(f'exit status {p.returncode}')
     print(said[0] if said else '\n'.join((p.stdout + p.stderr).splitlines()[-25:]))
     return masks.agreement.load(report)[0] if os.path.exists(report) else {}
 
 
-def main(out):
-    out = os.path.abspath(out)
+def copy(out):
+    """A copy with the contracts, or None."""
     tree = os.path.join(out, 'tree')
     for d in COPIED:
         shutil.copytree(os.path.join(ROOT, d), os.path.join(tree, d))
     with open(os.path.join(ROOT, DIFF), encoding='utf-8') as f:
         p = subprocess.run(['patch', '-p1', '--batch'], cwd=tree, stdin=f, capture_output=True, text=True)
     print(p.stdout + p.stderr)
-    if p.returncode:
-        return p.returncode
+    return None if p.returncode else tree
+
+
+def main(out):
+    out = os.path.abspath(out)
+    os.makedirs(out, exist_ok=True)
+    tree = copy(out)
+    if tree is None:
+        return 1
     lib = os.path.join(subprocess.run(['why3', '--print-libdir'], capture_output=True, text=True,
                                       check=True).stdout.strip(), 'coq')
     with open(masks.BITS, encoding='utf-8') as f:
@@ -97,7 +111,7 @@ def main(out):
     for model, machdep in MODELS:
         for n, (path, functions) in enumerate(RUNS):
             found = wp(tree, model, machdep, path, functions, os.path.join(out, f'{model}-{n}-provers.json'),
-                       ['-wp-prover', 'alt-ergo,z3,cvc5', '-wp-timeout', '60'])
+                       ['-wp-prover', 'alt-ergo,z3,cvc5', '-wp-timeout', '20'])
             left = [re.sub(r'^typed_(cast_)?', '', g) for g, (ok, _) in found.items() if not ok]
             session, was = os.path.join(out, f'session_{model}_{n}'), {}
             os.makedirs(os.path.join(session, 'interactive'))
@@ -105,7 +119,7 @@ def main(out):
                 how = [pieces for name, pieces in PROOFS if re.match(name, g)]
                 if not how:
                     counts[model, g] = 'no proof here'
-                    print(f'-- {model}: {g}: the provers leave it, and no proof here is for it')
+                    print(f'-- {model}: {g}: the provers leave it in 20 seconds, and no proof here is for it')
                     continue
                 was[g] = (theory + masks.GOAL + 'Theorem wp_goal : True.\nProof.\nRequire Import Lia.\n' + first
                           + ''.join(map(piece, how[0])) + 'Qed.\n\n')
@@ -134,12 +148,15 @@ def main(out):
                 if masks.stated(now) not in shown:
                     shown.add(masks.stated(now))
                     print('\n'.join('   ' + x for x in masks.stated(now).splitlines()))
+                    if 'L_bits' in now:       # how WP gives Coq a function of ACSL's
+                        print('\n'.join('   : ' + x for x in re.findall(r'(?m)^(?:Definition|Parameter|Axiom) L_bits.*(?:\n[^\n]+)*', now)))
                 if not taken:
                     print('\n'.join('   | ' + x for x in last))
-    good = sum(v == 'taken' for v in counts.values())
+    at = {m: [v for (x, _), v in counts.items() if x == m] for m, _ in MODELS}
+    good = sum(v.count('taken') for v in at.values())
     line = f'{good} of the {len(counts)} goals that the provers leave taken by Coq: ' + '; '.join(
-        f'{m} {sum(v == "taken" for (x, _), v in counts.items() if x == m)} of {sum(x == m for x, _ in counts)}'
-        for m, _ in MODELS) + ''.join(f'; {m} {k} {v}' for (m, k), v in counts.items() if v != 'taken')
+        f'{m} {v.count("taken")} of {len(v)}' for m, v in at.items()) + ''.join(
+        f'; {m} {k} {v}' for (m, k), v in counts.items() if v != 'taken')
     print(f'exact.py: {line}')
     print(f'::notice title=which bit a search finds and how many are set (measured)::{line}')
     return 0

@@ -44,6 +44,9 @@
 # VERIFY-444 makes find_next's. Of the loop's sixteen, four are left.
 # VERIFY-446: which bit the searches of bits.h and of the bitset find, how many are
 # set, and that loop again; twelve cases.
-alone bits-exact bits-exact-smoke bitset-exact bitset-exact-m4
-bitset-exact-smoke bitset-exact-count fill-pre-m4 fill-pre fill-pre-int
-fill-pre-int-m4 fill-pre-smoke fill-pre-count
+# VERIFY-451 makes the loop. bits.h's own searches were not measured: WP takes no
+# contract of a statement, and one search of six ifs has 64 paths.
+# VERIFY-452: the same of bits.h and the bitset, each step of a search a loop and a
+# count a sum; eight cases.
+alone bits-loops bits-loops-m4 bits-loops-m16 bits-loops-smoke
+bitset-loops bitset-loops-m4 bitset-loops-smoke bitset-loops-count
