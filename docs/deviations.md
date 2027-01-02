@@ -91864,6 +91864,7 @@ gone.
 | **ID**         | VERIFY-453 |
 | **Date**       | 2027-01-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-443 to VERIFY-448 and with VERIFY-449, VERIFY-450, VERIFY-451, VERIFY-452; none has run in CI. |
+| **Status update** | 2027-01-02 — Scored: Q1 and Q4 MATCH; Q2, Q3 and Q5 MISS. CLOSED: two of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | the push of VERIFY-443 to VERIFY-448, b4f6a518; the tree with VERIFY-449 to VERIFY-452. |
 | **Scope**      | `tools/eva/eacsl.py` and its pins; `tools/eva/functions.py`, new, and a job of `14`; three pages. Nothing of the library. |
 | **Category**   | A limit of a tool, understood; what it then gives, measured first. |
@@ -91949,3 +91950,23 @@ programs.
 
 The order of clauses, where it is enough; and each program held to run, its pin
 naming the functions whose contracts are left out.
+
+### Scored (2027-01-02)
+
+The push is sixteen commits, e7426922 the last. It started all twenty-three
+workflows, by the last commit alone: 793 jobs, and none of them was red.
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** The twelve run, and every program is done in time. |
+| Q2 | **MISS.** Three of the eighteen run whole: `deque`, `option` and `result`. |
+| Q3 | **MISS**, by one program. Thirteen of the eighteen run, with 10237 checks, none failing. 35 functions are left out of one program or more. The search took 22 minutes. `algo`, the hash map, `util`, `stringbuf` and `vec_fmt` do not run yet. |
+| Q4 | **MATCH.** Green. |
+| Q5 | **MISS.** With VERIFY-452's P3. |
+
+Two of five, and the measure is of use: 25 of the thirty programs check their
+annotations as they run, where twelve did, ten of them without some contracts.
+VERIFY-456 holds them, each pin naming what is left out, and looks further into
+the five.
+
+**Closed.**
