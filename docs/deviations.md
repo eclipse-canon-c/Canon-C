@@ -91970,3 +91970,60 @@ VERIFY-456 holds them, each pin naming what is left out, and looks further into
 the five.
 
 **Closed.**
+
+---
+
+## VERIFY-454: Pre-registration — ColdFire Is Held to Its Pins
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-454 |
+| **Date**       | 2027-01-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-449 to VERIFY-453 and with VERIFY-455 to VERIFY-457; none has run in CI. |
+| **Baseline**   | all twenty-three workflows, 793 jobs, none of them red. |
+| **Scope**      | `.github/workflows/platforms.yml`, one job that reported and fails now; `tools/renesas/pins.txt`, whose lines stay as they are; the pages that say where Canon-C is tested. |
+| **Category**   | A measured result is held. |
+
+### What is held
+
+VERIFY-450 built GCC 13.3 and newlib 4.4 for ColdFire in CI and ran the 63
+tests on two cores, and each of the eight lines was as pinned here:
+
+| core | FPU | Debug | Release | RelWithDebInfo | MinSizeRel |
+|------|-----|------:|------:|------:|------:|
+| MCF5208, a V2 | none | 58 | 58 | 58 | 58 |
+| MCF5475, a V4e | its own | 61 | 60 | 60 | 60 |
+
+The job fails from now on where a line differs.
+
+### What does not pass, and why
+
+None of it is a fault of the library's, as VERIFY-450 found:
+
+- `stopwatch_test` is not built: newlib has no `clock_gettime` for the target.
+- `stringbuf_test` fails its `%ls`, as with every newlib here whose data is
+  big-endian (VERIFY-119).
+- On the MCF5208, `impl_defined_test`, `parse_test` and `random_test` see GCC's
+  software float, whose conversion of a `double` to a `float` is wrong on a
+  core without an FPU. GCC 14 has it repaired.
+- On the MCF5475, `random_test` has one line, for QEMU's model of the FPU.
+
+The page of the supported processors, the status and the README list ColdFire
+with the PowerPC 405.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **`2`**, `qemu-newlib (m68k-elf)`: green, each of the eight lines as pinned. | a line that differs | H: as this push's run gave them |
+| R2 | **`2`**, `qemu-newlib (powerpc-eabi)`: green. | another outcome | H |
+| R3 | **`8`**: each script's check and the documents' check: green. | one that is not | H: run here |
+| R4 | **All else** as VERIFY-455 to VERIFY-457 say. | another outcome | H |
+
+**Not predicted**: nothing.
+
+### What follows
+
+The older embedded families that are left, the HCS12 among them, have no free
+compiler or no model of them runs here; `docs/architectures.md` says so for
+each.
